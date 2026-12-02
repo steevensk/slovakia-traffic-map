@@ -1,22 +1,24 @@
-Slovakia + Hungary traffic map - truck exposure logic v8
+South Poland traffic candidate v18
 
-Upload these three files to the GitHub repository root:
-- index.html
-- slovakia_traffic_2022_2023.geojson
-- hungary_traffic_2024.geojson
+Based on v17/v14 UI baseline.
+Polish features: 1332.
 
-Truck exposure adjustment:
-- <250 trucks/day: no band increase
-- 250-999 trucks/day: +1 band
-- 1,000+ trucks/day: +2 bands
-- if truck share is 30% or more and the road already has at least 250 trucks/day: +1 additional band
-- total adjustment capped at +3 bands
+Changes from v17:
+- Corrected DW942 overlapping geometry.
+- Recovered DW925 sections 24178, 24179, 24180 from official chainage + OSM continuity.
+- Recovered DW921 sections 24161 and 24162.
+- Recovered DW935 section 24296 with constrained OSM routing.
+- DW933 section 24207 and DW937 section 24224 remain withheld because current OSM geometry does not reconcile sufficiently with official section length/boundaries.
+- Remaining DW925 sections 24266, 24267, 24182 remain withheld after an OSM-ref discontinuity; no traffic values are invented.
+- DK79/DK86 and similar urban gaps may be genuine GPR source gaps in cities with powiat rights.
+- Popup Why + annual-average content consolidated into one line; traffic total/heavy count and final comfort assessment use the road colour.
+- Existing traffic thresholds retained; 10k+ is now explicit in the legend and high-volume colours are more distinct (strong red / dark burgundy).
 
-This release keeps the mobile interaction/layout fixes from v7 unchanged.
+SK/HU GeoJSON files unchanged.
 
-
-v9 changes:
-- Uses a common Heavy vehicles definition for exposure logic.
-- Slovakia: SSC T category (goods/commercial vehicles + buses).
-- Hungary: official aadt_heavy_motor (buses + truck classes), with component-sum fallback.
-- Popup wording changed to plain-language annual/weekday vehicle totals and heavy-vehicle share.
+v19 final pre-production tuning:
+- Popup uses "Daily average"; annual-baseline context moved to footer.
+- Zoom performance optimized by splitting traffic rendering into major / Class II / Class III tiers.
+- Major roads are no longer restyled on zoom.
+- Class II/III redraw only when crossing a visibility/prominence threshold; hidden tiers are removed from the renderer.
+- Zoom thresholds and visual appearance are unchanged from v18.
