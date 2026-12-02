@@ -1,0 +1,11 @@
+﻿region,network,section_id,road,section_name,why_selected
+Małopolskie,NATIONAL,20602,DK 7,JABŁONKA /UL. MAGURSKA (DW962)/ - GR. PAŃSTWA /CHYŻNE/,Mountain/curvy route; reproduces the geometry issue previously reported.
+Śląskie,NATIONAL,40606,A4,W. KATOWICE MIKOŁOWSKA - W. MURCKOWSKA,Dense urban motorway/interchange environment.
+Śląskie,NATIONAL,40721,DK 86,BĘDZIN - SOSNOWIEC,Dense urban national-road geometry.
+Małopolskie,DW,12274,DW 964,PODŁĘŻE /OBWODNICA: W. NIEPOŁOMICE (A4) - UL. GRABSKA/,Hard accepted DW case: measurement-point snap ~483 m; check correct bypass alignment.
+Małopolskie,DW,12054,DW 948,ŁĘKI /DW949/ - KĘTY /OBWODNICA/,Curving regional section; accepted with conservative length ratio ~0.79.
+Małopolskie,DW,12901,DW 780,W. KRAKÓW BIELANY - KRAKÓW /UL. KS. JÓZEFA/,Urban Kraków approach and junction complexity.
+Śląskie,DW,24300,DW 791,ZAWIERCIE /PRZEJŚCIE 1/,Urban DW section; accepted with ~264 m measurement-point snap.
+Śląskie,DW,24134,DW 908,RĘKSZOWICE /DW904/ - KAMIENICA,Hard accepted DW case; ~389 m point snap but correct road-length match.
+Opolskie,DW,16124,DW 422,BŁAŻEJOWICE /DW421/ - DZIERGOWICE /DW425/,Rural section with lower route/official ratio ~0.76; useful stress test.
+Opolskie,DW,16305,DW 426,W. KĘDZIERZYN KOŹLE /A4/ - SŁAWIĘCICE /DK40/,Interchange/connector environment.
