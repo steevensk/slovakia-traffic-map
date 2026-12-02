@@ -1,0 +1,77 @@
+{
+  "new_national_features": 457,
+  "by_voivodeship": {
+    "Małopolskie": 170,
+    "Śląskie": 183,
+    "Opolskie": 104
+  },
+  "total_poland_features": 764,
+  "podkarpackie_existing_features": 307,
+  "manual_check_candidates": [
+    {
+      "voivodeship": "Małopolskie",
+      "road": "7",
+      "gpr_id": "20431",
+      "name": "KRAKÓW /GR. MIASTA/ - W. MOGILANY /UL. ŚWIĄTNICKA/",
+      "average": 56037,
+      "heavyPct": 5.7
+    },
+    {
+      "voivodeship": "Małopolskie",
+      "road": "94",
+      "gpr_id": "20301",
+      "name": "MODLNICA /UL. OJCOWSKA/ - W. MODLNICA /S52/",
+      "average": 31424,
+      "heavyPct": 7.5
+    },
+    {
+      "voivodeship": "Małopolskie",
+      "road": "79",
+      "gpr_id": "20429",
+      "name": "ZABIERZÓW /PRZEJŚCIE: UL. KMITY (DW774) - UL. KOLEJOWA/",
+      "average": 18756,
+      "heavyPct": 7.5
+    },
+    {
+      "voivodeship": "Śląskie",
+      "road": "A4",
+      "gpr_id": "40606",
+      "name": "W. KATOWICE MIKOŁOWSKA /UL. MIKOŁOWSKA/ - W. MURCKOWSKA /UL. MURCKOWSKA (DK86)/",
+      "average": 99196,
+      "heavyPct": 12.1
+    },
+    {
+      "voivodeship": "Śląskie",
+      "road": "1",
+      "gpr_id": "40503",
+      "name": "PSZCZYNA /PRZEJŚCIE 2: UL. BIERUŃSKA (DW931) - UL. MĘCZENNIKÓW OŚWIĘCIMSKICH (DW933)/",
+      "average": 46153,
+      "heavyPct": 10.7
+    },
+    {
+      "voivodeship": "Śląskie",
+      "road": "86",
+      "gpr_id": "40721",
+      "name": "BĘDZIN /UL. BĘDZIŃSKA (DK94, DW910)/ - SOSNOWIEC /GR. MIASTA/",
+      "average": 47893,
+      "heavyPct": 8.6
+    },
+    {
+      "voivodeship": "Opolskie",
+      "road": "46",
+      "gpr_id": "40905",
+      "name": "W. OPOLE ZACH. /A4/ - KARCZÓW /UL. BRZESKA (DK94)/",
+      "average": 17487,
+      "heavyPct": 12.0
+    },
+    {
+      "voivodeship": "Opolskie",
+      "road": "45",
+      "gpr_id": "41307",
+      "name": "OPOLE /GR. MIASTA/ - ZAWADA /UL. TURAWSKA/",
+      "average": 15637,
+      "heavyPct": 6.2
+    }
+  ],
+  "status": "preview-national-roads-only-for-new-regions"
+}
