@@ -30,7 +30,7 @@ aside.open{transform:translate3d(0,0,0)}
 <header><div><h1>Slovakia + Hungary + Poland + Czechia road traffic</h1><div class="sub">Cyclist-oriented traffic view · Slovakia CSD 2022/2023 + Hungary 2024 + Poland GPR 2025 + Czechia CSD 2025 preview · Czech preview covers Jihomoravský, Zlínský & Moravskoslezský D/I/II plus strict-QA Class III sections · weekday views are modelled for SK/HU</div></div><button id="menu" class="menu">Filters</button></header>
 <div class="app"><aside id="side">
 <div class="card"><div id="status" class="status"><b>Hungary:</b> loading 2024 data…<br><b>Slovakia:</b> loading optimized CSD 2022/2023 data…</div></div>
-<div class="card"><h2>Find road or town</h2><div class="search-row"><input id="mapSearch" type="search" placeholder="e.g. I/63, DK19, DW835, Bratislava, Győr, Rzeszów" autocomplete="off" enterkeyhint="search"><button id="searchBtn" type="button">Search</button></div><div id="searchResults" class="search-results"></div><div id="searchMsg" class="search-msg">Road numbers are searched locally. Town names use OpenStreetMap place search.</div></div>
+<div class="card"><h2>Find road or town</h2><div class="search-row"><input id="mapSearch" type="search" placeholder="e.g. I/55, I/63, DK19, DW835, Brno, Bratislava, Győr" autocomplete="off" enterkeyhint="search"><button id="searchBtn" type="button">Search</button></div><div id="searchResults" class="search-results"></div><div id="searchMsg" class="search-msg">Road numbers are searched locally. Town names use OpenStreetMap place search.</div></div>
 <div class="card"><h2>Filters</h2>
 <label>Country</label><div class="checks"><label><input class="country" type="checkbox" value="SK" checked> Slovakia</label><label><input class="country" type="checkbox" value="HU" checked> Hungary</label><label><input class="country" type="checkbox" value="PL" checked> Poland · South</label><label><input class="country" type="checkbox" value="CZ" checked> Czechia · 3 regions preview</label></div>
 <label>Road category</label><div class="checks" id="cats"><label><input class="cat" type="checkbox" value="ME"> Motorway / expressway</label><label><input class="cat" type="checkbox" value="I" checked> Primary road · Class I</label><label><input class="cat" type="checkbox" value="II" checked> Secondary road · Class II</label><label><input class="cat" type="checkbox" value="III" checked> Minor road · Class III</label></div>
@@ -92,7 +92,10 @@ const isMob=()=>matchMedia('(max-width:768px)').matches;
 const useHoverTooltip=()=>!isMob() && matchMedia('(hover:hover) and (pointer:fine)').matches;
 const map=L.map('map',{preferCanvas:true}).setView([47.9,19.1],7);
 let searchMarker=null;
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri | Traffic: SSC + Magyar Közút + GPR Poland + ŘSD Czechia'}).addTo(map);
+const osmBase=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors | Traffic: SSC + Magyar Közút + GPR Poland + ŘSD Czechia'});
+const esriLegacy=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri (legacy) | Traffic: SSC + Magyar Közút + GPR Poland + ŘSD Czechia'});
+osmBase.addTo(map);
+L.control.layers({'OpenStreetMap · current':osmBase,'Esri World Street Map · legacy':esriLegacy},null,{position:'topright',collapsed:true}).addTo(map);
 let skRaw=[],skFeatures=[],skMeta={},allFeatures=[],tierLayers={},currentBounds=null;const rend=L.canvas({padding:.5});const tierRenderers={major:rend,II:rend,III:rend};
 function num(v){if(v===null||v===undefined)return 0;if(typeof v==='number')return v;const n=Number(String(v).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:0}
 function norm(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}

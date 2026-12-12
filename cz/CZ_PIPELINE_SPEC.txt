@@ -1,0 +1,47 @@
+CZECH CSD 2025 REGION EXPANSION PIPELINE - FROZEN AFTER V23
+
+INPUTS
+1. ŘSD CSD 2025 V2 workbook (same nationwide workbook for every region).
+2. One Geofabrik OSM .osm.pbf extract per Czech region.
+3. V23 production map package as integration baseline.
+
+TRAFFIC NORMALIZATION
+- Daily traffic = CSD SV.
+- Heavy vehicles = CSD TV.
+- Heavy share = TV / SV.
+- Exclude rows without usable SV.
+- Exclude MK municipal/local-road rows from default countrywide scope.
+- Retain legitimate suffix road designations; derive hierarchy from numeric/base road identity.
+
+ROAD HIERARCHY
+- D -> motorway / Tier 1.
+- I -> Class I / Tier 2.
+- II -> Class II / Tier 3.
+- III -> Class III / Tier 4.
+
+GEOMETRY MATCHING ORDER
+1. Exact road-reference topology and road-to-road junction anchors.
+2. Named motorway/interchange anchors.
+3. Named OSM street intersections for municipal-street endpoint descriptions.
+4. OSM city-limit / settlement-boundary anchors.
+5. Shared-boundary propagation from already accepted adjacent CSD sections.
+6. Settlement-based inference only when route identity and official section length support it.
+
+QA / ACCEPTANCE
+- Geometry must follow matching OSM road network; no straight-line interpolation across bends.
+- Compare reconstructed length with official CSD section length.
+- Accept only <=20% geometry-length deviation.
+- Reject/withhold ambiguous branching, implausible endpoint snaps or excessive synthetic connectors.
+- Do not lower thresholds merely to improve coverage.
+- Run duplicate-section, geometry-validity, traffic/heavy consistency and JS syntax checks.
+- Preserve SK/HU/PL traffic files byte-for-byte.
+- Produce regional/class counts, geometry QA CSV and a manual QA sample focused on difficult accepted sections.
+
+INTEGRATION
+- Reuse V23 traffic bands, heavy-vehicle penalty, popup, shared Canvas renderer and zoom-dependent tier visibility unchanged.
+- OSM Standard remains default basemap; Esri legacy is optional comparison layer.
+- Append new Czech regions to czech_traffic_2025.geojson; do not create region-specific UI logic.
+
+MANUAL ACCEPTANCE
+- Select 10-15 difficult accepted sections across D/I/II/III, urban, rural, mountain and interchange cases.
+- If geometry is consistently correct, accept the automated batch and investigate only QA-rejected gaps separately.
