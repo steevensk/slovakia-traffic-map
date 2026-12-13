@@ -22,3 +22,5 @@ v19 final pre-production tuning:
 - Major roads are no longer restyled on zoom.
 - Class II/III redraw only when crossing a visibility/prominence threshold; hidden tiers are removed from the renderer.
 - Zoom thresholds and visual appearance are unchanged from v18.
+
+Czech recovery candidate v25: 1907/2118 usable sections (90.0%). See README_CZECH_V25.txt.

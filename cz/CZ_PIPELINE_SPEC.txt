@@ -36,3 +36,12 @@ By road class
 - I: 385/548 = 70.3%
 - II: 802/968 = 82.9%
 - III: 384/524 = 73.3%
+
+
+V25 RECOVERY PRINCIPLE (generalized from Poland):
+- Do not use percentage length error alone for short sections.
+- Correct-road identity is mandatory; modest boundary uncertainty is acceptable.
+- Use both relative and absolute length tolerance.
+- Recover bounded gaps, one-sided chains, short OSM ref gaps, and whole-road singletons with confidence tiers.
+- Report source sections / visualized sections / recovery percentage by region and road class for every release.
+- Target >=90% trustworthy coverage before calling a regional rollout complete; unresolved ambiguity must remain explicit.
