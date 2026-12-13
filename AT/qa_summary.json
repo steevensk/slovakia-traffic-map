@@ -1,0 +1,15 @@
+{
+  "official_counter_rows": 74,
+  "matched_counter_rows": 73,
+  "traffic_sections": 72,
+  "roads_in_official_table": 31,
+  "roads_visualized": 30,
+  "max_counter_ref_match_error_m": 249.0,
+  "median_counter_ref_match_error_m": 62.0,
+  "low_confidence_single_counter_sections": 19,
+  "notes": [
+    "Traffic is total vehicles/day only; no heavy-vehicle adjustment applied.",
+    "Traffic corridor partition is experimental: nearest permanent counter along each named GIP road corridor.",
+    "Cycling coverage currently uses GIP BIKE_INFO directly linked to the B/L road links; nearby parallel-path detection is not yet included."
+  ]
+}
