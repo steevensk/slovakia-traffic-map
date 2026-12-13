@@ -1,0 +1,13 @@
+﻿region,class,sil,section,start,end,length_km,route_km,length_err_pct,start_anchor,end_anchor,release_stage
+Jihomoravský,D,D1,6-8802,"Brno,Slatina","Brno,východ",2.437,2.0950343260835624,14.032239389267026,city_limit:Brno,propagated:v21-shared-boundary,v22-recovered
+Jihomoravský,I,42,6-5042,vyús.640,x s MK Sportovní ,1.335,1.5742826957176626,17.923797432034654,cross:640,street:Sportovní,v22-recovered
+Jihomoravský,II,417,6-4758,zaús.4183 od Sokolnic,hr.okr.Brno-venkov a Vyškov,4.586,5.471732238557771,19.3138298856906,propagated:v21-shared-boundary,city_limit:Brno,v22-recovered
+Jihomoravský,III,41621,6-6709,vyús.z 416,Přísnotice k.z.,2.011,1.6183485832325566,19.52518233552678,cross:416,settlement:Přísnotice,v22-classIII
+Moravskoslezský,D,D1,7-8990,Bohumín (západ),Bohumín (východ),1.948,1.5796944313018582,18.906856709350198,junction:Bohumín,settlement:Bohumín,v22-recovered
+Moravskoslezský,I,11,7-0640,zaús.44513 od Malé Morávky,Bruntál z.z.,6.468,7.6775382693026835,18.700344299670437,propagated:v21-shared-boundary,settlement:Bruntál,v22-recovered
+Moravskoslezský,II,370,7-3500,Rýmařov k.z.,vyús.37020 do Malé Štáhle,4.502,5.325780086906549,18.298091668292955,city_limit:Rýmařov,propagated:v21-shared-boundary,v22-recovered
+Moravskoslezský,III,04739,7-1210,Fulnek k.z.,vyús.46425,3.724,4.444748042980403,19.354136492492017,settlement:Fulnek,cross:46425,v22-classIII
+Zlínský,I,49,6-2960,Zlín k.z.,x s 4913 a 49020,2.331,1.9278037701255368,17.29713555875004,city_limit:Zlín,propagated:v21-shared-boundary,v22-recovered
+Zlínský,II,422,6-4850,MÚK s 50,vyús.4273 v Boršicích,2.153,1.802243114216016,16.291541374081923,cross:50,propagated:v21-shared-boundary,v22-recovered
+Zlínský,III,49013,6-2790,Holešov k.z.,zaús.do 490,0.872,1.0263193185264674,17.697169555787546,propagated:III-shared-boundary,cross:490,v22-classIII
+Jihomoravský,II,386,6-1701,Kuřim z.z.=  účel.kom.do TOS,zaús.do 385,1.428,1.1579367038340198,18.91199552983054,city_limit:Kuřim,cross:385,v22-recovered

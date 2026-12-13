@@ -1,0 +1,22 @@
+{
+  "Slovakia": {
+    "before": 2752,
+    "removed": 144,
+    "after": 2608
+  },
+  "Hungary": {
+    "before": 6587,
+    "removed": 266,
+    "after": 6321
+  },
+  "Poland": {
+    "before": 1332,
+    "removed": 139,
+    "after": 1193
+  },
+  "Czechia": {
+    "before": 2447,
+    "removed": 112,
+    "after": 2335
+  }
+}

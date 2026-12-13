@@ -1,0 +1,59 @@
+﻿section_id,road,road_class,official_length_km,start,end,residual_reason
+7-2940,11H,I,3.567,"vyús.z 11 a 369, Chromeč",zaús.44J Bludov,suffix/branch road designation unresolved
+7-0087,35,I,1.391,Olomouc k.z.,x s 4436,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0080,35,I,2.152,x s 4436,mimoúr.x s 44317 do Velké Bystřice,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0090,35,I,2.141,mimoúr.x s 44317 do Velké Bystřice,mimoúr.x s 437,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0076,35,I,0.969,mimoúr.x s 437,zaús.do D35 (býv.35H),exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2030,44J,I,3.122,"MÚK Postřelmov, vyús. z 11 a 44","Bludov, zaús.do 11H",suffix/branch road designation unresolved
+6-0520,47,I,4.957,hr.kr.Jihomor.a Olomouc.,x s 433,route-relation available but CSD boundaries/continuity unresolved
+6-0540,47,I,3.708,x s 433,hr.okr.Prostějov a Přerov,route-relation available but CSD boundaries/continuity unresolved
+7-0280,47,I,5.889,hr.okr.Prostějov a Přerov,"zaús.do 367, hr.kr.Olom.a Zlínského",route-relation available but CSD boundaries/continuity unresolved
+7-0346,47,I,1.033,vyús.z 55  v Přerově,Přerov k.z.,route-relation available but CSD boundaries/continuity unresolved
+7-0357,47,I,1.243,Přerov k.z.,zaús.04722 od Předmostí,route-relation available but CSD boundaries/continuity unresolved
+7-0347,47,I,2.368,zaús.04722 od Předmostí,x s 04724 a 4368,route-relation available but CSD boundaries/continuity unresolved
+7-0140,47,I,7.953,zaús.434,"x s 35 a 44029, Hranicez.z.",route-relation available but CSD boundaries/continuity unresolved
+7-0353,47,I,1.526,"x s 35 a 44029, Hranicez.z.",mimoúr.x s 440,route-relation available but CSD boundaries/continuity unresolved
+7-0354,47,I,0.925,mimoúr.x s 440,zaús.MK - ul.Zborovská,route-relation available but CSD boundaries/continuity unresolved
+7-0356,47,I,0.34,zaús.MK - ul.Zborovská,Hranice k.z.,route-relation available but CSD boundaries/continuity unresolved
+7-5916,47,I,3.658,Hranice k.z.,x s 48,route-relation available but CSD boundaries/continuity unresolved
+7-0350,47,I,0.841,x s 48,x s 48,route-relation available but CSD boundaries/continuity unresolved
+7-0368,47,I,4.565,x s 48,hr.okr.Přerov  a  Nový Jíčín,route-relation available but CSD boundaries/continuity unresolved
+7-0238,55,I,1.859,mimoúr.x s D35 - Holice,x s 4353,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0230,55,I,5.497,x s 4353,hr.okr.Olomouc a Přerov,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0239,55,I,5.768,hr.okr.Olomouc a Přerov,x s D1,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0262,55A,I,0.479,vyús.0555,zaús.do 55,suffix/branch road designation unresolved
+7-0261,55A,I,0.34,vyús.z 55,vyús.0555,suffix/branch road designation unresolved
+7-0250,55J,I,3.004,vyús.z 55,zaús.do 4901,suffix/branch road designation unresolved
+7-1421,55L,I,0.258,"Přerov, vyús.436","Přerov,vyús.47 a zaús.04724",suffix/branch road designation unresolved
+7-2896,55M,I,0.639,vyús.z 55 a 436 v Přerově,x s ul.Denisova,suffix/branch road designation unresolved
+7-2892,55M,I,0.13,x s ul.Denisova,zaús.do 04721,suffix/branch road designation unresolved
+6-3023,367,II,0.74,vyús.ze 150 v Prostějově,přivaděč k D46,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+6-3022,367,II,0.31,přivaděč k D46,mimoúr.x s D46,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0961,369,II,1.241,Hanušovice z.z.,vyús.446 do Starého Města,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0962,369,II,1.067,vyús.446 do Starého Města,zaús.446 od Kopřivné,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2129,370,II,1.351,vyús.z 446 v Dolní Libině,hr.okr.Šumperk  a  Olomouc,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2128,370,II,5.598,hr.okr.Šumperk  a  Olomouc,hr.kr.Olomouc.aMoravskosl.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5824,437A,II,0.177,zaús.434,zaús.4371,suffix/branch road designation unresolved
+7-5823,437A,II,0.59,zaús.4371,zaús.do 437 - městský okruh,suffix/branch road designation unresolved
+7-1046,444,II,0.586,zaús.44624,Uničov -  k.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-3470,445,II,4.912,hr.okr.Bruntál a Jeseník,Zlaté Hory z.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2012,446,II,0.355,x s 11,x s MK - ul.Čs.armády,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2021,446,II,1.777,x s MK - ul.Čs.armády,Šumperk k.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0997,446,II,0.981,Hanušovice k.z.,zaús.312 od Malé Moravy,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-2070,453,II,5.075,zaús.454 od Zlatých Hor,hr.okr.Jeseník - Bruntál,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-4380,570,II,2.073,mimoúr.x s 46,x s 5709 v Hněvotíně,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-3012,4335,III,0.315,x s 36723 a 43329,zaús.do 367,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5040,4348,III,2.968,hr.okr.Kroměříž  a  Přerov,x s 436,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-3630,4371,III,2.392,zaús.4373 v obci Loučka,Lipník n.B.z.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-3631,4371,III,0.757,Lipník n.B.z.z.,zaús.do 437A,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-0341,4372,III,1.18,"Lipník nad Bečvou, vyús.ze 47",zaús.do 437 od Olomouce,no matching current OSM ref/route-relation corridor
+7-5980,4463,III,0.917,vyús.Z 635 v Olomouci,Olomouc k.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+6-3032,36639,III,1.87,vyús. z 366,zaús.do 150 A,no matching current OSM ref/route-relation corridor
+7-4830,37340,III,8.138,hr.okr.Prostějov  a  Olomouc,zaús.do 449,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5068,43610,III,3.64,vyús.z 47,zaús.4369,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5950,43714,III,3.928,Pavlovice u Přerova,x s 43421,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5111,44023,III,2.383,vyús.44023,zaús.44024 v Hrabůvce,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-1106,44423,III,0.679,x s MK -ul.Opavská,Šternberk k.z.,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5910,44610,III,1.932,vyús.44311 Hlušovice,vyús.4469a Bohuňovice,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-5269,49010,III,2.213,hr.okr.Přerov - Kroměříž,zaús.do 150,exact road exists but endpoints/run could not be recovered without excessive ambiguity
+7-8916,D1,D,1.549,Lipník n.B.- Bohuslávky,Lipník n.B.- Loučka,exact road exists but endpoints/run could not be recovered without excessive ambiguity

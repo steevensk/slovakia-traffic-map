@@ -1,0 +1,33 @@
+{
+  "region": "Olomoucký",
+  "usable_source_sections": 598,
+  "included_sections": 540,
+  "coverage_pct": 90.3,
+  "by_class": {
+    "D": {
+      "source": 36,
+      "included": 35,
+      "coverage_pct": 97.22
+    },
+    "I": {
+      "source": 143,
+      "included": 115,
+      "coverage_pct": 80.42
+    },
+    "II": {
+      "source": 299,
+      "included": 284,
+      "coverage_pct": 94.98
+    },
+    "III": {
+      "source": 120,
+      "included": 106,
+      "coverage_pct": 88.33
+    }
+  },
+  "combined_czech": {
+    "source": 2716,
+    "included": 2447,
+    "coverage_pct": 90.1
+  }
+}

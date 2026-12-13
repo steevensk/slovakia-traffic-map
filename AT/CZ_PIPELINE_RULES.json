@@ -1,0 +1,31 @@
+{
+  "version": "v26",
+  "target_coverage_pct": 90,
+  "hard_rule": "correct road identity mandatory",
+  "source": "RSD CSD 2025 V2",
+  "traffic_fields": {
+    "average": "SV",
+    "heavy": "TV"
+  },
+  "scope": [
+    "D",
+    "I",
+    "II",
+    "III"
+  ],
+  "exclude": [
+    "MK"
+  ],
+  "geometry_evidence_priority": [
+    "exact_ref",
+    "junction/place/admin anchors",
+    "shared_CSD_boundaries",
+    "bounded_chain",
+    "one_sided_same_road",
+    "short_ref_gap",
+    "route=road_relation",
+    "old_ref",
+    "whole_exact_component"
+  ],
+  "qa_principle": "boundary uncertainty may be tolerated; road-identity uncertainty may not"
+}
