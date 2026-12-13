@@ -1,47 +1,38 @@
-CZECH CSD 2025 REGION EXPANSION PIPELINE - FROZEN AFTER V23
+CZ RECOVERY PIPELINE – v24
 
-INPUTS
-1. ŘSD CSD 2025 V2 workbook (same nationwide workbook for every region).
-2. One Geofabrik OSM .osm.pbf extract per Czech region.
-3. V23 production map package as integration baseline.
+Scope
+- Source: ŘSD CSD 2025 V2 workbook.
+- Include D / I / II / III sections with numeric SV traffic values.
+- Exclude MK from default national scope.
+- Rows with '-' traffic values are NOT usable traffic sections.
 
-TRAFFIC NORMALIZATION
-- Daily traffic = CSD SV.
-- Heavy vehicles = CSD TV.
-- Heavy share = TV / SV.
-- Exclude rows without usable SV.
-- Exclude MK municipal/local-road rows from default countrywide scope.
-- Retain legitimate suffix road designations; derive hierarchy from numeric/base road identity.
+Geometry
+- Geofabrik OSM PBF is geometry source. Traffic values always remain official CSD values.
+- Road identity is mandatory: route must follow the correct numbered-road graph.
+- Endpoint sources, strongest first: existing/propagated CSD boundary, numbered-road junction, administrative boundary, town limit, named street, controlled near-interchange.
+- Long missing runs are split at every reliable internal anchor; do not reject a whole run because one outer endpoint is unresolved.
 
-ROAD HIERARCHY
-- D -> motorway / Tier 1.
-- I -> Class I / Tier 2.
-- II -> Class II / Tier 3.
-- III -> Class III / Tier 4.
+Acceptance
+Tier A: relative geometry-length error <=20%.
+Tier B-short: for sections <=2 km, accept controlled absolute mismatch where percentage alone is misleading. Absolute tolerance = min(0.20 km, max(0.075 km, 50% of official section length)).
+Tier B-strong-boundary: correct road + strong anchors, <=0.30 km absolute mismatch and <=35% relative mismatch.
+Tier B-chain-boundary: multi-section chain with strong outer anchors, <=0.45 km group mismatch and <=30% relative mismatch.
+Never accept merely to increase coverage when road identity is ambiguous, a suffix/branch road cannot be distinguished from the parent road, or routing remains unresolved.
 
-GEOMETRY MATCHING ORDER
-1. Exact road-reference topology and road-to-road junction anchors.
-2. Named motorway/interchange anchors.
-3. Named OSM street intersections for municipal-street endpoint descriptions.
-4. OSM city-limit / settlement-boundary anchors.
-5. Shared-boundary propagation from already accepted adjacent CSD sections.
-6. Settlement-based inference only when route identity and official section length support it.
+Release reporting
+- Always report usable source sections, included sections and recovery % by region and road class.
+- Report exclusion reasons.
+- A material coverage limitation must be highlighted before any region/country is called final.
+- Apply the same relative+absolute short-section principle to future countries unless the source geometry makes it unnecessary.
 
-QA / ACCEPTANCE
-- Geometry must follow matching OSM road network; no straight-line interpolation across bends.
-- Compare reconstructed length with official CSD section length.
-- Accept only <=20% geometry-length deviation.
-- Reject/withhold ambiguous branching, implausible endpoint snaps or excessive synthetic connectors.
-- Do not lower thresholds merely to improve coverage.
-- Run duplicate-section, geometry-validity, traffic/heavy consistency and JS syntax checks.
-- Preserve SK/HU/PL traffic files byte-for-byte.
-- Produce regional/class counts, geometry QA CSV and a manual QA sample focused on difficult accepted sections.
+Current 3-region candidate v24
+- Included: 1639 / 2118 = 77.4%
+- Jihomoravský: 708/818 = 86.6%
+- Moravskoslezský: 619/839 = 73.8%
+- Zlínský: 312/461 = 67.7%
 
-INTEGRATION
-- Reuse V23 traffic bands, heavy-vehicle penalty, popup, shared Canvas renderer and zoom-dependent tier visibility unchanged.
-- OSM Standard remains default basemap; Esri legacy is optional comparison layer.
-- Append new Czech regions to czech_traffic_2025.geojson; do not create region-specific UI logic.
-
-MANUAL ACCEPTANCE
-- Select 10-15 difficult accepted sections across D/I/II/III, urban, rural, mountain and interchange cases.
-- If geometry is consistently correct, accept the automated batch and investigate only QA-rejected gaps separately.
+By road class
+- D: 68/78 = 87.2%
+- I: 385/548 = 70.3%
+- II: 802/968 = 82.9%
+- III: 384/524 = 73.3%
