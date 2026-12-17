@@ -1,5 +1,5 @@
 // Start-up and user interface wiring.
-import { CYCLE_BANDS, BIKE_BANDS, DEFAULT_VIEW, DAY_NAMES } from './config.js';
+import { CYCLE_BANDS, BIKE_BANDS, DEFAULT_VIEW, DAY_NAMES, applyPalette, paletteName } from './config.js';
 import { loadManifest, loadDataset, fetchJson } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, initLayers, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
@@ -145,6 +145,7 @@ function stateParams() {
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
   if (manifest && state.countries.size !== manifest.datasets.length) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
+  if (paletteName !== 'current') p.set('palette', paletteName);
   return p;
 }
 let hashReady = false;
@@ -155,6 +156,7 @@ function writeHash() {
 }
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('palette') === 'cvd') applyPalette('cvd');
   const day = p.get('day'); if (day && DAY_NAMES[day]) state.day = day;
   const sk = p.get('sk'); if (['AVG', 'H', 'Z', 'R'].includes(sk)) state.skProfile = sk;
   if (p.get('hv') === '0') state.truckRisk = false;
