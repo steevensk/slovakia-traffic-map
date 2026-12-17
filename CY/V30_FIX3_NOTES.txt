@@ -1,0 +1,14 @@
+V30 candidate fix3
+
+Baseline: v30 candidate fix2 (confirmed country traffic layers load).
+
+Change in this build:
+- Fixed cycling infrastructure popup interaction. The cyclingPane had pointer-events:none, which prevented the interactive cyan cycling line from receiving clicks even though popups were bound.
+- cyclingPane remains below the main traffic overlay (z-index 390 vs Leaflet overlay pane 400), preserving traffic as the primary visual/click target where layers overlap.
+- No changes to traffic GeoJSON datasets, traffic loading, traffic calculations, search normalization, cycling source data, or live OSM query logic.
+
+Validation focus:
+1. Country traffic layers must load exactly as in fix2.
+2. Click cyan infrastructure away from a traffic line -> cycling metadata popup should open.
+3. Where cyan infrastructure overlaps a traffic line, traffic remains the primary layer.
+4. Designated route layer remains blue/white dashed and separately clickable.
