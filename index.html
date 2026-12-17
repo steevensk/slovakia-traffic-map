@@ -139,15 +139,19 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function roadName(f){const p=f.properties||{},c=country(f);return c==='SK'?String(p[skMeta.road]??''):(c==='PL'||c==='CZ'||c==='AT')?String(p.roadDisplay||p.road||''):String(p.road_display||p.road||'')}
 function countryLabel(c){return c==='SK'?'Slovakia':c==='HU'?'Hungary':c==='PL'?'Poland':c==='CZ'?'Czechia':c==='AT'?'Austria':c}
 function roadKey(s){return norm(s).replace(/\b(road|route|cesta|ut|út)\b/g,'').replace(/[.\s_-]+/g,'').replace(/^([ivx]+)\//,'$1').trim()}
+function roadNumberKey(s){
+  const token=String(s).match(/\d+[a-z]?/i)?.[0]?.toLowerCase()||'';
+  return token.replace(/^0+(?=\d)/,'');
+}
 function roadSearchGroups(q){
   const k=roadKey(q); if(!k)return[];
   const by=new Map();
+  const qdigits=roadNumberKey(q);
   for(const f of allFeatures){
     const n=roadName(f); if(!n)continue;
     const nk=roadKey(n);
-    const digits=String(n).match(/\d+[a-z]?/i)?.[0]?.toLowerCase()||'';
-    const qdigits=String(q).match(/\d+[a-z]?/i)?.[0]?.toLowerCase()||'';
-    const exact=nk===k || (qdigits && digits===qdigits && (k===qdigits || nk.endsWith(qdigits)));
+    const digits=roadNumberKey(n);
+    const exact=nk===k || (qdigits && digits===qdigits && (k===qdigits || nk.endsWith(qdigits) || roadNumberKey(nk)===qdigits));
     if(!exact)continue;
     const id=country(f)+'|'+n;
     if(!by.has(id))by.set(id,{country:country(f),name:n,features:[]});
