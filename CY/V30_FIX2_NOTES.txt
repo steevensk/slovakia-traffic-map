@@ -1,0 +1,18 @@
+V30 cycling routes candidate - clean rebuild / fix 2
+
+Baseline
+- Rebuilt from the last user-confirmed working package:
+  slovakia_hungary_poland_czechia_austria_cycling_infrastructure_v30
+- Core loadTrafficData() implementation is byte-for-byte identical to that working build.
+- All five traffic GeoJSON files and the prebuilt cycling infrastructure GeoJSON are unchanged.
+
+Added after the stable baseline
+- Clickable metadata popup for physical cycling infrastructure.
+- Separate designated cycling-route toggle and dashed blue/white route treatment.
+- Live OSM enrichment for missing SK/HU/Podkarpackie paved cycling infrastructure at zoom 10+.
+- Live OSM bicycle-route relations at zoom 9+.
+- Live cycling enrichment is initialized only after startup; it is not part of the traffic-data loader.
+
+Important
+- V29.1 remains production.
+- This is a V30 validation candidate.

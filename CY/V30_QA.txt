@@ -1,22 +1,67 @@
-V30 candidate - loading regression fix QA
+V30 QA / regression summary
 Date: 2026-12-17
+Baseline: V29.1 production
 
-Fix:
-- Core traffic datasets now load/commit independently from the optional cycling overlay.
-- The cycling overlay is loaded only after traffic layers have completed.
-- Local GeoJSON fetches now have a 20-second timeout, preventing an indefinite "loading" state.
-- If cycling overlay loading fails or times out, traffic remains fully available and status reports the cycling failure separately.
+RESULT: Development candidate created successfully.
 
-Regression checks:
+1. Production baseline preservation
+All five traffic GeoJSON files are byte-for-byte identical to V29.1 (SHA-256 match):
+- Slovakia
+- Hungary
+- Poland
+- Czechia
+- Austria / Burgenland
+
+2. V29.1 road-search fix retained
+Representative local search checks:
+- 75 / I/75 / I 75 -> Slovakia 000075: 47 sections
+- 63 / I/63 -> Slovakia 000063: 38 sections
+- 500 / II/500 -> Slovakia 000500: 9 sections
+- DW835 -> Poland DW 835: 12 sections
+- B50 -> Austria B 50 present
+The V29.1 leading-zero normalization remains in index.html.
+
+3. Cycling overlay
+File: cycling_infrastructure_v30.geojson
+Consolidated features: 1,975
+Geometry validity: 0 invalid, 0 empty
+Approximate included line length: 5,094.6 km
+
+Coverage:
+- Austria / Burgenland: 133 corridor features, 416.6 km
+- Czechia / 4 regions: 616 corridor features, 1,368.0 km
+- Poland / Malopolskie, Slaskie, Opolskie: 1,226 corridor features, 3,310.0 km
+
+Not yet covered by the V30 cycling overlay:
+- Slovakia
+- Hungary
+- Poland / Podkarpackie
+Reason: corresponding OSM source extracts were not available in the supplied project files.
+
+4. Cycling selection logic
+- Confirmed paved/hard-surface infrastructure only.
+- OSM: separated cycleways, designated paved shared paths, cycle lanes and cycle tracks.
+- GIP: physical/shared cycle paths, cycle lanes/multi-purpose strips and bicycle streets.
+- Signed route-only and low-traffic recommendation codes are not drawn as physical infrastructure.
+- Nearby fragments grouped across <= about 150 m gaps.
+- Corridor threshold: >= about 1 km; named/strategic exception >= about 300 m.
+
+5. Visual behavior
+- Bright cyan: #1bc7e8
+- Thin contrasting outline
+- Cycling pane is below the traffic layer, preserving traffic colours as the primary signal.
+- Cycling hidden at zoom <=7, partially visible at zoom 8, fully visible from zoom 9.
+- Cycling overlay toggle enabled by default.
+- Dashed blue/white alternative deliberately deferred.
+
+6. Static technical checks
 - JavaScript syntax: PASS (node --check)
-- V29.1 traffic GeoJSON files unchanged byte-for-byte: PASS
-- V29.1 zero-padded Slovak road-number normalization retained: PASS
-- Cycling infrastructure overlay file retained: PASS
-- Live OSM cycling/route logic retained: PASS
+- Referenced local data files: PASS
+- Cycling GeoJSON parses successfully: PASS
+- Cycling geometry validity: PASS
+- Existing traffic data hashes unchanged: PASS
 
-Expected startup behavior:
-1. Country traffic layers load first.
-2. Country status lines change to loaded/failed independently of cycling overlay.
-3. Traffic map renders as soon as traffic files finish.
-4. Cycling overlay then loads as an additive layer.
-5. Live OSM cycling retrieval activates only at the configured zoom thresholds.
+Known V30 development limitations
+- Cycling coverage is intentionally partial until SK/HU/Podkarpackie OSM extracts are available.
+- Burgenland municipal BIKE_INFO selection uses proximity to the AT1 road network because the supplied B/L GIP package is not an administrative-boundary polygon; outer-edge coverage should be treated as approximate/pilot.
+- V30 has not been promoted to production. V29.1 remains PROD pending visual review.
