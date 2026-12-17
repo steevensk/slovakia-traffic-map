@@ -6,7 +6,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Country | Script | Input | Status |
 |---|---|---|---|
 | Slovakia | `build_slovakia.py` | SSC `shp_su_intenzity.zip` | Verified: rebuilt all 2,608 sections of production with identical values |
-| Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap |
+| Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`) |
 | Austria | — | Burgenland table + GIP | Planned |
 | Poland (national roads) | — | GPR xlsx + DK shapefile | Planned |
 | Czechia | — | CSD 2025 V2 xlsx | Planned |

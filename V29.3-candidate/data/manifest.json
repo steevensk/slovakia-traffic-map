@@ -18,9 +18,9 @@
    "year": "2024",
    "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2024",
    "file": "hungary_traffic_2024.geojson",
-   "sha256": "adad2c77fd398037400ad47cdb3e7d98bd985f5e27860cc63d3cfd568285e974",
-   "features": 6326,
-   "source_sha256": "2190495d45f5319333c01d5980b7daf344c7e534681b0b824bac75e162ddb9d8"
+   "sha256": "4e1528169fc5e5adbe9338d6fff254a7588d35695487d170133c913afdae966d",
+   "features": 6283,
+   "source_sha256": "24901cfe4cc5fd6eeeb2a122838892adddea67de9494055beb31662ee9802987"
   },
   {
    "id": "PL",
@@ -58,6 +58,6 @@
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "0faf1877fd5eaa0295e777f15ff1024aa1f63a128e956692b1fb837e7b9a81e8"
+  "sha256": "ceb29f2b4ec1299ff25e14624cc566323768e77829b8782d0a9b43e55d0e3ee0"
  }
 }
