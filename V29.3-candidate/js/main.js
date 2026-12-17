@@ -85,6 +85,8 @@ function readControls() {
   state.colourBy = $('colourBy').value;
   state.confStyle = $('confStyle').checked;
   state.coverageMask = $('coverageMask').checked;
+  applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
+  try { localStorage.setItem('palette', paletteName); } catch (e) {}
   state.countries = new Set([...document.querySelectorAll('.country:checked')].map(x => x.value));
   state.cats = new Set([...document.querySelectorAll('.cat:checked')].map(x => x.value));
 }
@@ -93,6 +95,7 @@ function writeControls() {
   $('day').value = state.day; $('skProfile').value = state.skProfile; $('truckRisk').checked = state.truckRisk;
   $('maxRating').value = String(state.maxRating); $('colourBy').value = state.colourBy;
   $('confStyle').checked = state.confStyle; $('coverageMask').checked = state.coverageMask;
+  $('cvdPalette').checked = paletteName === 'cvd';
   document.querySelectorAll('.country').forEach(x => { x.checked = state.countries.has(x.value); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
 }
@@ -156,7 +159,9 @@ function writeHash() {
 }
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  if (p.get('palette') === 'cvd') applyPalette('cvd');
+  let saved = null; try { saved = localStorage.getItem('palette'); } catch (e) {}
+  const pal = p.get('palette') || saved;
+  if (pal === 'cvd' || pal === 'current') applyPalette(pal);
   const day = p.get('day'); if (day && DAY_NAMES[day]) state.day = day;
   const sk = p.get('sk'); if (['AVG', 'H', 'Z', 'R'].includes(sk)) state.skProfile = sk;
   if (p.get('hv') === '0') state.truckRisk = false;

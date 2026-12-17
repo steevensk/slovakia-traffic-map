@@ -16,7 +16,7 @@ How a change gets from an idea to the live map.
 2. **Test automatically.** For the V29.3 layout:
    - `python3 tools/check_data.py` (data checksums match the manifest)
    - `node tests/ratings_test.mjs` (ratings agree with production logic)
-   - `python3 tests/smoke_test.py` (39 browser checks)
+   - `python3 tests/smoke_test.py` (42 browser checks)
    The GitHub workflow "Test map candidate" runs the same on every push that touches the folder.
 3. **Push** the folder to the repository (only with Stefan's approval).
 4. **Review** by Stefan on desktop and phone.

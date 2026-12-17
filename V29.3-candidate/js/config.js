@@ -12,8 +12,8 @@ export const CYCLE_BANDS = [
   { max: Infinity, color: '#8b0000', label: 'Extremely heavy', comfort: 'Avoid', short: '>20k' }
 ];
 
-// Preview only (#palette=cvd): ColorBrewer RdYlBu, readable with common colour-vision
-// deficiencies and with lightness that rises then falls evenly. Not the approved palette.
+// Optional colour-blind friendly palette (Map display toggle, or #palette=cvd): ColorBrewer RdYlBu,
+// readable with common colour-vision deficiencies. The default stays the approved palette.
 export const PALETTES = {
   current: CYCLE_BANDS.map(b => b.color),
   cvd: ['#313695', '#4575b4', '#74add1', '#abd9e9', '#fee090', '#fdae61', '#f46d43', '#a50026']

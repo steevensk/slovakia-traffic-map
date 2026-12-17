@@ -118,6 +118,11 @@ with sync_playwright() as p:
     h1 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#confStyle'); pg.wait_for_timeout(500)
     check('lower-confidence dashing changes the map', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h1)
     pg.uncheck('#confStyle'); pg.wait_for_timeout(300)
+    h2 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#cvdPalette'); pg.wait_for_timeout(500)
+    check('colour-blind toggle recolours map and legend', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h2 and '#313695' in pg.inner_html('#legend').lower().replace('rgb(49, 54, 149)', '#313695'))
+    check('colour-blind choice goes into the link', 'palette=cvd' in pg.url)
+    pg.uncheck('#cvdPalette'); pg.wait_for_timeout(500)
+    check('turning it off restores the usual colours', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h2)
     check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane canvas')"))
     # details on click, about panel
     tap_road(pg, 'desktop 1280', touch=False)

@@ -7,6 +7,7 @@ Not production. Production is V29.1 in the repository root until this candidate 
 V29.2 fixes (no-count sections hidden, tap/click details on every device, weekday recolouring, mobile header and legend, credits independent of the base map, readable rating text, Polish source notes, summary basis, legend labels, Austria in titles, escaping) plus:
 
 **Code**
+- Optional colour-blind friendly colours (Map display toggle); the choice is remembered on that device and kept in shared links. The usual colours stay the default.
 - Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
 - Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
 - Each country's own field names are converted on load into one common shape (`js/data.js`, one adapter per source). The rest of the code no longer branches by country.
@@ -48,7 +49,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 ## Tests
 
 - `node tests/ratings_test.mjs`: checks all 62,620 ratings (5 days × every section) against an independent copy of the V29.1/V29.2 rules.
-- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (39 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (42 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
 - `python tools/check_data.py`: data files match the manifest checksums.
 
 The workflow `.github/workflows/test-map.yml` in the repository runs all three on GitHub after each push that touches this folder.
