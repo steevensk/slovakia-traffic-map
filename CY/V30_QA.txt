@@ -1,59 +1,22 @@
-V30 QA / REGRESSION NOTES
-==========================
+V30 candidate - loading regression fix QA
+Date: 2026-12-17
 
-BASELINE INTEGRITY
-------------------
-The following traffic GeoJSON files were SHA-256 compared with V29.1 and are
-byte-for-byte identical:
-- slovakia_traffic_2022_2023.geojson
-- hungary_traffic_2024.geojson
-- poland_traffic_2025.geojson
-- czech_traffic_2025.geojson
-- austria_burgenland_traffic_2025_pilot.geojson
+Fix:
+- Core traffic datasets now load/commit independently from the optional cycling overlay.
+- The cycling overlay is loaded only after traffic layers have completed.
+- Local GeoJSON fetches now have a 20-second timeout, preventing an indefinite "loading" state.
+- If cycling overlay loading fails or times out, traffic remains fully available and status reports the cycling failure separately.
 
-V29.1 SEARCH FIX
-----------------
-The zero-padded Slovak road-number normalization remains present in V30:
-000075 -> 75, 000063 -> 63, 000500 -> 500 for search matching only.
-Source identifiers themselves remain unchanged.
+Regression checks:
+- JavaScript syntax: PASS (node --check)
+- V29.1 traffic GeoJSON files unchanged byte-for-byte: PASS
+- V29.1 zero-padded Slovak road-number normalization retained: PASS
+- Cycling infrastructure overlay file retained: PASS
+- Live OSM cycling/route logic retained: PASS
 
-STATIC CYCLING LAYER
---------------------
-Existing V30 prebuilt cycling layer retained:
-- 1,975 consolidated paved corridor features.
-- Existing attributes include country, region, infrastructure type, surface,
-  name, source and cluster length.
-- V30 UI now exposes these values in clickable popups and calculates displayed
-  geometry length for the clicked feature.
-
-LIVE OSM PHYSICAL INFRASTRUCTURE
---------------------------------
-- Trigger: zoom >= 10, visible-area requests only.
-- Missing-area supplementation: Slovakia, Hungary and Podkarpackie.
-- Hard/paved surfaces retained; live results cached by map area for the session.
-- Live feature popups include OSM name/ref, type, surface and segment length
-  where mapped.
-
-DESIGNATED CYCLING ROUTES
--------------------------
-- Trigger: zoom >= 9, visible-area requests only.
-- Source: OSM type=route + route=bicycle relations.
-- Scope follows selected/current map regions.
-- Blue/white dashed styling is distinct from solid cyan physical infrastructure.
-- Route metadata popup includes name/ref/network/operator and underlying-way
-  type/surface where mapped.
-- Route designation is explicitly not treated as evidence of low traffic.
-
-CODE CHECKS
------------
-- JavaScript extracted from index.html passes Node.js syntax checking.
-- Local traffic source files remain unchanged from production baseline.
-- The build environment blocks browser access to local HTTP/Overpass endpoints,
-  so live endpoint responses could not be end-to-end exercised inside this
-  sandbox. The live loader is defensive: endpoint fallback, timeout, caching and
-  graceful failure preserve all prebuilt layers when live retrieval is unavailable.
-
-PRODUCTION STATUS
------------------
-V29.1 remains the production baseline.
-This V30 package is for visual/browser validation before production promotion.
+Expected startup behavior:
+1. Country traffic layers load first.
+2. Country status lines change to loaded/failed independently of cycling overlay.
+3. Traffic map renders as soon as traffic files finish.
+4. Cycling overlay then loads as an additive layer.
+5. Live OSM cycling retrieval activates only at the configured zoom thresholds.

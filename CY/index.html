@@ -315,47 +315,73 @@ function render(){
 }
 function updateStatus(msg){document.getElementById('status').innerHTML=msg}
 function refreshAll(fit=false){allFeatures=[...HU_FEATURES.map(f=>{f.properties.__country='HU';return f}),...skFeatures,...PL_FEATURES.map(f=>{f.properties=f.properties||{};f.properties.__country='PL';return f}),...CZ_FEATURES.map(f=>{f.properties=f.properties||{};f.properties.__country='CZ';return f}),...AT_FEATURES.map(f=>{f.properties=f.properties||{};f.properties.__country='AT';return f})];render();if(fit&&currentBounds&&currentBounds.isValid())map.fitBounds(currentBounds,{padding:[12,12]})}
-async function fetchGeoJson(url){const r=await fetch(url,{cache:'default'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+async function fetchGeoJson(url,timeoutMs=20000){
+  const ctrl=new AbortController();
+  const tm=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(url,{cache:'default',signal:ctrl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();
+  }finally{clearTimeout(tm)}
+}
+function trafficLoadingStatus(){
+  return '<b>Hungary:</b> loading 2024 data…<br><b>Slovakia:</b> loading optimized CSD 2022/2023 data…<br><b>Poland · South:</b> loading GPR 2025 data…<br><b>Czechia · 4 regions:</b> loading CSD 2025 data…<br><b>Austria · Burgenland:</b> loading 2025 pilot data…';
+}
 async function loadTrafficData(){
-  updateStatus('<b>Hungary:</b> loading 2024 data…<br><b>Slovakia:</b> loading optimized CSD 2022/2023 data…<br><b>Poland · South:</b> loading GPR 2025 data…<br><b>Czechia · 4 regions:</b> loading CSD 2025 data…<br><b>Austria · Burgenland:</b> loading 2025 pilot data…');
+  updateStatus(trafficLoadingStatus());
   refreshAll(false);
-  const [huRes,skRes,plRes,czRes,atRes,cycleRes]=await Promise.allSettled([fetchGeoJson(HU_DATA_URL),fetchGeoJson(SK_DATA_URL),fetchGeoJson(PL_DATA_URL),fetchGeoJson(CZ_DATA_URL),fetchGeoJson(AT_DATA_URL),fetchGeoJson(CYCLE_DATA_URL)]);
-  let huMsg,skMsg,plMsg,czMsg,atMsg,cycleMsg;
+
+  // Traffic data are the core application. Load and commit them independently
+  // from the optional cycling overlay so a slow/missing cycling file can never
+  // leave the entire map stuck in the initial "loading" state.
+  const [huRes,skRes,plRes,czRes,atRes]=await Promise.allSettled([
+    fetchGeoJson(HU_DATA_URL),fetchGeoJson(SK_DATA_URL),fetchGeoJson(PL_DATA_URL),
+    fetchGeoJson(CZ_DATA_URL),fetchGeoJson(AT_DATA_URL)
+  ]);
+  let huMsg,skMsg,plMsg,czMsg,atMsg;
   if(huRes.status==='fulfilled'){
     HU_FEATURES=(huRes.value.features||[]).filter(f=>f.geometry);
     HU_FEATURES.forEach(f=>{f.properties=f.properties||{};f.properties.__country='HU'});
     huMsg=`<b>Hungary:</b> ${HU_FEATURES.length.toLocaleString()} sections loaded.`;
-  }else huMsg=`<b>Hungary:</b> data failed to load (${String(huRes.reason?.message||huRes.reason)}).`;
+  }else huMsg=`<b>Hungary:</b> data failed to load (${String(huRes.reason?.name==='AbortError'?'timeout':huRes.reason?.message||huRes.reason)}).`;
   if(skRes.status==='fulfilled'){
     skFeatures=(skRes.value.features||[]).filter(f=>f.geometry);
     skRaw=skFeatures;
     skMeta={road:'r',section:'u',roadClassField:'c',total:'s',trucks:'t',cars:'o',moto:'m',region:'k',district:'d',direction:null};
     skFeatures.forEach(f=>{f.properties=f.properties||{};f.properties.__country='SK';f.properties.__directionCount=2});
     skMsg=`<b>Slovakia:</b> ${skFeatures.length.toLocaleString()} optimized counting sections loaded.`;
-  }else skMsg=`<b>Slovakia:</b> data failed to load (${String(skRes.reason?.message||skRes.reason)}).`;
+  }else skMsg=`<b>Slovakia:</b> data failed to load (${String(skRes.reason?.name==='AbortError'?'timeout':skRes.reason?.message||skRes.reason)}).`;
   if(plRes.status==='fulfilled'){
     PL_FEATURES=(plRes.value.features||[]).filter(f=>f.geometry);
     PL_FEATURES.forEach(f=>{f.properties=f.properties||{};f.properties.__country='PL'});
     plMsg=`<b>Poland · South:</b> ${PL_FEATURES.length.toLocaleString()} sections loaded.`;
-  }else plMsg=`<b>Poland · South:</b> data failed to load (${String(plRes.reason?.message||plRes.reason)}).`;
+  }else plMsg=`<b>Poland · South:</b> data failed to load (${String(plRes.reason?.name==='AbortError'?'timeout':plRes.reason?.message||plRes.reason)}).`;
   if(czRes.status==='fulfilled'){
     CZ_FEATURES=(czRes.value.features||[]).filter(f=>f.geometry);
     CZ_FEATURES.forEach(f=>{f.properties=f.properties||{};f.properties.__country='CZ'});
     czMsg=`<b>Czechia · 4 regions:</b> ${CZ_FEATURES.length.toLocaleString()} strict-QA sections loaded.`;
-  }else czMsg=`<b>Czechia · 4 regions:</b> data failed to load (${String(czRes.reason?.message||czRes.reason)}).`;
+  }else czMsg=`<b>Czechia · 4 regions:</b> data failed to load (${String(czRes.reason?.name==='AbortError'?'timeout':czRes.reason?.message||czRes.reason)}).`;
   if(atRes.status==='fulfilled'){
     AT_FEATURES=(atRes.value.features||[]).filter(f=>f.geometry);
     AT_FEATURES.forEach(f=>{f.properties=f.properties||{};f.properties.__country='AT'});
     atMsg=`<b>Austria · Burgenland:</b> ${AT_FEATURES.length.toLocaleString()} pilot sections loaded.`;
-  }else atMsg=`<b>Austria · Burgenland:</b> data failed to load (${String(atRes.reason?.message||atRes.reason)}).`;
-  if(cycleRes.status==='fulfilled'){
-    CYCLE_FEATURES=(cycleRes.value.features||[]).filter(f=>f.geometry);
-    cycleMsg=`<b>Cycling infrastructure:</b> ${CYCLE_FEATURES.length.toLocaleString()} prebuilt paved corridor features loaded. Live SK/HU/Podkarpackie supplementation and designated-route retrieval activate as you zoom in.`;
-  }else cycleMsg=`<b>Cycling infrastructure:</b> overlay failed to load (${String(cycleRes.reason?.message||cycleRes.reason)}). Traffic data remain available.`;
-  updateStatus(huMsg+'<br>'+skMsg+'<br>'+plMsg+'<br>'+czMsg+'<br>'+atMsg+'<br>'+cycleMsg);
+  }else atMsg=`<b>Austria · Burgenland:</b> data failed to load (${String(atRes.reason?.name==='AbortError'?'timeout':atRes.reason?.message||atRes.reason)}).`;
+
+  updateStatus(huMsg+'<br>'+skMsg+'<br>'+plMsg+'<br>'+czMsg+'<br>'+atMsg+'<br><b>Cycling infrastructure:</b> loading overlay…');
   refreshAll(true);
-  scheduleLiveCycling();
   setTimeout(()=>map.invalidateSize(true),100);
+
+  // Cycling is additive. Failure or delay here must not affect traffic layers.
+  try{
+    const cycleData=await fetchGeoJson(CYCLE_DATA_URL,20000);
+    CYCLE_FEATURES=(cycleData.features||[]).filter(f=>f.geometry);
+    updateStatus(huMsg+'<br>'+skMsg+'<br>'+plMsg+'<br>'+czMsg+'<br>'+atMsg+`<br><b>Cycling infrastructure:</b> ${CYCLE_FEATURES.length.toLocaleString()} prebuilt paved corridor features loaded. Live SK/HU/Podkarpackie supplementation and designated-route retrieval activate as you zoom in.`);
+    renderCycling();
+  }catch(e){
+    const reason=e?.name==='AbortError'?'timeout':String(e?.message||e);
+    updateStatus(huMsg+'<br>'+skMsg+'<br>'+plMsg+'<br>'+czMsg+'<br>'+atMsg+`<br><b>Cycling infrastructure:</b> overlay failed to load (${reason}). Traffic data remain available.`);
+  }
+  scheduleLiveCycling();
 }
 document.getElementById('searchBtn').addEventListener('click',runMapSearch);
 document.getElementById('mapSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runMapSearch()}});
