@@ -1,0 +1,170 @@
+"""Browser smoke test for the traffic map (release checklist B, C, D and the V29.3 features).
+
+Usage:  python tests/smoke_test.py [folder with index.html]   (default: the folder above tests/)
+Needs:  pip install playwright && python -m playwright install chromium
+Env:    CHROME=<path> to use an installed Chrome/Chromium instead of Playwright's.
+The script serves the folder itself over HTTP. Map tiles and town search are
+blocked during the test so it does not depend on outside services.
+Exit code 1 if any check fails.
+"""
+import os, sys, threading, http.server, functools, hashlib
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
+PORT = 8765
+EXPECTED_SECTIONS = '12,524'
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Quiet, directory=SITE))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = f'http://127.0.0.1:{PORT}/'
+
+results = []
+def check(name, ok, detail=''):
+    results.append((name, bool(ok), str(detail)))
+
+outside = []
+def route(r):
+    u = r.request.url
+    if u.startswith(BASE):
+        return r.continue_()
+    if 'nominatim' in u:
+        return r.fulfill(status=200, content_type='application/json', body='[]')
+    if not ('tile.openstreetmap.org' in u or 'arcgisonline' in u):
+        outside.append(u)
+    return r.abort()
+
+FIND_PIXEL = """() => {
+  const cs=[...document.querySelectorAll('.leaflet-overlay-pane canvas')];
+  const map=document.getElementById('map').getBoundingClientRect();
+  for(const c of cs){const ctx=c.getContext('2d');const r=c.getBoundingClientRect();
+    const d=ctx.getImageData(0,0,c.width,c.height).data;const sx=c.width/r.width, sy=c.height/r.height;
+    for(let y=Math.floor(c.height*0.3);y<c.height*0.6;y+=3)for(let x=Math.floor(c.width*0.35);x<c.width*0.65;x+=3){
+      const i=(y*c.width+x)*4;const R=d[i],G=d[i+1],B=d[i+2],A=d[i+3];
+      if(A>200 && !(R>235&&G>235&&B>235)){
+        let solid=true;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const j=((y+dy)*c.width+(x+dx))*4;if(d[j+3]<200)solid=false}
+        if(solid){const px=r.left+x/sx,py=r.top+y/sy;if(px>map.left+60&&px<map.right-60&&py>map.top+60&&py<map.bottom-60)return {x:px,y:py}}}
+    }}
+  return null}"""
+CANVAS_HASH = "() => [...document.querySelectorAll('.leaflet-overlay-pane canvas')].map(c=>c.toDataURL()).join('')"
+
+def load(ctx, url=BASE):
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route('**/*', route)
+    pg.goto(url)
+    pg.wait_for_function("() => /loaded/.test(document.getElementById('status').textContent) && !/loading/.test(document.getElementById('status').textContent)", timeout=90000)
+    pg.wait_for_timeout(1200)
+    return pg, errs
+
+def tap_road(pg, label, touch):
+    pt = pg.evaluate(FIND_PIXEL)
+    if not pt:
+        check(f'{label}: road found to tap', False); return
+    (pg.touchscreen.tap if touch else pg.mouse.click)(pt['x'], pt['y'])
+    pg.wait_for_timeout(500)
+    ok = pg.evaluate("() => { const s=document.getElementById('sheet'); return s.classList.contains('open') && getComputedStyle(s).display!=='none' && s.getBoundingClientRect().height>50 }")
+    txt = pg.inner_text('#sheetc') if ok else ''
+    check(f'{label}: tap/click on a road opens its details', ok and 'Traffic:' in txt, txt[:70].replace('\n', ' '))
+
+def search(pg, q):
+    pg.fill('#mapSearch', q); pg.click('#searchBtn'); pg.wait_for_timeout(250)
+    return pg.inner_text('#searchResults')
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
+
+    # ---------------- desktop
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx)
+    st = pg.inner_text('#status')
+    check('all five datasets loaded', st.count('loaded') == 5 and 'could not' not in st, st.replace('\n', ' | '))
+    check(f'visible sections = {EXPECTED_SECTIONS}', pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#n'))
+    res = search(pg, '75')
+    check('search 75 -> Slovakia 000075 with 47 sections', 'Slovakia · 000075\n47 traffic sections' in res, res.replace('\n', ' ')[:120])
+    for q, want in [('I/75', 'Slovakia · 000075'), ('I 75', 'Slovakia · 000075'), ('63', 'Slovakia · 000063'), ('I/63', 'Slovakia · 000063'),
+                    ('500', 'Slovakia · 000500'), ('II/500', 'Slovakia · 000500'), ('DW835', 'Poland · DW 835'), ('B50', 'Austria · B 50'), ('DK19', 'Poland · DK 19')]:
+        r = search(pg, q); check(f'search {q}', want in r, r.replace('\n', ' ')[:60])
+    # search turns on hidden filters and highlights
+    pg.uncheck('.country[value="SK"]'); pg.wait_for_timeout(300)
+    r = search(pg, '75')
+    check('search marks results hidden by filters', 'Hidden by your filters' in r, r.replace('\n', ' ')[:160])
+    pg.click('.search-result:has-text("Slovakia · 000075")'); pg.wait_for_timeout(900)
+    check('choosing a hidden road turns its country back on', pg.is_checked('.country[value="SK"]'))
+    check('chosen road is highlighted', pg.evaluate("() => !!document.querySelector('.leaflet-hl-pane canvas')"))
+    # weekday / season
+    pg.evaluate("() => { }")
+    h_avg = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest()
+    pg.select_option('#day', 'Sat'); pg.wait_for_timeout(700)
+    h_sat = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest()
+    check('Saturday recolours the map', h_avg != h_sat)
+    pg.select_option('#day', 'AVG'); pg.wait_for_timeout(700)
+    check('annual average restores the same picture', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h_avg)
+    a0 = pg.inner_text('#avg'); pg.select_option('#day', 'SUMMER'); pg.wait_for_timeout(600); a1 = pg.inner_text('#avg')
+    check('summer option changes the averages (Polish summer values)', a0 != a1, f'{a0} -> {a1}')
+    pg.select_option('#day', 'AVG'); pg.wait_for_timeout(400)
+    # rating filter
+    n_all = pg.inner_text('#n'); pg.select_option('#maxRating', '2'); pg.wait_for_timeout(500); n_q = pg.inner_text('#n')
+    check('rating filter reduces the visible roads', int(n_q.replace(',', '')) < int(n_all.replace(',', '')), f'{n_all} -> {n_q}')
+    pg.select_option('#maxRating', '7'); pg.wait_for_timeout(400)
+    # bicycle view
+    pg.select_option('#colourBy', 'bicycle'); pg.wait_for_timeout(500)
+    check('bicycle view shows only Hungarian roads', pg.inner_text('#n') == '6,321', pg.inner_text('#n'))
+    check('legend switches to bicycle classes', 'Bicycles per day' in pg.inner_text('#legendTitle'))
+    pg.select_option('#colourBy', 'traffic'); pg.wait_for_timeout(400)
+    # confidence dashes
+    h1 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#confStyle'); pg.wait_for_timeout(500)
+    check('lower-confidence dashing changes the map', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h1)
+    pg.uncheck('#confStyle'); pg.wait_for_timeout(300)
+    check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane canvas')"))
+    # details on click, about panel
+    tap_road(pg, 'desktop 1280', touch=False)
+    pg.click('#aboutBtn'); check('About the data opens', pg.is_visible('#about'))
+    pg.keyboard.press('Escape'); check('About closes with Escape', not pg.is_visible('#about'))
+    # credits with Esri
+    pg.hover('.leaflet-control-layers'); pg.wait_for_timeout(300); pg.click('text=Esri World Street Map'); pg.wait_for_timeout(300)
+    att = pg.inner_text('.leaflet-control-attribution')
+    check('OSM and GIP credits stay with the Esri base map', 'OpenStreetMap' in att and 'GIP' in att, att[:100])
+    # shareable link
+    pg.select_option('#day', 'Sat'); pg.wait_for_timeout(400)
+    url = pg.evaluate('location.href')
+    check('view is written to the link', 'day=Sat' in url and 'map=' in url, url[len(BASE):])
+    check('desktop: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg2, errs2 = load(ctx, url)
+    check('opening a shared link restores the day', pg2.input_value('#day') == 'Sat')
+    check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
+    ctx.close()
+
+    # ---------------- tablet (touch, 1024 wide)
+    ctx = b.new_context(viewport={'width': 1024, 'height': 768}, has_touch=True, is_mobile=True)
+    pg, errs = load(ctx)
+    pg.click('.leaflet-control-zoom-in'); pg.wait_for_timeout(700)
+    tap_road(pg, 'tablet 1024 touch', touch=True)
+    check('tablet: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- phone
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    pg, errs = load(ctx)
+    check('phone: header text fits its bar', pg.evaluate("() => { const h=document.querySelector('header'); return h.scrollHeight<=h.clientHeight+1 }"))
+    check('phone: legend starts collapsed', not pg.evaluate("() => document.getElementById('legend').open"))
+    pg.click('.leaflet-control-zoom-in'); pg.wait_for_timeout(700)
+    tap_road(pg, 'phone 390', touch=True)
+    pg.click('#close'); pg.click('#menu'); pg.select_option('#day', 'Sun'); pg.wait_for_timeout(300)
+    check('phone: Filters button counts active filters', pg.inner_text('#menu') == 'Filters (1)', pg.inner_text('#menu'))
+    check('phone: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+    b.close()
+
+check('no requests to outside sites except map tiles and town search', not outside, '; '.join(sorted(set(outside)))[:200])
+srv.shutdown()
+fails = 0
+for n, ok, d in results:
+    print(('PASS ' if ok else 'FAIL ') + n + (f'  [{d}]' if d else ''))
+    fails += (not ok)
+print(f'{len(results) - fails}/{len(results)} checks passed')
+sys.exit(1 if fails else 0)

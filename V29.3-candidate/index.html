@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cycling traffic map · Slovakia, Hungary, Poland, Czechia, Austria</title>
+<meta name="app-version" content="V29.3-c1">
+<meta name="description" content="How much motor traffic is on this road? Official traffic counts from Slovakia, Hungary, southern Poland, four Czech regions and Burgenland, rated for cyclists.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cycling traffic map · Central Europe">
+<meta property="og:description" content="Official road traffic counts rated for cyclists: Slovakia, Hungary, southern Poland, four Czech regions and Burgenland.">
+<meta property="og:image" content="https://steevensk.github.io/slovakia-traffic-map/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+  <div class="head-text">
+    <h1>Cycling traffic map</h1>
+    <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia (4 regions) · Burgenland</div>
+  </div>
+  <div class="head-actions">
+    <button id="aboutBtn" class="head-btn" type="button">About the data</button>
+    <button id="menu" class="menu" type="button" aria-controls="side" aria-expanded="false">Filters</button>
+  </div>
+</header>
+<div class="app">
+<aside id="side" aria-label="Search and filters">
+  <section class="card"><div id="status" class="status" aria-live="polite">Loading traffic data…</div></section>
+
+  <section class="card">
+    <h2>Find road or town</h2>
+    <form id="searchForm" class="search-row" role="search">
+      <input id="mapSearch" type="search" placeholder="e.g. I/63, 75, DK19, DW835, B50, Brno" autocomplete="off" enterkeyhint="search" aria-label="Road number or town">
+      <button id="searchBtn" type="submit">Search</button>
+    </form>
+    <div id="searchResults" class="search-results"></div>
+    <div id="searchMsg" class="search-msg">Road numbers are searched in the map data. Town names use OpenStreetMap place search.</div>
+  </section>
+
+  <section class="card">
+    <h2>Filters</h2>
+    <fieldset><legend>Country</legend><div class="checks" id="countries"></div></fieldset>
+    <fieldset><legend>Road category</legend><div class="checks" id="cats">
+      <label><input class="cat" type="checkbox" value="I" checked> Primary road · Class I</label>
+      <label><input class="cat" type="checkbox" value="II" checked> Secondary road · Class II</label>
+      <label><input class="cat" type="checkbox" value="III" checked> Minor road · Class III</label>
+    </div></fieldset>
+    <label for="day">Day</label>
+    <select id="day">
+      <option value="AVG">Annual average</option>
+      <option value="WORK">Working day (Mon–Fri)</option>
+      <option value="SUMMER">Summer holidays (Poland only)</option>
+      <option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option>
+      <option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option>
+    </select>
+    <div class="filter-help" id="dayHelp">Weekday values are modelled for Slovakia and Hungary. Poland has measured working-day and summer values on part of its roads. Other roads stay on the annual average.</div>
+    <div id="skProfileWrap" class="hidden">
+      <label for="skProfile">Slovakia class II/III weekday profile</label>
+      <select id="skProfile"><option value="AVG">Average of H / Z / R</option><option value="H">H</option><option value="Z">Z</option><option value="R">R</option></select>
+      <div class="filter-help">Only affects Slovak weekday estimates; class I uses its own SSC profile.</div>
+    </div>
+    <div class="checks"><label><input id="truckRisk" type="checkbox" checked> Heavy-vehicle exposure adjustment</label></div>
+    <label for="maxRating">Show roads rated up to</label>
+    <select id="maxRating"></select>
+    <div class="filter-help">Uses the rating shown on the map, including the heavy-vehicle adjustment and the selected day.</div>
+  </section>
+
+  <section class="card">
+    <h2>Map display</h2>
+    <label for="colourBy">Colour roads by</label>
+    <select id="colourBy">
+      <option value="traffic">Motor traffic rating</option>
+      <option value="bicycle">Bicycle counts (Hungary only)</option>
+    </select>
+    <div class="checks">
+      <label><input id="confStyle" type="checkbox"> Dash lower-confidence data</label>
+      <label><input id="coverageMask" type="checkbox" checked> Shade areas without data</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Visible roads</h2>
+    <div class="statgrid">
+      <div class="stat"><b id="n">—</b><span>sections</span></div>
+      <div class="stat"><b id="km">—</b><span>km of road</span></div>
+      <div class="stat"><b id="avg">—</b><span>average veh/day (per km)</span></div>
+      <div class="stat"><b id="share">—</b><span>heavy-vehicle share</span></div>
+    </div>
+    <div class="filter-help">Averages are weighted by road length. Burgenland is left out of the heavy-vehicle share because its source has no heavy-vehicle counts.</div>
+  </section>
+
+  <section class="card">
+    <button id="copyLink" type="button" class="wide">Copy link to this view</button>
+    <div id="copyMsg" class="search-msg" aria-live="polite"></div>
+  </section>
+</aside>
+
+<div class="map-wrap">
+  <div id="map" role="region" aria-label="Map"></div>
+  <div id="sheet" class="sheet" role="dialog" aria-label="Road details"><button id="close" class="close" type="button" aria-label="Close">×</button><div id="sheetc"></div></div>
+  <details class="legend" id="legend" open>
+    <summary id="legendTitle">Traffic rating for cycling</summary>
+    <div id="legendBody"></div>
+  </details>
+</div>
+</div>
+
+<div id="about" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="modal-box">
+    <button id="aboutClose" class="close" type="button" aria-label="Close">×</button>
+    <h2 id="aboutTitle">About the data</h2>
+    <div id="aboutBody"></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

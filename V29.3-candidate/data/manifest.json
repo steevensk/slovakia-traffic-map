@@ -1,0 +1,63 @@
+{
+ "datasets": [
+  {
+   "id": "SK",
+   "label": "Slovakia",
+   "scope": "national, class I–III roads",
+   "year": "2022/2023",
+   "source": "Slovenská správa ciest (SSC), Celoštátne sčítanie dopravy 2022/2023",
+   "file": "slovakia_traffic_2022_2023.geojson",
+   "sha256": "3044962b4e357140c6812cf80ade41bbafcbdc9179d73984cb93ef22b0ebdc4f",
+   "features": 2608,
+   "source_sha256": "9fe6fd0030dfd1d5764cc2f1fe4cfe43a101f9eae8fd541c4103e5157dba060c"
+  },
+  {
+   "id": "HU",
+   "label": "Hungary",
+   "scope": "national, numbered roads",
+   "year": "2024",
+   "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2024",
+   "file": "hungary_traffic_2024.geojson",
+   "sha256": "58d43a8ccd6d51347503fb34f52693629daba866fe98ec18d67f387d5b70a350",
+   "features": 6321,
+   "source_sha256": "9c2f7f50db9ca83b47305e8811b23e7b70c2ea8fcccc7ba278485a4875b02aa3"
+  },
+  {
+   "id": "PL",
+   "label": "Poland · South",
+   "scope": "Podkarpackie, Małopolskie, Śląskie, Opolskie",
+   "year": "2025",
+   "source": "GDDKiA, Generalny Pomiar Ruchu 2025",
+   "file": "poland_traffic_2025.geojson",
+   "sha256": "1802a38b439ec0f95e61e3f8660c5c9f76becf072132e38b229f86466f1ba3c3",
+   "features": 1193,
+   "source_sha256": "32852f8f1ada04488f917a6278cccb1bcceb5cd60f83bddd7eed58fa173c6504"
+  },
+  {
+   "id": "CZ",
+   "label": "Czechia · 4 regions",
+   "scope": "Jihomoravský, Zlínský, Moravskoslezský, Olomoucký",
+   "year": "2025",
+   "source": "ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)",
+   "file": "czech_traffic_2025.geojson",
+   "sha256": "56b7e9aa0716d08b9fd973e6431587b9d4ea99ba2ad85bae6fba3059706996cc",
+   "features": 2335,
+   "source_sha256": "0d05db439868284c4d4b226d775fd00333fc9c51b35306bb0d1bd6a9e4567ff0"
+  },
+  {
+   "id": "AT",
+   "label": "Austria · Burgenland",
+   "scope": "Burgenland pilot, B and L roads",
+   "year": "2025",
+   "source": "Amt der Burgenländischen Landesregierung / Statistik Burgenland, permanent counters 2025; geometry GIP",
+   "file": "austria_burgenland_traffic_2025_pilot.geojson",
+   "sha256": "7991e38cd7189b4bcf43ba19d4650a025eec6e8cf42f21b60f4e80f4eb433226",
+   "features": 72,
+   "source_sha256": "fcd9c82a2f8a8d81ba5584c435496f1c48b251fc4be9ea5079a7ef4494c17cc6"
+  }
+ ],
+ "coverage": {
+  "file": "coverage.geojson",
+  "sha256": "07b1ae05599f0d3497e69c2bb501f06f1db9ac33f95b307202a648ba799131f5"
+ }
+}

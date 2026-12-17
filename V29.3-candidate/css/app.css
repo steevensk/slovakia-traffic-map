@@ -1,0 +1,120 @@
+:root{--bg:#f5f7fa;--card:#fff;--text:#17202a;--muted:#5b6878;--border:#d9e0e7;--accent:#1f6feb;--focus:#1f6feb}
+*{box-sizing:border-box}
+html,body{height:100%;width:100%;margin:0;overflow:hidden}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:var(--bg)}
+button,select,input{font:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hidden{display:none!important}
+
+/* header */
+header{height:58px;padding:8px 14px;background:#17202a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head-text{min-width:0}
+header h1{font-size:17px;margin:0}
+.sub{font-size:11px;opacity:.85}
+.head-actions{display:flex;gap:8px;flex:0 0 auto}
+.head-btn,.menu{background:#fff;color:#17202a;border:0;border-radius:7px;padding:7px 11px;font-weight:700;cursor:pointer}
+.menu{display:none}
+
+/* layout */
+.app{position:relative;display:grid;grid-template-columns:330px 1fr;height:calc(100vh - 58px);min-height:0}
+aside{padding:12px;overflow:auto;border-right:1px solid var(--border);background:#fff;z-index:1100}
+.card{border:1px solid var(--border);border-radius:10px;padding:11px;margin-bottom:10px}
+.card h2{font-size:14px;margin:0 0 8px}
+fieldset{border:0;padding:0;margin:0}
+legend,label[for]{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px;padding:0}
+.checks label{display:flex;align-items:center;gap:6px;color:var(--text);margin:5px 0;font-size:13px;cursor:pointer}
+select{width:100%;padding:8px;border:1px solid #cbd5df;border-radius:7px;background:#fff}
+.status{font-size:11px;color:var(--muted);line-height:1.45}
+.status b{color:var(--text)}
+.filter-help{font-size:10.5px;color:#5b6878;margin-top:4px;line-height:1.35}
+button.wide{width:100%;padding:8px;border:1px solid #cbd5df;border-radius:7px;background:#eef3f8;color:#213547;font-weight:600;cursor:pointer}
+.map-wrap{position:relative;min-width:0;min-height:0}
+#map{height:100%;width:100%;background:#ddd}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat{background:#f7f9fb;padding:8px;border-radius:7px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:10px;color:var(--muted)}
+
+/* search */
+.search-row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.search-row input{width:100%;padding:8px;border:1px solid #cbd5df;border-radius:7px;background:#fff}
+.search-row button{min-width:72px;padding:8px 12px;border:1px solid #cbd5df;border-radius:7px;background:#f1f4f8;cursor:pointer}
+.search-results{margin-top:7px;display:flex;flex-direction:column;gap:5px}
+.search-result{width:100%;text-align:left;background:#f7f9fb;color:#17202a;border:1px solid #d9e0e7;border-radius:7px;padding:7px 8px;font-weight:500;line-height:1.25;cursor:pointer}
+.search-result:hover{background:#eef3f8}
+.search-result small{display:block;color:#5b6878;font-size:10px;margin-top:2px}
+.search-result .hid{color:#8a5a00}
+.search-msg{font-size:11px;color:#5b6878;line-height:1.35;margin-top:6px}
+
+/* legend */
+.legend{position:absolute;right:14px;bottom:24px;z-index:900;background:#fff;border:1px solid #ccd6df;border-radius:8px;padding:8px 9px;font-size:10px;box-shadow:0 1px 6px #0002;width:330px;max-width:calc(100vw - 28px)}
+.legend summary{cursor:pointer;font-weight:700;font-size:11px}
+.legend:not([open]){width:auto}
+.lg-bar{display:grid;height:9px;margin:6px 0 3px;border-radius:4px;overflow:hidden}
+.lg-scale{display:grid;gap:2px;font-size:8px;color:var(--muted);line-height:1.15}
+.lg-note{margin-top:6px;padding-top:5px;border-top:1px solid #e6ebf0;font-size:9px;color:var(--muted);line-height:1.35}
+.lg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.lg-dash{display:inline-block;width:26px;height:0;border-top:3px dashed #555}
+.lg-mask{display:inline-block;width:20px;height:10px;background:#6b7785;opacity:.45;border:1px dashed #333}
+
+/* road details panel */
+.sheet{display:none;position:absolute;z-index:950;left:14px;bottom:24px;width:400px;max-width:calc(100% - 28px);max-height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #cfd8e3;border-radius:12px;box-shadow:0 6px 24px #0004;padding:13px 38px 13px 13px}
+.sheet.open{display:block}
+.close{position:absolute;right:9px;top:7px;border:0;background:transparent;font-size:25px;line-height:1;cursor:pointer;touch-action:manipulation;color:#333}
+.popup-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.popup-assessment{font-size:13px;font-weight:700;margin:2px 0 5px}
+.comfort-badge{font-weight:600;color:#3d4954}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 6px;vertical-align:-1px;border:1px solid #0004}
+.popup-primary{font-size:12px;font-weight:500;margin-bottom:3px;line-height:1.4}
+.popup-meta{margin-top:7px;padding-top:6px;border-top:1px solid #e1e6eb;font-size:9.5px;line-height:1.45;color:#5f6b76}
+.why{margin:6px 0;padding:6px 8px;border-radius:7px;background:#f6f8fa;font-size:10.5px;line-height:1.35;color:#3d4954}
+.why.caution{background:#fff8e6;border:1px solid #f0dca8}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:9.5px;font-weight:700;margin:2px 4px 2px 0}
+.conf-high{background:#e8f5e9;color:#1b5e20}.conf-medium{background:#fff4d6;color:#7a5200}.conf-low{background:#fdecec;color:#8a1c1c}
+.week{margin-top:10px;padding-top:8px;border-top:1px solid #e6ebf0}
+.week-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700}
+.week-bars{position:relative;height:100px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end}
+.witem{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.wv,.wl{font-size:9px;color:var(--muted)}
+.wb{width:100%;max-width:22px;min-height:3px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px 4px 0 0;overflow:hidden}
+.wb-non{width:100%;background:#9aa8b5}.wb.sel .wb-non{background:#1f6feb}.wb-truck{width:100%;background:#d85c4a}
+.wref{position:absolute;left:0;right:0;border-top:1.5px dashed #17202a;opacity:.55;pointer-events:none}
+.wref span{position:absolute;right:0;top:-12px;font-size:8.5px;color:#17202a;background:#fffc;padding:0 2px}
+.truck-legend-text{color:#c0412f;font-weight:700}
+.note{font-size:9.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+.leaflet-tooltip{white-space:normal;max-width:390px;width:370px;padding:7px 9px}
+
+/* about modal */
+.modal{position:fixed;inset:0;z-index:6000;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{position:relative;background:#fff;border-radius:12px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:18px 22px;font-size:14px;line-height:1.5}
+.modal-box h2{margin:0 0 10px;font-size:20px}
+.modal-box h3{margin:16px 0 4px;font-size:15px}
+.modal-box p{margin:0 0 8px}
+.modal-box table{border-collapse:collapse;font-size:13px;width:100%}
+.modal-box td,.modal-box th{border-bottom:1px solid #e1e6eb;padding:4px 6px;text-align:left;vertical-align:top}
+
+/* map controls */
+.locate-btn a{font-size:17px;font-weight:700}
+.leaflet-control-attribution{font-size:10px}
+
+@media(max-width:768px){
+  html,body{position:fixed;inset:0}
+  header{height:48px;padding:6px 9px;position:fixed;z-index:5000;left:0;right:0;top:0}
+  header h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{display:none}
+  .head-btn{padding:6px 9px;font-size:13px}
+  .menu{display:block;touch-action:manipulation}
+  .app{position:fixed;z-index:1;left:0;right:0;top:48px;bottom:0;display:block;height:auto;overflow:hidden}
+  aside{position:fixed;z-index:4500;left:0;top:48px;bottom:0;width:min(340px,90vw);transform:translate3d(-103%,0,0);transition:transform .2s;box-shadow:3px 0 14px #0003;-webkit-overflow-scrolling:touch}
+  aside.open{transform:translate3d(0,0,0)}
+  .map-wrap{position:absolute;inset:0}
+  #map{position:absolute;inset:0}
+  .legend{right:8px;bottom:calc(30px + env(safe-area-inset-bottom));width:300px;max-width:calc(100vw - 16px)}
+  .sheet{position:fixed;z-index:4800;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,430px);max-height:min(60vh,540px);border-radius:14px}
+  .week-bars{height:115px}
+  .wv,.wl{font-size:10px}
+  .leaflet-control-zoom a{width:38px!important;height:38px!important;line-height:38px!important;font-size:22px!important}
+  .leaflet-tooltip{display:none!important}
+}
+@media(hover:none),(pointer:coarse){.leaflet-tooltip{display:none!important}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}

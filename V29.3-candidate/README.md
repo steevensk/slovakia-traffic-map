@@ -1,0 +1,58 @@
+# Cycling traffic map · V29.3 candidate
+
+Not production. Production is V29.1 in the repository root until this candidate is accepted.
+
+## What changed since V29.1
+
+V29.2 fixes (no-count sections hidden, tap/click details on every device, weekday recolouring, mobile header and legend, credits independent of the base map, readable rating text, Polish source notes, summary basis, legend labels, Austria in titles, escaping) plus:
+
+**Code**
+- Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
+- Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
+- Each country's own field names are converted on load into one common shape (`js/data.js`, one adapter per source). The rest of the code no longer branches by country.
+- Road layers are built once. Filter, day and zoom changes only restyle them.
+- Datasets are listed in `data/manifest.json` with SHA-256 checksums, which also serve as cache-busting keys.
+
+**Data files** (`tools/prepare_data.py`)
+- Coordinates rounded to 5 decimals and redundant points removed (max. deviation about 2 m). Every feature and every property is identical to V29.1. The script verifies this on each run.
+- Download: 26.9 MB → 15.2 MB raw, **7.4 MB → 3.0 MB gzipped**.
+- `data/coverage.geojson`: area covered by the datasets, used for the grey "no data" shading.
+
+**Map**
+- Calmer overview: class I roads are thinner at zoom 6–7, and quieter roads are drawn on top of busier ones.
+- Grey shading outside the covered areas, explained in the legend.
+- Optional dashed lines for lower-confidence data (old or scaled counts, looser geometry matching, single-counter pilot sections).
+- "Colour roads by: Bicycle counts (Hungary only)" uses the `bicycle` field of the Magyar Közút 2024 data.
+- Day options "Working day" and "Summer holidays" use measured GPR 2025 values on the 440 Polish national-road sections that have them.
+- The weekday chart has a dashed annual-average line.
+
+**Interface**
+- The view, day and filters are kept in the address (`#map=zoom/lat/lng&day=Sat…`), with a "Copy link to this view" button.
+- "Show my location" button and a metric scale bar. An embedding page must allow geolocation for the button to work inside an iframe.
+- "Show roads rated up to" filters by the rating shown on the map. The old raw-count filter is replaced.
+- "About the data" panel with plain-language methodology, sources, reliability and credits. Shorter header.
+- On phones the Filters button shows how many filters differ from the default.
+- Favicon, page description and link-preview tags (`og-image.png`; on promotion it must sit in the root next to `index.html`).
+- Visible keyboard focus, labelled controls, Escape closes panels.
+- Search marks roads hidden by filters, turns the needed filters on when chosen, and outlines the road for 8 seconds.
+
+**Unchanged:** traffic bands, colours, heavy-vehicle thresholds, Slovak zero-padded road search, motorway exclusion.
+
+## Adding or replacing a dataset (for example a new year)
+
+1. Put the new GeoJSON with the same field names into the source folder and update the file name in `DATASETS` in `tools/prepare_data.py` (label, year, source text).
+2. Run `python tools/prepare_data.py --src <source folder> --out data`. It writes the slimmed file, the coverage area and the manifest, and verifies the result.
+3. If the new source uses different field names, add or adjust the adapter for that country in `js/data.js`.
+4. Run the tests (below), then review in the browser.
+
+## Tests
+
+- `node tests/ratings_test.mjs`: checks all 62,620 ratings (5 days × every section) against an independent copy of the V29.1/V29.2 rules.
+- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (39 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tools/check_data.py`: data files match the manifest checksums.
+
+The workflow `.github/workflows/test-map.yml` in the repository runs all three on GitHub after each push that touches this folder.
+
+## Run locally
+
+`python -m http.server` in this folder, then open http://localhost:8000. Opening `index.html` directly from disk does not work, because browsers block loading the data files that way.

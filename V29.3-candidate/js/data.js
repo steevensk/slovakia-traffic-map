@@ -1,0 +1,138 @@
+// Loading the datasets listed in data/manifest.json and turning each country's
+// own property names into one common shape (feature.n). Adding a new year or
+// country means: prepare the GeoJSON, list it in the manifest, and (only for a
+// new source format) add an adapter below.
+
+const num = v => {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const n = Number(String(v).replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+const str = v => (v === null || v === undefined) ? '' : String(v);
+
+function lengthKm(geom) {
+  if (!geom) return 0;
+  const lines = geom.type === 'LineString' ? [geom.coordinates] : geom.coordinates;
+  let m = 0;
+  for (const line of lines) for (let i = 1; i < line.length; i++) {
+    const [x1, y1] = line[i - 1], [x2, y2] = line[i];
+    const r = Math.PI / 180, dLat = (y2 - y1) * r, dLon = (x2 - x1) * r;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(y1 * r) * Math.cos(y2 * r) * Math.sin(dLon / 2) ** 2;
+    m += 2 * 6371008.8 * Math.asin(Math.sqrt(a));
+  }
+  return m / 1000;
+}
+
+const HU_SOURCE = { 'mért': 'Measured', 'felszorzott': 'Scaled from an earlier count', 'képzett': 'Derived', 'becsült': 'Estimated' };
+
+// --- one adapter per source format -------------------------------------------
+export const ADAPTERS = {
+  SK(p) {
+    const cls = ['I', 'II', 'III'].includes(p.c) ? p.c : null;
+    return {
+      road: str(p.r), cls, aadt: num(p.s), heavy: num(p.t), cars: num(p.o), moto: num(p.m),
+      model: 'SK', confidence: 'high', confidenceNote: 'Official SSC section geometry',
+      meta: [p.k, p.d, p.u ? `section ${p.u}` : '', 'SSC CSD 2022/2023'], valueYear: '2022/2023'
+    };
+  },
+  HU(p) {
+    const c = str(p.category);
+    const cls = (c === 'autópálya' || c === 'autóút') ? 'ME' : c === 'I. rendű főút' ? 'I' : c === 'II. rendű főút' ? 'II' : 'III';
+    let aadt = num(p.aadt_motor); if (!aadt) aadt = num(p.aadt_total);
+    let heavy = num(p.aadt_heavy_motor);
+    if (heavy === null) { const parts = [p.bus_single, p.bus_articulated, p.truck_solo, p.truck_trailer, p.truck_artic_special].map(num); heavy = parts.some(x => x !== null) ? parts.reduce((a, b) => a + (b || 0), 0) : null; }
+    // Same confidence logic as V29.1's badge.
+    const src = str(p.data_source).toLowerCase(), yr = Number(p.last_count_year) || 0, acc = num(p.accuracy_pct);
+    let confidence = 'low';
+    if (src.includes('mért') && yr === 2024 && (acc === null || acc <= 5)) confidence = 'high';
+    else if ((src.includes('mért') || src.includes('felszorzott')) && yr >= 2020 && (acc === null || acc <= 20)) confidence = 'medium';
+    const how = HU_SOURCE[src] || str(p.data_source) || 'Unknown';
+    const km = v => (num(v) / 1000).toFixed(3);
+    return {
+      road: str(p.road_display || p.road), cls, aadt, heavy, model: 'HU', profile: str(p.profile || 'c1').charAt(0).toLowerCase(),
+      bicycle: num(p.bicycle), confidence,
+      confidenceNote: `${how}${p.last_count_year ? `, last counted ${p.last_count_year}` : ', count year not stated'}${acc !== null ? `, accuracy ±${acc}%` : ''}`,
+      meta: [p.county_display || p.county, `section ${km(p.start_chainage_m)}–${km(p.end_chainage_m)} km`, `station ${str(p.station)}`, `profile ${str(p.profile) || '—'}`, 'Magyar Közút 2024'],
+      valueYear: '2024'
+    };
+  },
+  PL(p) {
+    const r = str(p.roadDisplay || p.road).trim().toUpperCase().replace(/\s+/g, '');
+    const cls = (/^A\d/.test(r) || /^S\d/.test(r)) ? 'ME' : (/^DK\d/.test(r) || p.network === 'NATIONAL' || p.network === 'DK') ? 'I' : 'II';
+    const tier = str(p.confidenceTier);
+    const confidence = tier.startsWith('A') ? 'high' : tier === 'B' ? 'medium' : 'low';
+    const notes = [p.historicalNote, p.note].filter(x => x && String(x).trim()).map(String);
+    return {
+      road: str(p.roadDisplay || p.road), cls, aadt: num(p.average), heavy: num(p.heavyCount),
+      workday: num(p.workday_total), workdayHeavy: num(p.workday_heavy), summer: num(p.summer_total), summerHeavy: num(p.summer_heavy),
+      model: 'PL', confidence, confidenceNote: `Geometry tier ${tier || '—'} (OSM-snapped, automated QA)`, notes,
+      meta: [p.voivodeship, str(p.roadDisplay || p.road), p.name, p.gpr_id ? `GPR section ${p.gpr_id}` : '', p.source || 'GDDKiA GPR 2025'],
+      valueYear: p.dataYear || '2025'
+    };
+  },
+  CZ(p) {
+    const n = str(p.network).toUpperCase();
+    const cls = n === 'D' ? 'ME' : (n === 'I' || n === 'II' || n === 'III') ? n : 'II';
+    const tier = str(p.confidenceTier);
+    const confidence = tier.startsWith('B') ? 'medium' : 'high';
+    return {
+      road: str(p.roadDisplay || p.road), cls, aadt: num(p.average), heavy: num(p.heavyCount), model: 'CZ',
+      confidence, confidenceNote: `Geometry ${tier.startsWith('B') ? 'recovered with looser checks' : 'matched with strict checks'} (${tier || '—'})`,
+      meta: [p.region, p.name, p.section_id ? `CSD section ${p.section_id}` : '', p.source || 'ŘSD CSD 2025 V2', 'OSM geometry'],
+      valueYear: '2025 (preliminary)'
+    };
+  },
+  AT(p) {
+    const n = str(p.network).toUpperCase();
+    const conf = str(p.confidence).toLowerCase();
+    return {
+      road: str(p.roadDisplay || p.road), cls: n === 'B' ? 'I' : n === 'L' ? 'II' : 'III', aadt: num(p.average), heavy: null, model: 'AT',
+      confidence: conf === 'high' ? 'high' : conf === 'low' ? 'low' : 'medium',
+      confidenceNote: conf === 'low' ? 'One counter extrapolated along the whole road' : 'Section assigned to the nearest permanent counter (experimental)',
+      roadType: n === 'B' ? 'Landesstraße B' : 'Landesstraße L',
+      cycling: { sep: num(p.cycleSeparatedNearby50mPct) || 0, lane: num(p.cycleLanePct) || 0, route: num(p.cycleRoutePct) || 0, summary: str(p.cycleInfraSummary) },
+      meta: [p.region || 'Burgenland', `station ${str(p.station)}`, p.stationName, num(p.stationKm) !== null ? `counter km ${num(p.stationKm).toFixed(3)}` : '', '2025 daily average', 'GIP 26.04 geometry/cycling'],
+      valueYear: '2025'
+    };
+  }
+};
+
+export async function fetchJson(url, onBytes) {
+  const r = await fetch(url, { cache: 'default' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!onBytes || !r.body) return r.json();
+  const reader = r.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onBytes(got); }
+  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+export async function loadManifest() {
+  const r = await fetch('data/manifest.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('manifest HTTP ' + r.status);
+  return r.json();
+}
+
+// Returns {features, total, hidden} for one dataset entry of the manifest.
+export async function loadDataset(ds, onBytes) {
+  const url = `data/${ds.file}?v=${(ds.sha256 || '').slice(0, 12)}`;
+  const gj = await fetchJson(url, onBytes);
+  const adapter = ADAPTERS[ds.adapter || ds.id];
+  if (!adapter) throw new Error(`no adapter for ${ds.id}`);
+  const all = (gj.features || []).filter(f => f.geometry);
+  const kept = [];
+  let noCount = 0, outOfScope = 0;
+  for (const f of all) {
+    const p = f.properties || {};
+    const n = adapter(p);
+    n.country = ds.id;
+    n.meta = n.meta.filter(x => x !== null && x !== undefined && String(x).trim() !== '').map(String);
+    if (n.cls === 'ME' || !n.cls) { outOfScope++; continue; }
+    if (n.aadt === null) { noCount++; continue; }   // missing count: hidden, never shown as quiet
+    n.km = lengthKm(f.geometry);
+    f.n = n;
+    kept.push(f);
+  }
+  return { features: kept, total: all.length, noCount, outOfScope };
+}

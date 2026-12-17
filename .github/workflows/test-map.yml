@@ -1,0 +1,32 @@
+name: Test map candidate
+
+on:
+  push:
+    paths: ['V29.3-candidate/**', '.github/workflows/test-map.yml']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: V29.3-candidate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Data files match the manifest checksums
+        run: python tools/check_data.py
+      - name: Ratings match the approved V29.1 logic
+        run: node tests/ratings_test.mjs
+      - name: Install browser
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: python tests/smoke_test.py .
