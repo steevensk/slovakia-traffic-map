@@ -29,9 +29,9 @@
    "year": "2025",
    "source": "GDDKiA, Generalny Pomiar Ruchu 2025",
    "file": "poland_traffic_2025.geojson",
-   "sha256": "1802a38b439ec0f95e61e3f8660c5c9f76becf072132e38b229f86466f1ba3c3",
-   "features": 1193,
-   "source_sha256": "32852f8f1ada04488f917a6278cccb1bcceb5cd60f83bddd7eed58fa173c6504"
+   "sha256": "444b81a94e48e3bb837d9afad77f97d2a5d08c9ce55352aa85048bdbb451c2ac",
+   "features": 1200,
+   "source_sha256": "835fb1ef58cb214fb1d583c6b787e9d818bd421afbf904640d5c1f6ef3f82c54"
   },
   {
    "id": "CZ",
@@ -58,6 +58,6 @@
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "ceb29f2b4ec1299ff25e14624cc566323768e77829b8782d0a9b43e55d0e3ee0"
+  "sha256": "e0a97ea3e9170ad218cb1c19d9aa470b46df4037ef800607b93636a4a5457982"
  }
 }
