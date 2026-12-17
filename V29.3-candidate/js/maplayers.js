@@ -1,8 +1,8 @@
 // Map layers. Each road is drawn in three layers that are built once:
 // a white halo, the coloured line, and a wider invisible line that catches
 // hover and taps. Filter, day and zoom changes only restyle them.
-import { CYCLE_BANDS, BIKE_BANDS } from './config.js';
-import { state, isShown, bikeBandIndex } from './model.js';
+import { CYCLE_BANDS } from './config.js';
+import { state, isShown } from './model.js';
 
 let map, halo, line, hit, highlight = null, maskLayer = null, features = [];
 const renderer = () => L.canvas({ padding: .5 });
@@ -19,26 +19,23 @@ function prominence(cls) {
 export function isVisible(f) { return isShown(f.n) && !!prominence(f.n.cls); }
 
 function colourOf(n) {
-  if (state.colourBy === 'bicycle') { const i = bikeBandIndex(n); return i < 0 ? '#b9c0c7' : BIKE_BANDS[i].color; }
   return CYCLE_BANDS[n.band].color;
 }
 function widthIndex(n) {
-  if (state.colourBy === 'bicycle') return Math.max(0, bikeBandIndex(n)) * 1.2;
   return n.band;
 }
-const dashed = n => state.confStyle && n.confidence === 'low';
 const HIDDEN = { weight: 0, opacity: 0 };
 
 function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls); if (!p) return HIDDEN;
-  return { color: '#fff', weight: (6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85, lineCap: 'round', dashArray: null };
+  return { color: '#fff', weight: (6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85, lineCap: 'round' };
 }
 function lineStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls); if (!p) return HIDDEN;
   const w = (3.2 + Math.min(2.8, widthIndex(f.n) * .4)) * p.s;
-  return { color: colourOf(f.n), weight: w, opacity: p.o, lineCap: dashed(f.n) ? 'butt' : 'round', dashArray: dashed(f.n) ? `${Math.max(4, w * 2)} ${Math.max(3, w * 1.4)}` : null };
+  return { color: colourOf(f.n), weight: w, opacity: p.o, lineCap: 'round' };
 }
 function hitStyle(f) {
   const vis = isVisible(f);

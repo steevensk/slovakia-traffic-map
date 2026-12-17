@@ -34,16 +34,6 @@ export function heavyPenalty(heavy, total) {
   return Math.min(3, pen);
 }
 
-// Bicycle-count classes (Hungary only), sequential purple.
-export const BIKE_BANDS = [
-  { max: 25, color: '#efedf5', label: '≤25' },
-  { max: 50, color: '#cbc9e2', label: '≤50' },
-  { max: 100, color: '#9e9ac8', label: '≤100' },
-  { max: 250, color: '#756bb1', label: '≤250' },
-  { max: 500, color: '#54278f', label: '≤500' },
-  { max: Infinity, color: '#2d004b', label: '>500' }
-];
-
 export const CLASS_LABELS = { I: 'Primary road · Class I', II: 'Secondary road · Class II', III: 'Minor road · Class III' };
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

@@ -54,7 +54,6 @@ button.wide{width:100%;padding:8px;border:1px solid #cbd5df;border-radius:7px;ba
 .lg-scale{display:grid;gap:2px;font-size:8px;color:var(--muted);line-height:1.15}
 .lg-note{margin-top:6px;padding-top:5px;border-top:1px solid #e6ebf0;font-size:9px;color:var(--muted);line-height:1.35}
 .lg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
-.lg-dash{display:inline-block;width:26px;height:0;border-top:3px dashed #555}
 .lg-mask{display:inline-block;width:20px;height:10px;background:#6b7785;opacity:.45;border:1px dashed #333}
 
 /* road details panel */

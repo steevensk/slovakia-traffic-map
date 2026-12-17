@@ -1,5 +1,5 @@
 // Start-up and user interface wiring.
-import { CYCLE_BANDS, BIKE_BANDS, DEFAULT_VIEW, DAY_NAMES, applyPalette, paletteName } from './config.js';
+import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, applyPalette, paletteName } from './config.js';
 import { loadManifest, loadDataset, fetchJson } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, initLayers, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
@@ -8,7 +8,7 @@ import { roadSearchGroups, townSearch, roadResultHtml } from './search.js';
 
 const $ = id => document.getElementById(id);
 const isMob = () => matchMedia('(max-width:768px)').matches;
-let map, manifest, FEATURES = [], searchMarker = null, selectedRoad = null;
+let map, manifest, FEATURES = [], searchMarker = null, selectedRoad = null, markRenderer = null;
 
 // ---------- map
 function createMap() {
@@ -32,7 +32,11 @@ function createMap() {
   new Locate().addTo(map);
   L.control.scale({ imperial: false, position: 'topleft' }).addTo(map);
   let locMarker = null;
-  map.on('locationfound', e => { if (locMarker) map.removeLayer(locMarker); locMarker = L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#1f6feb', fillOpacity: 1 }).addTo(map); });
+  // Point markers get their own non-clickable pane and canvas. With preferCanvas they would otherwise
+  // add a second full-size canvas on top of the roads and block hover and click on road sections.
+  const markPane = map.createPane('markPane'); markPane.style.zIndex = 420; markPane.style.pointerEvents = 'none';
+  markRenderer = L.canvas({ pane: 'markPane' });
+  map.on('locationfound', e => { if (locMarker) map.removeLayer(locMarker); locMarker = L.circleMarker(e.latlng, { renderer: markRenderer, interactive: false, radius: 7, color: '#fff', weight: 2, fillColor: '#1f6feb', fillOpacity: 1 }).addTo(map); });
   map.on('locationerror', () => toastStatus('Your location is not available. The browser may have blocked it, or the map is embedded in a page that does not allow it.'));
   map.on('click', () => { closeSheet(); if (isMob()) $('side').classList.remove('open'); });
   map.on('moveend', writeHash);
@@ -56,23 +60,17 @@ function buildRatingFilter() {
 }
 
 function buildLegend() {
-  const bikes = state.colourBy === 'bicycle';
-  const bands = bikes ? BIKE_BANDS : CYCLE_BANDS;
-  $('legendTitle').textContent = bikes ? 'Bicycles per day (Hungary)' : 'Traffic rating for cycling';
+  const bands = CYCLE_BANDS;
+  $('legendTitle').textContent = 'Traffic rating for cycling';
   const cols = `grid-template-columns:repeat(${bands.length},1fr)`;
   const bar = `<div class="lg-bar" style="${cols}">${bands.map(b => `<div style="background:${b.color}"></div>`).join('')}</div>`;
-  const scale = bikes
-    ? `<div class="lg-scale" style="${cols}">${bands.map(b => `<span>${b.label}</span>`).join('')}</div>`
-    : `<div class="lg-scale" style="${cols}">${bands.map(b => `<span>${b.short}<br>${esc(b.label.toLowerCase())}</span>`).join('')}</div>`;
+  const scale = `<div class="lg-scale" style="${cols}">${bands.map(b => `<span>${b.short}<br>${esc(b.label.toLowerCase())}</span>`).join('')}</div>`;
   const notes = [];
-  if (!bikes) {
+  {
     notes.push('Motor vehicles per day, both directions. Heavy-vehicle adjustment: <b>&lt;250/day</b> none · <b>250–999</b> +1 · <b>1,000+</b> +2 · <b>30%+ share</b> may add +1.');
     if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'SUMMER' ? 'measured summer values for part of Poland' : state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland' : 'modelled for Slovakia and Hungary'}; other roads stay on the annual average.`);
-  } else {
-    notes.push('Bicycles per day on Hungarian roads from the Magyar Közút 2024 table. Grey: no bicycle value. Other countries are hidden in this view.');
   }
   let extra = '';
-  if (state.confStyle) extra += '<div class="lg-row"><span class="lg-dash"></span><span>Lower-confidence data (old or estimated counts, uncertain geometry)</span></div>';
   if (state.coverageMask) extra += '<div class="lg-row"><span class="lg-mask"></span><span>No traffic data in this area. Inside the clear area, a road without a line has no published count.</span></div>';
   $('legendBody').innerHTML = bar + scale + `<div class="lg-note">${notes.join('<br>')}${extra}</div>`;
 }
@@ -82,8 +80,6 @@ function readControls() {
   state.skProfile = $('skProfile').value;
   state.truckRisk = $('truckRisk').checked;
   state.maxRating = Number($('maxRating').value);
-  state.colourBy = $('colourBy').value;
-  state.confStyle = $('confStyle').checked;
   state.coverageMask = $('coverageMask').checked;
   applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
   try { localStorage.setItem('palette', paletteName); } catch (e) {}
@@ -93,8 +89,8 @@ function readControls() {
 
 function writeControls() {
   $('day').value = state.day; $('skProfile').value = state.skProfile; $('truckRisk').checked = state.truckRisk;
-  $('maxRating').value = String(state.maxRating); $('colourBy').value = state.colourBy;
-  $('confStyle').checked = state.confStyle; $('coverageMask').checked = state.coverageMask;
+  $('maxRating').value = String(state.maxRating);
+  $('coverageMask').checked = state.coverageMask;
   $('cvdPalette').checked = paletteName === 'cvd';
   document.querySelectorAll('.country').forEach(x => { x.checked = state.countries.has(x.value); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
@@ -133,18 +129,17 @@ function nonDefaultFilters() {
   if (state.day !== 'AVG') c++;
   if (!state.truckRisk) c++;
   if (state.maxRating !== 7) c++;
-  if (state.colourBy !== 'traffic') c++;
   return c;
 }
 function updateFilterCount() { const c = nonDefaultFilters(); $('menu').textContent = c ? `Filters (${c})` : 'Filters'; }
 
 // ---------- shareable link (#map=zoom/lat/lng&day=...)
-const DEFAULTS = { day: 'AVG', sk: 'AVG', hv: '1', max: '7', by: 'traffic', conf: '0', mask: '1' };
+const DEFAULTS = { day: 'AVG', sk: 'AVG', hv: '1', max: '7', mask: '1' };
 function stateParams() {
   const c = map.getCenter();
   const p = new URLSearchParams();
   p.set('map', `${map.getZoom()}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
-  const vals = { day: state.day, sk: state.skProfile, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), by: state.colourBy, conf: state.confStyle ? '1' : '0', mask: state.coverageMask ? '1' : '0' };
+  const vals = { day: state.day, sk: state.skProfile, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0' };
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
   if (manifest && state.countries.size !== manifest.datasets.length) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
@@ -166,8 +161,6 @@ function readHash() {
   const sk = p.get('sk'); if (['AVG', 'H', 'Z', 'R'].includes(sk)) state.skProfile = sk;
   if (p.get('hv') === '0') state.truckRisk = false;
   const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = mx;
-  if (p.get('by') === 'bicycle') state.colourBy = 'bicycle';
-  if (p.get('conf') === '1') state.confStyle = true;
   if (p.get('mask') === '0') state.coverageMask = false;
   if (p.has('c')) state.countries = new Set(p.get('c').split(',').filter(Boolean));
   if (p.has('cls')) state.cats = new Set(p.get('cls').split(',').filter(x => ['I', 'II', 'III'].includes(x)));
@@ -191,7 +184,6 @@ function showRoadResults(groups) {
       if (!state.countries.has(g.country)) { state.countries.add(g.country); changed = true; }
       for (const f of g.features) if (!state.cats.has(f.n.cls)) { state.cats.add(f.n.cls); changed = true; }
       if (g.features.some(f => f.n.band > state.maxRating)) { state.maxRating = 7; changed = true; }
-      if (state.colourBy === 'bicycle' && g.country !== 'HU') { state.colourBy = 'traffic'; changed = true; }
       if (changed) { writeControls(); update(); }
       const bd = boundsOf(g.features);
       if (bd) map.fitBounds(bd, { padding: [28, 28], maxZoom: 13 });
@@ -221,7 +213,7 @@ async function runSearch(e) {
       b.innerHTML = `${esc(x.title)}<small>${esc(x.country)}${x.state ? ' · ' + esc(x.state) : ''}</small>`;
       b.onclick = () => {
         clearSearchMarker();
-        searchMarker = L.circleMarker([x.lat, x.lon], { radius: 8, color: '#111', weight: 2, fillColor: '#ffe600', fillOpacity: 1 }).addTo(map);
+        searchMarker = L.circleMarker([x.lat, x.lon], { renderer: markRenderer, interactive: false, radius: 8, color: '#111', weight: 2, fillColor: '#ffe600', fillOpacity: 1 }).addTo(map);
         if (x.bbox?.length === 4) map.fitBounds(L.latLngBounds([+x.bbox[0], +x.bbox[2]], [+x.bbox[1], +x.bbox[3]]), { padding: [32, 32], maxZoom: 14 });
         else map.setView([x.lat, x.lon], 13);
         msg.textContent = `Showing ${x.title}.`;
@@ -247,7 +239,6 @@ function buildAbout() {
   <div style="overflow-x:auto"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>${rows}</table></div>
   <h3>How reliable is it?</h3>
   <p>Each section's details show a confidence badge. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2014–2015); only about one in ten was counted in 2024. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Burgenland</b> is a pilot: values come from permanent counters and are spread along the road to the nearest counter, and there is no heavy-vehicle data.</p>
-  <p>Turn on <i>Dash lower-confidence data</i> in Map display to see where the data is weaker.</p>
   <h3>Credits and licences</h3>
   <p>Traffic data © the national road administrations named above. Road geometry includes data © OpenStreetMap contributors, available under the Open Database Licence (ODbL), and GIP.at (CC BY 4.0). Map tiles © OpenStreetMap contributors or Esri. Town search: OpenStreetMap Nominatim.</p>
   <p class="filter-help">Map version ${esc(document.querySelector('meta[name="app-version"]').content)}.</p>`;

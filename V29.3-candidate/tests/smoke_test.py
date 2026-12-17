@@ -109,15 +109,7 @@ with sync_playwright() as p:
     n_all = pg.inner_text('#n'); pg.select_option('#maxRating', '2'); pg.wait_for_timeout(500); n_q = pg.inner_text('#n')
     check('rating filter reduces the visible roads', int(n_q.replace(',', '')) < int(n_all.replace(',', '')), f'{n_all} -> {n_q}')
     pg.select_option('#maxRating', '7'); pg.wait_for_timeout(400)
-    # bicycle view
-    pg.select_option('#colourBy', 'bicycle'); pg.wait_for_timeout(500)
-    check('bicycle view shows only Hungarian roads', pg.inner_text('#n') == '6,321', pg.inner_text('#n'))
-    check('legend switches to bicycle classes', 'Bicycles per day' in pg.inner_text('#legendTitle'))
-    pg.select_option('#colourBy', 'traffic'); pg.wait_for_timeout(400)
-    # confidence dashes
-    h1 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#confStyle'); pg.wait_for_timeout(500)
-    check('lower-confidence dashing changes the map', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h1)
-    pg.uncheck('#confStyle'); pg.wait_for_timeout(300)
+    check('bicycle view and confidence dashing are removed', pg.evaluate("() => !document.getElementById('colourBy') && !document.getElementById('confStyle')"))
     h2 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#cvdPalette'); pg.wait_for_timeout(500)
     check('colour-blind toggle recolours map and legend', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h2 and '#313695' in pg.inner_html('#legend').lower().replace('rgb(49, 54, 149)', '#313695'))
     check('colour-blind choice goes into the link', 'palette=cvd' in pg.url)
@@ -142,6 +134,15 @@ with sync_playwright() as p:
     pg2, errs2 = load(ctx, url)
     check('opening a shared link restores the day', pg2.input_value('#day') == 'Sat')
     check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
+    ctx.close()
+
+    # ---------------- "Show my location" must not block road details
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860}, geolocation={'latitude': 48.377, 'longitude': 17.588}, permissions=['geolocation'])
+    pg, errs = load(ctx)
+    pg.click('.locate-btn a'); pg.wait_for_timeout(1500)
+    check('location marker is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-markPane-pane canvas, .leaflet-mark-pane canvas')"))
+    tap_road(pg, 'after Show my location', touch=False)
+    check('location: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- tablet (touch, 1024 wide)

@@ -1,10 +1,10 @@
 // Traffic values for the selected day and the cycling rating that follows from them.
-import { CYCLE_BANDS, BIKE_BANDS, heavyPenalty, HU_FACTORS, SK_PASS, SK_TRUCK, DAYS, DAY_INDEX } from './config.js';
+import { CYCLE_BANDS, heavyPenalty, HU_FACTORS, SK_PASS, SK_TRUCK, DAYS, DAY_INDEX } from './config.js';
 
 export const state = {
   day: 'AVG', skProfile: 'AVG', truckRisk: true, maxRating: 7,
   countries: new Set(), cats: new Set(['I', 'II', 'III']),
-  colourBy: 'traffic', confStyle: false, coverageMask: true
+  coverageMask: true
 };
 
 // Traffic split into heavy and other vehicles for one day of one section.
@@ -46,11 +46,6 @@ export function bandIndexFor(n, day = state.day, truckRisk = state.truckRisk) {
   return Math.min(CYCLE_BANDS.length - 1, i + (truckRisk ? heavyPenalty(v.heavy, v.total) : 0));
 }
 
-export function bikeBandIndex(n) {
-  if (n.bicycle === null || n.bicycle === undefined) return -1;
-  let i = 0; while (i < BIKE_BANDS.length - 1 && n.bicycle > BIKE_BANDS[i].max) i++;
-  return i;
-}
 
 // Cache of the current rating per feature, recomputed when day/profile/heavy toggle change.
 export function recompute(features) {
@@ -63,6 +58,5 @@ export function recompute(features) {
 }
 
 export function isShown(n) {
-  return state.countries.has(n.country) && state.cats.has(n.cls) && n.band <= state.maxRating &&
-    (state.colourBy !== 'bicycle' || n.country === 'HU');
+  return state.countries.has(n.country) && state.cats.has(n.cls) && n.band <= state.maxRating;
 }

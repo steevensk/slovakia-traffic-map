@@ -7,6 +7,7 @@ Not production. Production is V29.1 in the repository root until this candidate 
 V29.2 fixes (no-count sections hidden, tap/click details on every device, weekday recolouring, mobile header and legend, credits independent of the base map, readable rating text, Polish source notes, summary basis, legend labels, Austria in titles, escaping) plus:
 
 **Code**
+- "Show my location" and the town-search pin no longer block hover and click on roads (they now sit in their own non-clickable layer).
 - Optional colour-blind friendly colours (Map display toggle); the choice is remembered on that device and kept in shared links. The usual colours stay the default.
 - Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
 - Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
@@ -22,8 +23,6 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 **Map**
 - Calmer overview: class I roads are thinner at zoom 6–7, and quieter roads are drawn on top of busier ones.
 - Grey shading outside the covered areas, explained in the legend.
-- Optional dashed lines for lower-confidence data (old or scaled counts, looser geometry matching, single-counter pilot sections).
-- "Colour roads by: Bicycle counts (Hungary only)" uses the `bicycle` field of the Magyar Közút 2024 data.
 - Day options "Working day" and "Summer holidays" use measured GPR 2025 values on the 440 Polish national-road sections that have them.
 - The weekday chart has a dashed annual-average line.
 
@@ -49,7 +48,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 ## Tests
 
 - `node tests/ratings_test.mjs`: checks all 62,620 ratings (5 days × every section) against an independent copy of the V29.1/V29.2 rules.
-- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (42 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (43 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
 - `python tools/check_data.py`: data files match the manifest checksums.
 
 The workflow `.github/workflows/test-map.yml` in the repository runs all three on GitHub after each push that touches this folder.

@@ -51,7 +51,7 @@ export const ADAPTERS = {
     const km = v => (num(v) / 1000).toFixed(3);
     return {
       road: str(p.road_display || p.road), cls, aadt, heavy, model: 'HU', profile: str(p.profile || 'c1').charAt(0).toLowerCase(),
-      bicycle: num(p.bicycle), confidence,
+      confidence,
       confidenceNote: `${how}${p.last_count_year ? `, last counted ${p.last_count_year}` : ', count year not stated'}${acc !== null ? `, accuracy ±${acc}%` : ''}`,
       meta: [p.county_display || p.county, `section ${km(p.start_chainage_m)}–${km(p.end_chainage_m)} km`, `station ${str(p.station)}`, `profile ${str(p.profile) || '—'}`, 'Magyar Közút 2024'],
       valueYear: '2024'

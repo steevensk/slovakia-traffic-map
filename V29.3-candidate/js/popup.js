@@ -1,6 +1,6 @@
 // Road details shown on hover (desktop) and in the details panel (tap/click).
-import { CYCLE_BANDS, BIKE_BANDS, CLASS_LABELS, DAYS, DAY_NAMES } from './config.js';
-import { state, valuesFor, bikeBandIndex } from './model.js';
+import { CYCLE_BANDS, CLASS_LABELS, DAYS, DAY_NAMES } from './config.js';
+import { state, valuesFor } from './model.js';
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,9 +66,6 @@ export function detailsHtml(f) {
   } else {
     extra = weekChart(n);
   }
-  if (n.model === 'HU' && n.bicycle !== null) {
-    extra += `<div class="why"><b>Bicycles:</b> ${fmt(n.bicycle)} per day in the Magyar Közút 2024 table (same source type as the motor-traffic value).</div>`;
-  }
   const notes = (n.notes || []).length ? `<div class="why caution"><b>Source note:</b> ${n.notes.map(esc).join('<br>')}</div>` : '';
   const meta = `<div class="popup-meta">${confidenceBadge(n)} ${esc(n.confidenceNote)}<br>${n.meta.map(esc).join(' · ')}<br>${esc(countryName(n.country))} · data year ${esc(n.valueYear)} · both road directions combined</div>`;
   return `<div class="popup-title">${esc(title(n))}</div>${rating}<div class="popup-primary">${primary}</div>${notes}${extra}${meta}`;
@@ -76,7 +73,3 @@ export function detailsHtml(f) {
 
 export function tooltipHtml(f) { return detailsHtml(f); }
 
-export function bikeLegendNote() {
-  return BIKE_BANDS.map(b => b.label).join(' · ');
-}
-export { bikeBandIndex };
