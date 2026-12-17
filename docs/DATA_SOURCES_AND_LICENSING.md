@@ -1,0 +1,41 @@
+# Data sources and licensing
+
+This page lists every dataset and service the map uses, what we know about its terms, and what is still to check.
+Items marked **To check** have not been confirmed against the publisher's own terms. Do not treat them as cleared.
+
+## Traffic counts
+
+| Country | Publisher | Dataset | Year in map | Terms | Status |
+|---|---|---|---|---|---|
+| Slovakia | Slovenská správa ciest (SSC) | Celoštátne sčítanie dopravy, section shapefile `shp_su_intenzity` | 2022/2023 | Published openly by SSC | **To check**: written licence or reuse statement |
+| Hungary | Magyar Közút Nonprofit Zrt. | Országos közúti keresztmetszeti forgalom (yearly PDF) | 2024 | Published openly | **To check**: reuse terms |
+| Poland | GDDKiA | Generalny Pomiar Ruchu (GPR) 2025, xlsx and DK section shapefile | 2025 | Published openly | **To check**: reuse terms |
+| Czechia | ŘSD ČR | Celostátní sčítání dopravy (CSD) 2025, V2 xlsx | 2025 | Published openly | **To check**: reuse terms |
+| Austria (Burgenland) | Amt der Burgenländischen Landesregierung | Counting station table | 2025 | Published openly | **To check**: reuse terms |
+
+The map credits each publisher by name in its attribution line and in the About panel. Keep that wording when data changes.
+
+## Geometry
+
+| Source | Used for | Licence | Obligations |
+|---|---|---|---|
+| OpenStreetMap contributors | Road lines in HU, PL (regional roads), CZ | ODbL 1.0 | Show "© OpenStreetMap contributors" with a link; derived databases stay under ODbL |
+| GIP.at (Graphenintegrations-Plattform) | Road lines in Austria | CC BY 4.0 | Credit "GIP.at" |
+| SSC shapefile | Road lines in Slovakia | As SSC above | As SSC above |
+| GDDKiA DK shapefile `2025_DK_OdcPom_Web` | Road lines for Polish national roads | As GDDKiA above | As GDDKiA above |
+
+Because parts of the five GeoJSON files are derived from OpenStreetMap, the files themselves fall under ODbL. Keep the attribution in the map and in any download of the data.
+
+## Services called from the browser
+
+| Service | Use | Policy to respect |
+|---|---|---|
+| OpenStreetMap tile servers / chosen base map provider | Background tiles | Tile usage policy: attribution, no heavy or bulk use. A busy public site should move to a commercial or self-hosted tile provider. |
+| Esri World Imagery (if offered) | Satellite background | Esri terms; attribution "Esri" plus sources |
+| Nominatim (nominatim.openstreetmap.org) | Town search | Max 1 request per second, no autocomplete-as-you-type, valid referer. The map only searches on submit. |
+| Leaflet 1.9.4 | Map library | BSD-2-Clause, bundled under `vendor/leaflet/` with its LICENSE |
+
+## What we do not do
+
+- No Overpass API calls from the map or the build scripts.
+- No attributes are invented. A section without a published count is hidden, not estimated.

@@ -1,0 +1,21 @@
+# Data refresh calendar
+
+Expected release rhythm of each source, so we know when to look for new data.
+These cadences are typical patterns, not promises from the publishers. Check the publisher's site when a release is due.
+
+| Country | Source | Typical cadence | Data in map | Next to watch for | Build script |
+|---|---|---|---|---|---|
+| Slovakia | SSC national census | About every 5 years | 2022/2023 | ~2027/2028 census | `pipeline/build_slovakia.py` (verified) |
+| Hungary | Magyar Közút yearly counts | Yearly, usually mid-year for the previous year | 2024 | 2025 figures during 2026 | planned |
+| Poland | GDDKiA GPR | About every 5 years | 2025 | ~2030 | planned |
+| Czechia | ŘSD CSD | About every 5 years | 2025 | ~2030 (possible corrected versions earlier) | planned |
+| Austria (Burgenland) | Counting stations | Yearly | 2025 pilot | 2026 figures | planned |
+| Austria geometry | GIP.at | About twice a year | — | Each GIP release, only if roads change | planned |
+
+## How a refresh works
+
+1. Download the new source file and keep the original, untouched, with its date and SHA-256.
+2. Run the country's build script in `pipeline/`. It writes a new GeoJSON and a comparison report against the file in use.
+3. Review the report: number of sections, sections added or removed, biggest changes in traffic.
+4. Run `V29.x-candidate/tools/prepare_data.py` to slim the file and update `data/manifest.json` (year, source, checksum).
+5. Test the candidate folder (see `RELEASE_PROCESS.md`) and ask Stefan to accept it.
