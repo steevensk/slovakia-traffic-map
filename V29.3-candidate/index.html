@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cycling traffic map · Slovakia, Hungary, Poland, Czechia, Austria</title>
-<meta name="app-version" content="V29.3-c1">
+<meta name="app-version" content="V29.3-c2">
 <meta name="description" content="How much motor traffic is on this road? Official traffic counts from Slovakia, Hungary, southern Poland, Czechia, Lower Austria and Burgenland, rated for cyclists.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cycling traffic map · Central Europe">
@@ -13,7 +13,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<script>
+// Light or dark before first paint: #mode=light|dark|auto, else the last choice, else the system setting.
+(function () {
+  var m = new URLSearchParams(location.hash.slice(1)).get('mode'), r = document.documentElement;
+  if (!m) { try { m = localStorage.getItem('mode'); } catch (e) {} }
+  if (!/^(light|dark|auto)$/.test(m || '')) m = 'auto';
+  r.dataset.theme = 'warm'; r.dataset.mode = m;
+  r.dataset.scheme = m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
+})();
+</script>
 </head>
 <body>
 <header>
@@ -22,7 +33,11 @@
     <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia · Austria (work in progress)</div>
   </div>
   <div class="head-actions">
-    <button id="aboutBtn" class="head-btn" type="button">About the data</button>
+    <button id="modeBtn" class="icon-btn" type="button" aria-label="Switch to dark mode" title="Light or dark mode">
+      <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button id="aboutBtn" class="head-btn" type="button">About</button>
     <button id="menu" class="menu" type="button" aria-controls="side" aria-expanded="false">Filters</button>
   </div>
 </header>
@@ -42,11 +57,11 @@
 
   <section class="card">
     <h2>Filters</h2>
-    <fieldset><legend>Country</legend><div class="checks" id="countries"></div></fieldset>
-    <fieldset><legend>Road category</legend><div class="checks" id="cats">
-      <label><input class="cat" type="checkbox" value="I" checked> Primary road · Class I</label>
-      <label><input class="cat" type="checkbox" value="II" checked> Secondary road · Class II</label>
-      <label><input class="cat" type="checkbox" value="III" checked> Minor road · Class III</label>
+    <fieldset><legend>Country</legend><div class="checks chips" id="countries"></div></fieldset>
+    <fieldset><legend>Road category</legend><div class="checks chips" id="cats">
+      <label title="Primary road"><input class="cat" type="checkbox" value="I" checked> Class I</label>
+      <label title="Secondary road"><input class="cat" type="checkbox" value="II" checked> Class II</label>
+      <label title="Minor road"><input class="cat" type="checkbox" value="III" checked> Class III</label>
     </div></fieldset>
     <fieldset><legend>Traffic on</legend>
     <div class="seg" id="day">
@@ -55,20 +70,14 @@
       <label><input type="radio" name="day" value="WEEKEND"><span>Weekend</span></label>
     </div></fieldset>
     <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and, on workdays, part of Poland. Other roads stay on the annual average.</div>
-    <div id="skProfileWrap" class="hidden">
-      <label for="skProfile">Slovakia class II/III weekday profile</label>
-      <select id="skProfile"><option value="AVG">Average of H / Z / R</option><option value="H">H</option><option value="Z">Z</option><option value="R">R</option></select>
-      <div class="filter-help">Only affects Slovak weekday estimates; class I uses its own SSC profile.</div>
-    </div>
-    <div class="checks"><label><input id="truckRisk" type="checkbox" checked> Heavy-vehicle exposure adjustment</label></div>
-    <label for="maxRating">Show roads rated up to</label>
-    <select id="maxRating"></select>
-    <div class="filter-help">Uses the rating shown on the map, including the heavy-vehicle adjustment and the selected day.</div>
+    <div class="checks switches"><label><input id="truckRisk" type="checkbox" checked> Heavy-vehicle adjustment</label></div>
+    <fieldset><legend>Show roads up to</legend><div class="seg seg4" id="maxRating"></div></fieldset>
+    <div class="filter-help" id="ratingHelp"></div>
   </section>
 
   <section class="card">
     <h2>Map display</h2>
-    <div class="checks">
+    <div class="checks switches">
       <label><input id="coverageMask" type="checkbox" checked> Shade areas without data</label>
       <label><input id="cvdPalette" type="checkbox"> Colour-blind friendly colours</label>
     </div>

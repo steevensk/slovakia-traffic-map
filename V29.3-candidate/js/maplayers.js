@@ -6,6 +6,18 @@ import { state, isShown } from './model.js';
 
 let map, halo, line, hit, highlight = null, maskLayer = null, features = [];
 const renderer = () => L.canvas({ padding: .5 });
+// Colours that follow the page theme (canvas needs resolved values, so read them once per theme change).
+let HALO = '#fff', MASK = { line: '#4a5562', fill: '#6b7785', op: .28 };
+function readTheme() {
+  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  HALO = v('--halo') || '#fff';
+  MASK = { line: v('--mask-line') || '#4a5562', fill: v('--mask-fill') || '#6b7785', op: Number(v('--mask-op')) || .28 };
+}
+export function refreshTheme() {
+  readTheme();
+  if (maskLayer) maskLayer.setStyle({ color: MASK.line, fillColor: MASK.fill, fillOpacity: MASK.op });
+  restyle();
+}
 
 // How prominent a road class is at the current zoom. Class I is calmer at
 // overview zooms so the quieter network stays readable. Quiet class III roads
@@ -34,7 +46,7 @@ function calm(n) { return map.getZoom() <= 8 ? CALM[n.band] : 1; }
 function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
-  const c = calm(f.n); return { color: '#fff', weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * (c < .7 ? 0 : c), lineCap: 'round' };
+  const c = calm(f.n); return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * (c < .7 ? 0 : c), lineCap: 'round' };
 }
 function lineStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
@@ -57,7 +69,7 @@ export function initPanes(m) {
 }
 
 export function initLayers(m, feats, onPick, tooltipHtml) {
-  map = m; features = feats;
+  map = m; features = feats; readTheme();
   // Draw busier roads first so quiet roads sit on top where lines cross.
   const order = feats.slice().sort((a, b) => b.n.band - a.n.band);
   const fc = { type: 'FeatureCollection', features: order };
@@ -110,8 +122,8 @@ export function setCoverage(geojson) {
   const outer = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
   const holes = polys.map(p => p[0].map(([x, y]) => [y, x]));
   maskLayer = L.polygon([outer, ...holes], {
-    interactive: false, renderer: L.canvas({ pane: 'maskPane' }), stroke: true, color: '#4a5562', weight: 1, dashArray: '4 4',
-    fillColor: '#6b7785', fillOpacity: .28
+    interactive: false, renderer: L.canvas({ pane: 'maskPane' }), stroke: true, color: MASK.line, weight: 1, dashArray: '4 4',
+    fillColor: MASK.fill, fillOpacity: MASK.op
   });
   updateCoverage();
 }

@@ -1,4 +1,5 @@
 // Loading the datasets listed in data/manifest.json and turning each country's
+export const DATA = 'data/';
 // own property names into one common shape (feature.n). Adding a new year or
 // country means: prepare the GeoJSON, list it in the manifest, and (only for a
 // new source format) add an adapter below.
@@ -150,14 +151,14 @@ export async function fetchJson(url, onBytes) {
 }
 
 export async function loadManifest() {
-  const r = await fetch('data/manifest.json', { cache: 'no-cache' });
+  const r = await fetch(DATA + 'manifest.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error('manifest HTTP ' + r.status);
   return r.json();
 }
 
 // Returns {features, total, hidden} for one dataset entry of the manifest.
 export async function loadDataset(ds, onBytes) {
-  const url = `data/${ds.file}?v=${(ds.sha256 || '').slice(0, 12)}`;
+  const url = `${DATA}${ds.file}?v=${(ds.sha256 || '').slice(0, 12)}`;
   const gj = await fetchJson(url, onBytes);
   const adapter = ADAPTERS[ds.adapter || ds.id];
   if (!adapter) throw new Error(`no adapter for ${ds.id}`);

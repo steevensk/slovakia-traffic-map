@@ -1,8 +1,8 @@
 // Start-up and user interface wiring.
 import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, DAY_CHOICES, OLD_DAY, applyPalette, paletteName } from './config.js';
-import { loadManifest, loadDataset, fetchJson } from './data.js';
+import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
-import { initPanes, initLayers, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
+import { initPanes, initLayers, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
 import { detailsHtml, tooltipHtml, esc, countryName } from './popup.js';
 import { roadSearchGroups, townSearch, roadResultHtml } from './search.js';
 
@@ -24,7 +24,7 @@ function createMap() {
     options: { position: 'topleft' },
     onAdd() {
       const div = L.DomUtil.create('div', 'leaflet-bar locate-btn');
-      const a = L.DomUtil.create('a', '', div); a.href = '#'; a.title = 'Show my location'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Show my location'); a.textContent = '◎';
+      const a = L.DomUtil.create('a', '', div); a.href = '#'; a.title = 'Show my location'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Show my location'); a.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>';
       L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); map.locate({ setView: true, maxZoom: 13 }); });
       return div;
     }
@@ -54,9 +54,21 @@ function openSheet(f) {
 function closeSheet() { $('sheet').classList.remove('open'); selectedRoad = null; }
 
 // ---------- filters & legend
+// Rating filter: four cumulative groups of the eight bands (value = highest band shown).
+const RATING_GROUPS = [
+  { max: 2, label: 'Calm', help: 'Calm roads only: very quiet, quiet and moderate (up to 2,000 vehicles a day).' },
+  { max: 4, label: 'Busy', help: 'Calm and busy roads: adds noticeable and busy (up to 5,000 vehicles a day).' },
+  { max: 6, label: 'Heavy', help: 'Everything except extremely heavy roads (up to 20,000 vehicles a day).' },
+  { max: 7, label: 'All', help: 'All roads, including extremely heavy ones.' }
+];
+const ratingGroup = v => (RATING_GROUPS.find(g => v <= g.max) || RATING_GROUPS[3]).max;
 function buildRatingFilter() {
-  $('maxRating').innerHTML = CYCLE_BANDS.map((b, i) => `<option value="${i}">${i === 7 ? 'All roads' : `${esc(b.label)} (${esc(b.comfort.toLowerCase())}) or quieter`}</option>`).join('');
-  $('maxRating').value = String(state.maxRating);
+  $('maxRating').innerHTML = RATING_GROUPS.map(g => `<label><input type="radio" name="maxRating" value="${g.max}"><span>${g.label}</span></label>`).join('');
+  writeRating();
+}
+function writeRating() {
+  document.querySelectorAll('input[name=maxRating]').forEach(x => { x.checked = Number(x.value) === state.maxRating; });
+  $('ratingHelp').textContent = RATING_GROUPS.find(g => g.max === state.maxRating).help + ' Ratings include the heavy-vehicle adjustment and the selected day.';
 }
 
 function buildLegend() {
@@ -77,9 +89,8 @@ function buildLegend() {
 
 function readControls() {
   state.day = document.querySelector('input[name=day]:checked')?.value || 'AVG';
-  state.skProfile = $('skProfile').value;
   state.truckRisk = $('truckRisk').checked;
-  state.maxRating = Number($('maxRating').value);
+  state.maxRating = ratingGroup(Number(document.querySelector('input[name=maxRating]:checked')?.value ?? 7));
   state.coverageMask = $('coverageMask').checked;
   applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
   try { localStorage.setItem('palette', paletteName); } catch (e) {}
@@ -89,8 +100,8 @@ function readControls() {
 
 function writeControls() {
   document.querySelectorAll('input[name=day]').forEach(x => { x.checked = x.value === state.day; });
-  $('skProfile').value = state.skProfile; $('truckRisk').checked = state.truckRisk;
-  $('maxRating').value = String(state.maxRating);
+  $('truckRisk').checked = state.truckRisk;
+  writeRating();
   $('coverageMask').checked = state.coverageMask;
   $('cvdPalette').checked = paletteName === 'cvd';
   document.querySelectorAll('.country').forEach(x => { x.checked = x.value.split(',').some(id => state.countries.has(id)); });
@@ -104,7 +115,7 @@ function update() {
   updateCoverage();
   buildLegend();
   updateSummary();
-  $('skProfileWrap').classList.toggle('hidden', state.day === 'AVG' || !state.countries.has('SK'));
+  writeRating();
   if (selectedRoad) { if (isVisible(selectedRoad)) $('sheetc').innerHTML = detailsHtml(selectedRoad); else closeSheet(); }
   updateFilterCount();
   writeHash();
@@ -125,7 +136,7 @@ function updateSummary() {
 
 function nonDefaultFilters() {
   let c = 0;
-  if (manifest && state.countries.size !== manifest.datasets.length) c++;
+  if (manifest && !sameSet(state.countries, defaultCountries())) c++;
   if (state.cats.size !== 3) c++;
   if (state.day !== 'AVG') c++;
   if (!state.truckRisk) c++;
@@ -135,14 +146,18 @@ function nonDefaultFilters() {
 function updateFilterCount() { const c = nonDefaultFilters(); $('menu').textContent = c ? `Filters (${c})` : 'Filters'; }
 
 // ---------- shareable link (#map=zoom/lat/lng&day=...)
-const DEFAULTS = { day: 'AVG', sk: 'AVG', hv: '1', max: '7', mask: '1' };
+const DEFAULTS = { day: 'AVG', hv: '1', max: '7', mask: '1' };
+// Austria is work in progress: off unless the person turns it on.
+const isWip = id => id.startsWith('AT');
+const defaultCountries = () => new Set(manifest.datasets.filter(d => !isWip(d.id)).map(d => d.id));
+const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
 function stateParams() {
   const c = map.getCenter();
   const p = new URLSearchParams();
   p.set('map', `${map.getZoom()}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
-  const vals = { day: state.day, sk: state.skProfile, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0' };
+  const vals = { day: state.day, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0' };
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
-  if (manifest && state.countries.size !== manifest.datasets.length) p.set('c', [...state.countries].join(','));
+  if (manifest && !sameSet(state.countries, defaultCountries())) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
   if (paletteName !== 'current') p.set('palette', paletteName);
   return p;
@@ -159,9 +174,8 @@ function readHash() {
   const pal = p.get('palette') || saved;
   if (pal === 'cvd' || pal === 'current') applyPalette(pal);
   const day = OLD_DAY[p.get('day')] || p.get('day'); if (DAY_CHOICES.includes(day)) state.day = day;
-  const sk = p.get('sk'); if (['AVG', 'H', 'Z', 'R'].includes(sk)) state.skProfile = sk;
   if (p.get('hv') === '0') state.truckRisk = false;
-  const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = mx;
+  const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = ratingGroup(mx);
   if (p.get('mask') === '0') state.coverageMask = false;
   if (p.has('c')) state.countries = new Set(p.get('c').split(',').filter(Boolean));
   if (p.has('cls')) state.cats = new Set(p.get('cls').split(',').filter(x => ['I', 'II', 'III'].includes(x)));
@@ -262,33 +276,38 @@ async function start() {
     const g = groups.find(x => x.key === key);
     if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
   }
-  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${!hashCountries || g.ids.some(id => hashCountries.has(id)) ? 'checked' : ''}> ${esc(g.label)}${g.wip ? ' <span class="tag">Work in progress</span>' : ''}</label>`).join('');
-  if (!hashCountries) state.countries = new Set(manifest.datasets.map(d => d.id));
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="tag">Work in progress</span>' : ''}</label>`).join('');
+  if (!hashCountries) state.countries = defaultCountries();
   writeControls(); readControls();
   buildAbout();
   if (fromHash) map.setView([fromHash.lat, fromHash.lng], fromHash.zoom);
   if (isMob()) $('legend').removeAttribute('open');
 
-  const lines = Object.fromEntries(manifest.datasets.map(d => [d.id, `<b>${esc(d.label)}:</b> loading…`]));
-  const show = () => { $('status').innerHTML = manifest.datasets.map(d => lines[d.id]).join('<br>'); };
+  // Loading list: one line per country switch (Austria's two datasets share a line).
+  const load = Object.fromEntries(manifest.datasets.map(d => [d.id, { mb: 0 }]));
+  const show = () => { $('status').innerHTML = groups.map(g => {
+    const st = g.ids.map(id => load[id]), name = `<b>${esc(g.label)}:</b> `;
+    const bad = st.find(s => s.err); if (bad) return name + `could not be loaded (${esc(bad.err)}).`;
+    if (st.some(s => s.n === undefined)) return name + `loading… ${st.reduce((a, s) => a + s.mb, 0).toFixed(1)} MB`;
+    const n = st.reduce((a, s) => a + s.n, 0), hid = st.reduce((a, s) => a + (s.noCount || 0), 0);
+    return name + `${n.toLocaleString('en')} sections loaded${hid ? ` (${hid} without a traffic count hidden)` : ''}${g.wip ? ' · switched off by default' : ''}.`;
+  }).join('<br>'); };
   show();
-  const results = await Promise.allSettled(manifest.datasets.map(d => loadDataset(d, bytes => { lines[d.id] = `<b>${esc(d.label)}:</b> loading… ${(bytes / 1e6).toFixed(1)} MB`; show(); })));
+  const results = await Promise.allSettled(manifest.datasets.map(d => loadDataset(d, bytes => { load[d.id].mb = bytes / 1e6; show(); })));
   results.forEach((r, i) => {
     const d = manifest.datasets[i];
-    if (r.status === 'fulfilled') {
-      FEATURES.push(...r.value.features);
-      lines[d.id] = `<b>${esc(d.label)}:</b> ${r.value.features.length.toLocaleString('en')} sections loaded${r.value.noCount ? ` (${r.value.noCount} without a traffic count hidden)` : ''}.`;
-    } else lines[d.id] = `<b>${esc(d.label)}:</b> could not be loaded (${esc(r.reason?.message || r.reason)}).`;
+    if (r.status === 'fulfilled') { FEATURES.push(...r.value.features); load[d.id].n = r.value.features.length; load[d.id].noCount = r.value.noCount; }
+    else load[d.id].err = r.reason?.message || String(r.reason);
   });
   show();
   recompute(FEATURES);
   initLayers(map, FEATURES, openSheet, tooltipHtml);
   update();
-  if (!fromHash) { const b = boundsOf(FEATURES.filter(f => isShown(f.n))); if (b) map.fitBounds(b, { padding: [12, 12] }); }
+  if (!fromHash) { const b = boundsOf(FEATURES.filter(f => isShown(f.n))); if (b) map.fitBounds(b, isMob() ? { padding: [12, 12] } : { paddingTopLeft: [372, 12], paddingBottomRight: [12, 12] }); }
   hashReady = true; writeHash();
   setTimeout(() => map.invalidateSize(true), 100);
   // Coverage shading is optional: a failure here never affects the roads.
-  if (manifest.coverage) fetchJson(`data/${manifest.coverage.file}?v=${(manifest.coverage.sha256 || '').slice(0, 12)}`).then(setCoverage).catch(() => {});
+  if (manifest.coverage) fetchJson(`${DATA}${manifest.coverage.file}?v=${(manifest.coverage.sha256 || '').slice(0, 12)}`).then(setCoverage).catch(() => {});
 }
 
 // ---------- events
@@ -308,5 +327,17 @@ $('copyLink').addEventListener('click', async () => {
 });
 let lastMobile = isMob();
 window.addEventListener('resize', () => setTimeout(() => { const now = isMob(); if (now !== lastMobile) { lastMobile = now; closeSheet(); } map.invalidateSize(false); }, 120));
+
+// ---------- light / dark mode
+function setMode(m) {
+  const r = document.documentElement; r.dataset.mode = m;
+  r.dataset.scheme = m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
+  try { localStorage.setItem('mode', m); } catch (e) {}
+  $('modeBtn').setAttribute('aria-label', r.dataset.scheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  refreshTheme();
+}
+$('modeBtn').addEventListener('click', () => setMode(document.documentElement.dataset.scheme === 'dark' ? 'light' : 'dark'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (document.documentElement.dataset.mode === 'auto') setMode('auto'); });
+setMode(document.documentElement.dataset.mode || 'auto');
 
 start();

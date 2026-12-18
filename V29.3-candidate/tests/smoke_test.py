@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '17,947'
+EXPECTED_SECTIONS = '17,506'  # Austria (441) is off by default
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -41,11 +41,11 @@ FIND_PIXEL = """() => {
   const map=document.getElementById('map').getBoundingClientRect();
   for(const c of cs){const ctx=c.getContext('2d');const r=c.getBoundingClientRect();
     const d=ctx.getImageData(0,0,c.width,c.height).data;const sx=c.width/r.width, sy=c.height/r.height;
-    for(let y=Math.floor(c.height*0.3);y<c.height*0.6;y+=3)for(let x=Math.floor(c.width*0.35);x<c.width*0.65;x+=3){
+    for(let y=Math.floor(c.height*0.25);y<c.height*0.75;y+=3)for(let x=Math.floor(c.width*0.2);x<c.width*0.8;x+=3){
       const i=(y*c.width+x)*4;const R=d[i],G=d[i+1],B=d[i+2],A=d[i+3];
       if(A>200 && !(R>235&&G>235&&B>235)){
         let solid=true;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const j=((y+dy)*c.width+(x+dx))*4;if(d[j+3]<200)solid=false}
-        if(solid){const px=r.left+x/sx,py=r.top+y/sy;if(px>map.left+60&&px<map.right-60&&py>map.top+60&&py<map.bottom-60)return {x:px,y:py}}}
+        if(solid){const px=r.left+x/sx,py=r.top+y/sy;const top=document.elementFromPoint(px,py);if(px>map.left+60&&px<map.right-60&&py>map.top+60&&py<map.bottom-60&&top&&top.tagName==='CANVAS'&&top.closest('#map'))return {x:px,y:py}}}
     }}
   return null}"""
 CANVAS_HASH = "() => [...document.querySelectorAll('.leaflet-overlay-pane canvas')].map(c=>c.toDataURL()).join('')"
@@ -67,6 +67,7 @@ def tap_road(pg, label, touch):
     pg.wait_for_timeout(500)
     ok = pg.evaluate("() => { const s=document.getElementById('sheet'); return s.classList.contains('open') && getComputedStyle(s).display!=='none' && s.getBoundingClientRect().height>50 }")
     txt = pg.inner_text('#sheetc') if ok else ''
+    if not ok: print('   debug:', pt, pg.evaluate(f"(() => {{ const e=document.elementFromPoint({pt['x']},{pt['y']}); return e.tagName+'.'+e.className+' #'+e.id }})()"), pg.evaluate('location.hash'))
     check(f'{label}: tap/click on a road opens its details', ok and 'Traffic:' in txt, txt[:70].replace('\n', ' '))
 
 def search(pg, q):
@@ -80,7 +81,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx)
     st = pg.inner_text('#status')
-    check('all six datasets loaded', st.count('loaded') == 6 and 'could not' not in st, st.replace('\n', ' | '))
+    check('all datasets loaded (Austria on one line)', st.count('loaded') == 5 and 'could not' not in st, st.replace('\n', ' | '))
     check(f'visible sections = {EXPECTED_SECTIONS}', pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#n'))
     res = search(pg, '75')
     check('search 75 -> Slovakia 000075 with 47 sections', 'Slovakia · 000075\n47 traffic sections' in res, res.replace('\n', ' ')[:120])
@@ -88,7 +89,7 @@ with sync_playwright() as p:
                     ('500', 'Slovakia · 000500'), ('II/500', 'Slovakia · 000500'), ('DW835', 'Poland · DW 835'), ('B50', 'Austria · B 50'), ('DK19', 'Poland · DK 19')]:
         r = search(pg, q); check(f'search {q}', want in r, r.replace('\n', ' ')[:60])
     # search turns on hidden filters and highlights
-    pg.uncheck('.country[value="SK"]'); pg.wait_for_timeout(300)
+    pg.uncheck('.country[value="SK"]', force=True); pg.wait_for_timeout(300)
     r = search(pg, '75')
     check('search marks results hidden by filters', 'Hidden by your filters' in r, r.replace('\n', ' ')[:160])
     pg.click('.search-result:has-text("Slovakia · 000075")'); pg.wait_for_timeout(900)
@@ -107,9 +108,14 @@ with sync_playwright() as p:
     check('only three day choices remain', pg.evaluate("() => document.querySelectorAll('input[name=day]').length") == 3)
     pg.click('#day input[value="AVG"] + span'); pg.wait_for_timeout(400)
     # rating filter
-    n_all = pg.inner_text('#n'); pg.select_option('#maxRating', '2'); pg.wait_for_timeout(500); n_q = pg.inner_text('#n')
+    n_all = pg.inner_text('#n'); pg.click('#maxRating input[value="2"] + span'); pg.wait_for_timeout(500); n_q = pg.inner_text('#n')
     check('rating filter reduces the visible roads', int(n_q.replace(',', '')) < int(n_all.replace(',', '')), f'{n_all} -> {n_q}')
-    pg.select_option('#maxRating', '7'); pg.wait_for_timeout(400)
+    pg.click('#maxRating input[value="7"] + span'); pg.wait_for_timeout(400)
+    check('rating filter has four choices: Calm, Busy, Heavy, All', pg.inner_text('#maxRating').split() == ['Calm', 'Busy', 'Heavy', 'All'], pg.inner_text('#maxRating'))
+    check('Slovak weekday-profile setting is gone', pg.evaluate("() => !document.getElementById('skProfile')"))
+    check('Austria starts switched off and has one loading line', not pg.is_checked('.country[value="AT,ATN"]') and pg.inner_text('#status').count('Austria') == 1, pg.inner_text('#status')[-120:])
+    check('light/dark button switches the theme', (pg.click('#modeBtn') or True) and pg.evaluate("document.documentElement.dataset.scheme") == 'dark')
+    pg.click('#modeBtn'); pg.wait_for_timeout(200)
     check('bicycle view and confidence dashing are removed', pg.evaluate("() => !document.getElementById('colourBy') && !document.getElementById('confStyle')"))
     h2 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#cvdPalette'); pg.wait_for_timeout(500)
     check('colour-blind toggle recolours map and legend', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h2 and '#313695' in pg.inner_html('#legend').lower().replace('rgb(49, 54, 149)', '#313695'))
