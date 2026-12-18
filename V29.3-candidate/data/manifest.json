@@ -40,9 +40,9 @@
    "year": "2025",
    "source": "ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)",
    "file": "czech_traffic_2025.geojson",
-   "sha256": "208f4bad45201d628a074984ef37810953842493b3b5516baa75d4608785b297",
-   "features": 6465,
-   "source_sha256": "90c5fcb661d8a2af6a57612ecfae23d8743e95664791456bbf4fecb51684a1f6"
+   "sha256": "e83c15ac2c5e6c0cb8934d916fb430e9c8fa4c47ea5814ae99d61ad28a7082d5",
+   "features": 7397,
+   "source_sha256": "49641e646d55ef99364ac9a572814d9748974931fca67b3b88615aec003d5fb5"
   },
   {
    "id": "AT",
@@ -69,6 +69,6 @@
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "0a4b17602df4ca2ea3699800147529b7266a64a1c90374f0480c4ab5b0228af7"
+  "sha256": "6da41e4b6838650fa24af82f04033ab6c8ec644addb185a05a69cd5d4e6c8520"
  }
 }

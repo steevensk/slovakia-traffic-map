@@ -254,6 +254,54 @@ def to_geojson(parts):
     return {'type': 'MultiLineString', 'coordinates': [r(l.coords) for l in lines]}
 
 
+def load_rsd(path):
+    """ŘSD census map section lines (S-JTSK, as fetched by pipeline/get_rsd_sections.ps1 and merged
+    to {section id: [[x, y], ...] parts}): returns {section id: LineString}. The lines are from
+    the 2020 census and simplified for the map scale."""
+    d = json.load(open(path, encoding='utf-8'))
+    out = {}
+    for k, parts in d.items():
+        pts = [tuple(p) for part in parts for p in part]
+        if len(pts) >= 2:
+            out[k] = LineString(pts)
+    return out
+
+
+def rsd_fits(rl, want):
+    """A 2020 ŘSD line describes the 2025 section only if its length fits the 2025 CSD length
+    (some sections kept their number but were re-cut). Simplified lines run a little short."""
+    return 0.75 * want <= rl.length <= 1.1 * want or abs(rl.length - want) <= 150
+
+
+def rsd_place(net, road, rl, want, snap_m=100, lo=0.85, hi=1.2, max_off=0.1, max_dev=300):
+    """Line along OSM road `road` between ŘSD's two section ends. Accepted only if both ends lie
+    within snap_m of the road, the path is lo..hi times the CSD length and stays on the road
+    number for all but max_off of its length, and keeps within max_dev of ŘSD's (simplified) line.
+    Returns ((parts, L, tier, method, qa), None) or (None, why)."""
+    ends = (rl.coords[0], rl.coords[-1])
+    a, da = net.snap(road, ends[0], snap_m)
+    b, db = net.snap(road, ends[1], snap_m)
+    if a is None or b is None:
+        return None, 'an end is not near the OSM road'
+    if a == b:
+        return None, 'both ends snap to one point'
+    path = net.path(road, a, b)
+    if not path:
+        return None, 'no path between the ends'
+    line = LineString(path)
+    L = line.length
+    off = net.off_ref_share(road, path)
+    if not (lo * want <= L <= hi * want) and not (want < 500 and abs(L - want) <= 100):
+        return None, f'path {L:.0f} m for {want:.0f} m'
+    if off > max_off:
+        return None, f'path {off:.0%} off road {road}'
+    dev = line.hausdorff_distance(rl)
+    if dev > max_dev:
+        return None, f'path strays {dev:.0f} m from the ŘSD line'
+    return ([line], L, 'A', f'ŘSD census-map section ends joined along OSM road {road}',
+            f'ends snapped {da:.0f}/{db:.0f} m; off road {road}: {off:.1%}'), None
+
+
 def build(a):
     connectors = []
     ways = load_ref_ways(a.osm, EPSG, connectors=connectors)
@@ -261,6 +309,7 @@ def build(a):
     regions = {k: v for k, v in REGIONS.items() if v in a.regions}
     rows = read_csd(a.csd, regions)
     borders = Borders(load_borders(a.osm, TO_M)) if a.osm else None
+    rsd = load_rsd(a.rsd) if getattr(a, 'rsd', None) else {}
     feats, report = [], []
     for chain in chains_of(rows):
         road = chain[0]['road']
@@ -287,31 +336,53 @@ def build(a):
                 report.append((r['section_id'], road, 'no count (SV)', 'left out')); continue
             if c1 <= c0:
                 report.append((r['section_id'], road, 'no length', 'left out')); continue
-            if model is None:
-                report.append((r['section_id'], road, 'fewer than two junctions found that agree with the CSD lengths', 'left out')); continue
-            parts, cov, methods, off = model.cut(c0, c1)
-            L = sum(p.length for p in parts)
             want = c1 - c0
-            # end check: where the CSD names a junction or border at a section end and OSM has
-            # such meeting points, the line must end near one of them
-            miss = None
-            for c, pt in ((c0, parts[0].coords[0] if parts else None), (c1, parts[-1].coords[-1] if parts else None)):
-                cand = bmap.get(round(c, 1))
-                if pt is not None and cand:
-                    d = min(math.dist(pt, n) for n in cand)
-                    if d > END_TOL_M:
-                        miss = f'section end {d:.0f} m from the junction or border named in the CSD'
-            if miss:
-                report.append((r['section_id'], road, miss, 'left out')); continue
-            err = abs(L - want * cov) / (want * cov) if cov else 1
-            short = want < 500
-            if cov >= 0.98 and methods <= {'between anchors'} and (err <= 0.2 or (short and abs(L - want) <= 100)) and off <= 0.05:
-                tier = 'A'
-            elif cov >= 0.8 and (err <= 0.35 or (short and abs(L - want * cov) <= 150)) and off <= 0.2:
-                tier = 'B'
+            placed, fail = None, None
+            if model is None:
+                fail = 'fewer than two junctions found that agree with the CSD lengths'
             else:
-                why = '; '.join(sorted({w for c, w in model.problems if c0 - 5000 <= c <= c1})) or 'could not place'
-                report.append((r['section_id'], road, f'covered {cov:.0%}, length {L:.0f}/{want:.0f} m: {why}'[:200], 'left out')); continue
+                parts, cov, methods, off = model.cut(c0, c1)
+                L = sum(p.length for p in parts)
+                # end check: where the CSD names a junction or border at a section end and OSM has
+                # such meeting points, the line must end near one of them
+                for c, pt in ((c0, parts[0].coords[0] if parts else None), (c1, parts[-1].coords[-1] if parts else None)):
+                    cand = bmap.get(round(c, 1))
+                    if pt is not None and cand:
+                        d = min(math.dist(pt, n) for n in cand)
+                        if d > END_TOL_M:
+                            fail = f'section end {d:.0f} m from the junction or border named in the CSD'
+                if not fail:
+                    err = abs(L - want * cov) / (want * cov) if cov else 1
+                    short = want < 500
+                    if cov >= 0.98 and methods <= {'between anchors'} and (err <= 0.2 or (short and abs(L - want) <= 100)) and off <= 0.05:
+                        tier = 'A'
+                    elif cov >= 0.8 and (err <= 0.35 or (short and abs(L - want * cov) <= 150)) and off <= 0.2:
+                        tier = 'B'
+                    else:
+                        why = '; '.join(sorted({w for c, w in model.problems if c0 - 5000 <= c <= c1})) or 'could not place'
+                        fail = f'covered {cov:.0%}, length {L:.0f}/{want:.0f} m: {why}'[:200]
+                if not fail:
+                    placed = (parts, L, tier, how, f'coverage {cov:.0%}; off road {road}: {off:.1%}')
+            # ŘSD's own section ends (census map): place a section the junction method could not,
+            # and replace a placed line whose ends are both far from ŘSD's ends
+            rl = rsd.get(r['section_id']) if rsd else None
+            if rl is not None and not rsd_fits(rl, want):
+                rl = None
+            if rl is not None and placed:
+                dev = MultiLineString(placed[0]).hausdorff_distance(rl)
+                if dev > 2 * END_TOL_M:
+                    alt = rsd_place(net, road, rl, want)
+                    if alt[0]:
+                        placed = alt[0]; report.append((r['section_id'], road, f'junction line strayed {dev:.0f} m from the ŘSD line', 'replaced by the line between the ŘSD ends'))
+            if rl is not None and not placed:
+                alt, why2 = rsd_place(net, road, rl, want)
+                if alt:
+                    placed = alt
+                else:
+                    fail = f'{fail}; ŘSD ends: {why2}'
+            if not placed:
+                report.append((r['section_id'], road, fail, 'left out')); continue
+            parts, L, tier, method, qa = placed
             cls = road_class(road)
             p = {'country': 'CZ', 'region': r['region'], 'section_id': r['section_id'], 'road': road,
                  'roadDisplay': f'{cls}/{road}', 'network': cls, 'officialLengthKm': round(want / 1000, 3),
@@ -320,8 +391,8 @@ def build(a):
                  'average': int(r['sv']), 'heavyCount': int(r['tv']) if r['tv'] is not None else None,
                  'heavyPct': round(100 * r['tv'] / r['sv'], 1) if r['tv'] is not None and r['sv'] else None,
                  'source': SOURCE, 'geometrySource': 'OpenStreetMap',
-                 'geometryMethod': how,
-                 'confidenceTier': tier, 'geometryQA': f'coverage {cov:.0%}; off road {road}: {off:.1%}', '__country': 'CZ'}
+                 'geometryMethod': method,
+                 'confidenceTier': tier, 'geometryQA': qa, '__country': 'CZ'}
             if r['takes_from']:
                 p['note'] = f"Not counted in 2025; ŘSD uses the value of section {r['takes_from']}."
             feats.append({'type': 'Feature', 'properties': p, 'geometry': to_geojson(parts)})
@@ -351,6 +422,7 @@ def main():
     ap.add_argument('--regions', nargs='+', default=sorted(set(REGIONS.values())))
     ap.add_argument('--output', required=True)
     ap.add_argument('--report'); ap.add_argument('--compare'); ap.add_argument('--carry-over')
+    ap.add_argument('--rsd', help='ŘSD census-map section lines (json from pipeline/rsd_sections.py) used as section ends')
     a = ap.parse_args()
     feats, report, rows = build(a)
     usable = [r for r in rows if r['sv'] is not None]

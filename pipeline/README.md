@@ -10,7 +10,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) + EU noise-mapping roads (MajorRoadSource.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly. Plus 50 busy stretches (115 km) with no counter from the noise file, annual value only |
 | Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
-| Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new. Nine more regions added in V29.3: 4,064 of 5,423 usable sections placed (75%), using all 13 regional OSM extracts so roads continue across region borders |
+| Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new. Nine more regions added in V29.3: 4,064 of 5,423 usable sections placed (75%), using all 13 regional OSM extracts so roads continue across region borders. With `--rsd` (ŘSD census-map section ends): 7,268 of 8,025 placed in all 13 regions (90.6%), traffic values unchanged |
 
 ## Slovakia
 
@@ -59,11 +59,24 @@ file misses by more than 300 m at 60 ends, V29.1 at 143.
 
 ```
 pip install openpyxl shapely pyproj networkx scipy osmium
+# ŘSD census-map section lines (run on a computer that can reach scitani.rsd.cz; Windows PowerShell):
+#   powershell -ExecutionPolicy Bypass -File pipeline/get_rsd_sections.ps1      -> rsd_2020/tile_*.json
+python3 pipeline/rsd_sections.py --tiles rsd_2020/ --output rsd_sections_2020.json
 python3 pipeline/build_czechia.py --csd V2_CSD_2025_20260826.xlsx \
-    --osm jihomoravsky.osm.pbf zlinsky.osm.pbf moravskoslezsky.osm.pbf olomoucky.osm.pbf vysocina.osm.pbf \
-    --output czech_traffic_2025.geojson --report cz_report.csv \
-    --carry-over czech_traffic_2025.geojson --compare czech_traffic_2025.geojson
+    --osm <the 13 regional extracts: stredocesky … moravskoslezky>.osm.pbf \
+    --rsd rsd_sections_2020.json --output czech_traffic_2025.geojson --report cz_report.csv \
+    --carry-over <V29.1 czech_traffic_2025.geojson> --compare czech_traffic_2025.geojson
 ```
+
+**ŘSD section ends (`--rsd`).** The ŘSD census map (scitani.rsd.cz, 2020 census) draws every section
+with its section number. `get_rsd_sections.ps1` asks the map for the whole country in 56 areas (the same
+request the browser sends; ~1 minute) and `rsd_sections.py` merges the answers: 9,321 sections, simplified
+lines in S-JTSK. 7,834 of the 8,025 sections with a 2025 count have one. Their ends agree with the lines
+placed from junctions (median 5 m). A 2020 line is used only if its length fits the 2025 section length
+(some sections kept their number but were re-cut); then a section the junction method could not place is
+drawn along the OSM road between ŘSD's two ends, accepted if it is 85–120% of the CSD length, stays on the
+road number and within 300 m of ŘSD's line. A junction-placed line that strays more than 800 m from ŘSD's
+line is replaced the same way when that passes. Credit: ŘSD ČR (census map); reuse terms not stated.
 
 The CSD workbook has no coordinates. Section ends are described in words ("zaús.do 373", "x s 432",
 "hr.okr.Blansko - Prostějov"), so the script finds where the named road or district/region/state

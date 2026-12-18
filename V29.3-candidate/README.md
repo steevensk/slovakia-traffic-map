@@ -6,7 +6,7 @@ Not production. Production is V29.1 in the repository root until this candidate 
 
 Lower Austria added from 128 permanent counters (B roads drawn halfway to the next counter, L roads 1 km at the counter, measured weekday values), plus 115 km of busy roads without a counter from the EU noise-mapping data (annual value only).
 
-Hungary updated to the 2025 counts (Magyar Közút, published October 2026). Czechia extended from 4 to all 13 regions in the census (4,064 new sections).
+Hungary updated to the 2025 counts (Magyar Közút, published October 2026). Czechia extended from 4 to all 13 regions in the census and re-placed using the section ends from ŘSD's census map: 7,268 of 8,025 sections placed (91%), 129 V29.1 lines carried over, 7,397 in total (was 2,401).
 
 Burgenland pilot replaced by the official counting-section list: 263 of 327 sections (1,093 km) with the latest count per section, including heavy vehicles. The cycling-infrastructure block from the pilot is gone.
 
