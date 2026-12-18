@@ -18,7 +18,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 - Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
 - Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
 - Each country's own field names are converted on load into one common shape (`js/data.js`, one adapter per source). The rest of the code no longer branches by country.
-- Road layers are built once. Filter, day and zoom changes only restyle them.
+- Road layers are built once (halo and line; the line also takes clicks, so there is no invisible hit layer). Filter, day and zoom changes only restyle them. The road canvas extends 25% beyond the screen, and the no-data shading is a single SVG shape that is moved, not repainted, while panning. In tests a map move or zoom redraws in about 33 ms instead of about 205 ms.
 - Datasets are listed in `data/manifest.json` with SHA-256 checksums, which also serve as cache-busting keys.
 
 **Data files** (`tools/prepare_data.py`)

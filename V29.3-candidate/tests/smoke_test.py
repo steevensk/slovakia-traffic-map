@@ -122,7 +122,7 @@ with sync_playwright() as p:
     check('colour-blind choice goes into the link', 'palette=cvd' in pg.url)
     pg.uncheck('#cvdPalette'); pg.wait_for_timeout(500)
     check('turning it off restores the usual colours', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h2)
-    check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane canvas')"))
+    check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane svg path')"))
     # details on click, about panel
     tap_road(pg, 'desktop 1280', touch=False)
     pg.click('#aboutBtn'); check('About the data opens', pg.is_visible('#about'))

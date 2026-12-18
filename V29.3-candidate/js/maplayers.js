@@ -1,11 +1,14 @@
-// Map layers. Each road is drawn in three layers that are built once:
-// a white halo, the coloured line, and a wider invisible line that catches
-// hover and taps. Filter, day and zoom changes only restyle them.
+// Map layers. Each road is drawn in two layers that are built once: a halo and
+// the coloured line, which also takes hover and taps. Filter, day and zoom
+// changes only restyle them.
 import { CYCLE_BANDS } from './config.js';
 import { state, isShown } from './model.js';
 
-let map, halo, line, hit, highlight = null, maskLayer = null, features = [];
-const renderer = () => L.canvas({ padding: .5 });
+let map, halo, line, highlight = null, maskLayer = null, features = [];
+// One canvas for all roads, drawn 25% beyond the screen on each side (a 50% margin made
+// every redraw about 5x slower in tests). Clicks and hover use the visible line itself,
+// widened by the renderer's tolerance (bigger for touch), so no invisible hit layer is drawn.
+const renderer = () => L.canvas({ padding: .25, tolerance: matchMedia('(pointer:coarse)').matches ? 9 : 3 });
 // Colours that follow the page theme (canvas needs resolved values, so read them once per theme change).
 let HALO = '#fff', MASK = { line: '#4a5562', fill: '#6b7785', op: .28 };
 function readTheme() {
@@ -46,7 +49,9 @@ function calm(n) { return map.getZoom() <= 8 ? CALM[n.band] : 1; }
 function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
-  const c = calm(f.n); return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * (c < .7 ? 0 : c), lineCap: 'round' };
+  const c = calm(f.n);
+  if (c < .7) return HIDDEN; // receded busy roads get no halo (weight 0 is not drawn at all)
+  return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * c, lineCap: 'round' };
 }
 function lineStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
@@ -55,12 +60,6 @@ function lineStyle(f) {
   const w = (c < 1 ? 3.2 * (.55 + .45 * c) : 3.2 + Math.min(2.8, widthIndex(f.n) * .4)) * p.s;
   return { color: colourOf(f.n), weight: w, opacity: p.o * c, lineCap: 'round' };
 }
-function hitStyle(f) {
-  const vis = isVisible(f);
-  const touch = matchMedia('(pointer:coarse)').matches;
-  return { color: '#000', weight: vis ? (touch ? 22 : 10) : 0, opacity: vis ? .001 : 0 };
-}
-
 // Panes keep the shading and the search highlight underneath the roads.
 export function initPanes(m) {
   map = m;
@@ -75,10 +74,9 @@ export function initLayers(m, feats, onPick, tooltipHtml) {
   const fc = { type: 'FeatureCollection', features: order };
   const r = renderer();
   halo = L.geoJSON(fc, { renderer: r, interactive: false, style: haloStyle }).addTo(map);
-  line = L.geoJSON(fc, { renderer: r, interactive: false, style: lineStyle }).addTo(map);
   const hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  hit = L.geoJSON(fc, {
-    renderer: r, style: hitStyle,
+  line = L.geoJSON(fc, {
+    renderer: r, style: lineStyle,
     onEachFeature: (f, l) => {
       if (hover) l.bindTooltip(() => isVisible(f) ? tooltipHtml(f) : '', { sticky: true, opacity: .97 });
       l.on('click', e => { if (!isVisible(f)) return; l.closeTooltip?.(); L.DomEvent.stopPropagation(e); onPick(f); });
@@ -90,7 +88,9 @@ export function initLayers(m, feats, onPick, tooltipHtml) {
 
 export function restyle() {
   if (!line) return;
-  halo.setStyle(haloStyle); line.setStyle(lineStyle); hit.setStyle(hitStyle);
+  halo.setStyle(haloStyle); line.setStyle(lineStyle);
+  // Hidden roads must not catch clicks meant for a visible road nearby.
+  line.eachLayer(l => { l.options.interactive = isVisible(l.feature); });
 }
 
 export function highlightFeatures(fs) {
@@ -122,7 +122,7 @@ export function setCoverage(geojson) {
   const outer = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
   const holes = polys.map(p => p[0].map(([x, y]) => [y, x]));
   maskLayer = L.polygon([outer, ...holes], {
-    interactive: false, renderer: L.canvas({ pane: 'maskPane' }), stroke: true, color: MASK.line, weight: 1, dashArray: '4 4',
+    interactive: false, renderer: L.svg({ pane: 'maskPane' }), stroke: true, color: MASK.line, weight: 1, dashArray: '4 4',
     fillColor: MASK.fill, fillOpacity: MASK.op
   });
   updateCoverage();
