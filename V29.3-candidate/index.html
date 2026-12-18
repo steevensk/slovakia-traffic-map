@@ -19,7 +19,7 @@
 <header>
   <div class="head-text">
     <h1>Cycling traffic map</h1>
-    <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia · Lower Austria · Burgenland</div>
+    <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia · Austria (work in progress)</div>
   </div>
   <div class="head-actions">
     <button id="aboutBtn" class="head-btn" type="button">About the data</button>
@@ -48,15 +48,13 @@
       <label><input class="cat" type="checkbox" value="II" checked> Secondary road · Class II</label>
       <label><input class="cat" type="checkbox" value="III" checked> Minor road · Class III</label>
     </div></fieldset>
-    <label for="day">Day</label>
-    <select id="day">
-      <option value="AVG">Annual average</option>
-      <option value="WORK">Working day (Mon–Fri)</option>
-      <option value="SUMMER">Summer holidays (Poland only)</option>
-      <option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option>
-      <option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option>
-    </select>
-    <div class="filter-help" id="dayHelp">Weekday values are modelled for Slovakia and Hungary. Poland has measured working-day and summer values on part of its roads, Lower Austria measured values for every weekday. Other roads stay on the annual average.</div>
+    <fieldset><legend>Traffic on</legend>
+    <div class="seg" id="day">
+      <label><input type="radio" name="day" value="AVG" checked><span>Annual avg</span></label>
+      <label><input type="radio" name="day" value="WORK"><span>Workday</span></label>
+      <label><input type="radio" name="day" value="WEEKEND"><span>Weekend</span></label>
+    </div></fieldset>
+    <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and, on workdays, part of Poland. Other roads stay on the annual average.</div>
     <div id="skProfileWrap" class="hidden">
       <label for="skProfile">Slovakia class II/III weekday profile</label>
       <select id="skProfile"><option value="AVG">Average of H / Z / R</option><option value="H">H</option><option value="Z">Z</option><option value="R">R</option></select>

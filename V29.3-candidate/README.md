@@ -29,7 +29,9 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 **Map**
 - Calmer overview: up to zoom 8, busy roads (over 3,000 vehicles/day) are drawn thinner and fainter so quiet roads stand out. Class I roads are thinner at zoom 6–7, quiet class III roads already show (thin) at zoom 7, and quieter roads are drawn on top of busier ones. The same rule applies in every country.
 - Grey shading outside the covered areas, explained in the legend.
-- Day options "Working day" and "Summer holidays" use measured GPR 2025 values on the 440 Polish national-road sections that have them.
+- Day choice is a three-way switch: Annual average, Workday (Mon–Fri average) and Weekend (Sat–Sun average). Single days and the Polish summer option were dropped; old links with a single day open the matching workday or weekend view. Workday uses measured GPR 2025 values on the 440 Polish national-road sections that have them, and Lower Austria uses its measured workday and Saturday/Sunday values.
+- Austria (Burgenland and Lower Austria) has one country switch, tagged "Work in progress".
+- Left panel uses one type scale (15 px titles, 13 px text, 12 px notes).
 - The weekday chart has a dashed annual-average line.
 
 **Interface**

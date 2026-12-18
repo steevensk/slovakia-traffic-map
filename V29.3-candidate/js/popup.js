@@ -1,5 +1,5 @@
 // Road details shown on hover (desktop) and in the details panel (tap/click).
-import { CYCLE_BANDS, CLASS_LABELS, DAYS, DAY_NAMES } from './config.js';
+import { CYCLE_BANDS, CLASS_LABELS, DAYS, DAY_NAMES, DAY_GROUPS } from './config.js';
 import { state, valuesFor } from './model.js';
 
 export function esc(s) {
@@ -17,7 +17,7 @@ function title(n) {
 function valueLabel(n) {
   const b = n.v.basis, d = state.day;
   if (d === 'AVG' || b === 'annual') return d === 'AVG' ? 'Annual daily average' : 'Annual daily average (no estimate for this day)';
-  if (b === 'measured') return n.model === 'ATN' ? `${d === 'Sun' ? 'Sunday and holiday' : d === 'Tue' || d === 'Wed' || d === 'Thu' ? 'Tuesday–Thursday' : DAY_NAMES[d]} average (measured)` : d === 'WORK' ? 'Working-day average (measured)' : 'Summer holiday average (measured)';
+  if (b === 'measured') return d === 'WEEKEND' ? 'Weekend average (measured; Sunday includes holidays)' : d === 'WORK' ? 'Workday average (measured)' : `${DAY_NAMES[d]} (measured)`;
   return `${DAY_NAMES[d]} (modelled estimate)`;
 }
 
@@ -36,7 +36,7 @@ function weekChart(n) {
   const bars = vals.map((c, i) => {
     const h = Math.max(4, Math.round(c.total / mx * H));
     const th = Math.max(c.heavy > 0 ? 1 : 0, Math.round(h * (c.total ? c.heavy / c.total : 0)));
-    return `<div class="witem"><div class="wv">${compact(c.total)}</div><div class="wb${state.day === DAYS[i] ? ' sel' : ''}" style="height:${h}px"><div class="wb-non" style="height:${h - th}px"></div><div class="wb-truck" style="height:${th}px"></div></div><div class="wl">${DAYS[i]}</div></div>`;
+    return `<div class="witem"><div class="wv">${compact(c.total)}</div><div class="wb${(DAY_GROUPS[state.day] || []).includes(DAYS[i]) ? ' sel' : ''}" style="height:${h}px"><div class="wb-non" style="height:${h - th}px"></div><div class="wb-truck" style="height:${th}px"></div></div><div class="wl">${DAYS[i]}</div></div>`;
   }).join('');
   const measured = n.model === 'ATN';
   return `<div class="week"><div class="week-head"><span>${measured ? 'Measured traffic by weekday (2025)' : 'Modelled traffic by weekday'}</span><span class="truck-legend-text">heavy vehicles</span></div>

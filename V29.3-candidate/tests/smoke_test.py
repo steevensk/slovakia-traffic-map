@@ -97,14 +97,15 @@ with sync_playwright() as p:
     # weekday / season
     pg.evaluate("() => { }")
     h_avg = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest()
-    pg.select_option('#day', 'Sat'); pg.wait_for_timeout(700)
+    pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(700)
     h_sat = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest()
-    check('Saturday recolours the map', h_avg != h_sat)
-    pg.select_option('#day', 'AVG'); pg.wait_for_timeout(700)
+    check('Weekend recolours the map', h_avg != h_sat)
+    pg.click('#day input[value="AVG"] + span'); pg.wait_for_timeout(700)
     check('annual average restores the same picture', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h_avg)
-    a0 = pg.inner_text('#avg'); pg.select_option('#day', 'SUMMER'); pg.wait_for_timeout(600); a1 = pg.inner_text('#avg')
-    check('summer option changes the averages (Polish summer values)', a0 != a1, f'{a0} -> {a1}')
-    pg.select_option('#day', 'AVG'); pg.wait_for_timeout(400)
+    a0 = pg.inner_text('#avg'); pg.click('#day input[value="WORK"] + span'); pg.wait_for_timeout(600); a1 = pg.inner_text('#avg')
+    check('Workday changes the averages', a0 != a1, f'{a0} -> {a1}')
+    check('only three day choices remain', pg.evaluate("() => document.querySelectorAll('input[name=day]').length") == 3)
+    pg.click('#day input[value="AVG"] + span'); pg.wait_for_timeout(400)
     # rating filter
     n_all = pg.inner_text('#n'); pg.select_option('#maxRating', '2'); pg.wait_for_timeout(500); n_q = pg.inner_text('#n')
     check('rating filter reduces the visible roads', int(n_q.replace(',', '')) < int(n_all.replace(',', '')), f'{n_all} -> {n_q}')
@@ -125,14 +126,17 @@ with sync_playwright() as p:
     att = pg.inner_text('.leaflet-control-attribution')
     check('OSM and GIP credits stay with the Esri base map', 'OpenStreetMap' in att and 'GIP' in att, att[:100])
     # shareable link
-    pg.select_option('#day', 'Sat'); pg.wait_for_timeout(400)
+    pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(400)
     url = pg.evaluate('location.href')
-    check('view is written to the link', 'day=Sat' in url and 'map=' in url, url[len(BASE):])
+    check('view is written to the link', 'day=WEEKEND' in url and 'map=' in url, url[len(BASE):])
     check('desktop: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg2, errs2 = load(ctx, url)
-    check('opening a shared link restores the day', pg2.input_value('#day') == 'Sat')
+    check('opening a shared link restores the day', pg2.is_checked('#day input[value="WEEKEND"]'))
+    pg3, _ = load(ctx, BASE + '#day=Sat')
+    check('an old link with day=Sat opens the weekend view', pg3.is_checked('#day input[value="WEEKEND"]'))
+    check('Austria has one switch, tagged work in progress', pg3.evaluate("() => [...document.querySelectorAll('.country')].filter(x => x.value.includes('AT')).length") == 1 and 'Work in progress' in pg3.inner_text('#countries'))
     check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
     ctx.close()
 
@@ -147,11 +151,11 @@ with sync_playwright() as p:
 
     # ---------------- Lower Austria: counter stretches with measured weekday values
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
-    pg, errs = load(ctx, BASE + '#map=11/48.2040/15.6300&c=ATN&day=Sat')
+    pg, errs = load(ctx, BASE + '#map=11/48.2040/15.6300&c=ATN&day=WEEKEND')
     tap_road(pg, 'Lower Austria', touch=False)
     txt = pg.inner_text('#sheetc')
-    check('Lower Austria: details show the counter, a measured Saturday value and the weekday chart',
-          'Landesstraße' in txt and 'Saturday average (measured)' in txt and 'Measured traffic by weekday' in txt and 'Land Niederösterreich' in txt,
+    check('Lower Austria: details show the counter, a measured weekend value and the weekday chart',
+          'Landesstraße' in txt and 'Weekend average (measured' in txt and 'Measured traffic by weekday' in txt and 'Land Niederösterreich' in txt,
           txt[:160].replace('\n', ' '))
     check('Lower Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
@@ -192,7 +196,7 @@ with sync_playwright() as p:
     check('phone: legend starts collapsed', not pg.evaluate("() => document.getElementById('legend').open"))
     pg.click('.leaflet-control-zoom-in'); pg.wait_for_timeout(700)
     tap_road(pg, 'phone 390', touch=True)
-    pg.click('#close'); pg.click('#menu'); pg.select_option('#day', 'Sun'); pg.wait_for_timeout(300)
+    pg.click('#close'); pg.click('#menu'); pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(300)
     check('phone: Filters button counts active filters', pg.inner_text('#menu') == 'Filters (1)', pg.inner_text('#menu'))
     check('phone: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()

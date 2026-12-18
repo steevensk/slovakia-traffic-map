@@ -38,7 +38,12 @@ export const CLASS_LABELS = { I: 'Primary road · Class I', II: 'Secondary road 
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const DAY_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-export const DAY_NAMES = { AVG: 'Annual average', WORK: 'Working-day average', SUMMER: 'Summer holidays', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+// The day choices on the map, and the weekdays each one averages.
+export const DAY_CHOICES = ['AVG', 'WORK', 'WEEKEND'];
+export const DAY_GROUPS = { WORK: DAYS.slice(0, 5), WEEKEND: DAYS.slice(5) };
+// Links made before V29.3 can name a single day: map it to its group.
+export const OLD_DAY = { Mon: 'WORK', Tue: 'WORK', Wed: 'WORK', Thu: 'WORK', Fri: 'WORK', Sat: 'WEEKEND', Sun: 'WEEKEND', SUMMER: 'AVG' };
+export const DAY_NAMES = { AVG: 'Annual average', WORK: 'Workday average (Mon–Fri)', WEEKEND: 'Weekend average (Sat–Sun)', SUMMER: 'Summer holidays', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
 // Hungary comparative profile factors, normalised to a weekly mean of 1.0.
 const HU_RAW = { a: [1.10, 1.11, 1.11, 1.11, 1.14, .76, .67], b: [1.07, 1.09, 1.09, 1.09, 1.13, .82, .71], c: [1.02, 1.03, 1.03, 1.03, 1.07, .94, .88], d: [1.00, 1.01, 1.01, 1.01, 1.05, .99, .93], e: [.94, .96, .96, .96, 1.03, 1.08, 1.14], f: [.84, .87, .87, .87, .98, 1.23, 1.34] };

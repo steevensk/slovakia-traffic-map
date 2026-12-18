@@ -21,7 +21,16 @@ const di = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 const atnCol = { Mon: 'mon', Tue: 'tuethu', Wed: 'tuethu', Thu: 'tuethu', Fri: 'fri', Sat: 'sat', Sun: 'sunhol' };
 function raw(c, p) { return c === 'SK' ? n0(p.s) : (c === 'PL' || c === 'CZ' || c === 'AT' || c === 'ATN') ? n0(p.average) : n0(p.aadt_motor || p.aadt_total); }
 function truck(c, p) { return c === 'SK' ? n0(p.t) : (c === 'PL' || c === 'CZ' || c === 'AT' || c === 'ATN') ? n0(p.heavyCount) : n0(p.aadt_heavy_motor || (n0(p.bus_single) + n0(p.bus_articulated) + n0(p.truck_solo) + n0(p.truck_trailer) + n0(p.truck_artic_special))); }
+const GROUP = { WORK: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], WEEKEND: ['Sat', 'Sun'] };
 function comps(c, p, day) {
+  if (GROUP[day]) {
+    // Workday / weekend (V29.3): measured where the source has it, else the mean of the single days.
+    if (c === 'ATN' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
+    if (c === 'ATN' && day === 'WEEKEND' && p.sat != null && p.sunhol != null) return { total: (n0(p.sat) + n0(p.sunhol)) / 2, truck: (n0(p.sat_heavy) + n0(p.sunhol_heavy)) / 2 };
+    if (c === 'PL' && day === 'WORK' && p.workday_total != null) return { total: n0(p.workday_total), truck: n0(p.workday_heavy) };
+    const v = GROUP[day].map(d => comps(c, p, d));
+    return { total: v.reduce((a, x) => a + x.total, 0) / v.length, truck: v.reduce((a, x) => a + x.truck, 0) / v.length };
+  }
   const total = raw(c, p), t = truck(c, p);
   if (c === 'ATN' && day !== 'AVG' && p[atnCol[day]] != null) return { total: n0(p[atnCol[day]]), truck: n0(p[atnCol[day] + '_heavy']) };
   if (day === 'AVG' || !(c === 'SK' || c === 'HU')) return { total, truck: t };
@@ -41,7 +50,7 @@ for (const ds of manifest.datasets) {
   for (const f of gj.features) {
     const p = f.properties; const n = ADAPTERS[ds.id](p); n.country = ds.id;
     if (n.cls === 'ME' || !n.cls || n.aadt === null) continue;
-    for (const day of ['AVG', 'Mon', 'Fri', 'Sat', 'Sun']) {
+    for (const day of ['AVG', 'WORK', 'WEEKEND', 'Mon', 'Fri', 'Sat', 'Sun']) {
       state.skProfile = 'AVG';
       const a = bandIndexFor(n, day, true), b = prodBand(ds.id, p, day);
       checked++; if (a !== b) { bad++; if (bad < 10) console.log('MISMATCH', ds.id, n.road, day, a, b); }

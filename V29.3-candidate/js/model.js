@@ -1,5 +1,5 @@
 // Traffic values for the selected day and the cycling rating that follows from them.
-import { CYCLE_BANDS, heavyPenalty, HU_FACTORS, SK_PASS, SK_TRUCK, DAYS, DAY_INDEX } from './config.js';
+import { CYCLE_BANDS, heavyPenalty, HU_FACTORS, SK_PASS, SK_TRUCK, DAY_INDEX, DAY_GROUPS } from './config.js';
 
 export const state = {
   day: 'AVG', skProfile: 'AVG', truckRisk: true, maxRating: 7,
@@ -15,9 +15,9 @@ export function valuesFor(n, day) {
   if (day === 'AVG') return annual;
   if (n.model === 'SK' || n.model === 'HU') {
     if (day === 'SUMMER') return annual;
-    if (day === 'WORK') {
-      const v = DAYS.slice(0, 5).map(d => valuesFor(n, d));
-      const t = v.reduce((a, x) => a + x.total, 0) / 5, h = v.reduce((a, x) => a + (x.heavy || 0), 0) / 5;
+    if (DAY_GROUPS[day]) {
+      const g = DAY_GROUPS[day], v = g.map(d => valuesFor(n, d));
+      const t = v.reduce((a, x) => a + x.total, 0) / g.length, h = v.reduce((a, x) => a + (x.heavy || 0), 0) / g.length;
       return { total: t, heavy: heavy === null ? null : h, other: t - h, basis: 'modelled' };
     }
     const i = DAY_INDEX[day];

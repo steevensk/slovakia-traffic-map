@@ -1,5 +1,5 @@
 // Start-up and user interface wiring.
-import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, applyPalette, paletteName } from './config.js';
+import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, DAY_CHOICES, OLD_DAY, applyPalette, paletteName } from './config.js';
 import { loadManifest, loadDataset, fetchJson } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, initLayers, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
@@ -68,7 +68,7 @@ function buildLegend() {
   const notes = [];
   {
     notes.push('Motor vehicles per day, both directions. Heavy-vehicle adjustment: <b>&lt;250/day</b> none · <b>250–999</b> +1 · <b>1,000+</b> +2 · <b>30%+ share</b> may add +1.');
-    if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'SUMMER' ? 'measured summer values for part of Poland' : state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland and Lower Austria' : 'modelled for Slovakia and Hungary, measured for Lower Austria'}; other roads stay on the annual average.`);
+    if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland and Lower Austria' : 'modelled for Slovakia and Hungary, measured for Lower Austria'}; other roads stay on the annual average.`);
   }
   let extra = '';
   if (state.coverageMask) extra += '<div class="lg-row"><span class="lg-mask"></span><span>No traffic data in this area. Inside the clear area, a road without a line has no published count.</span></div>';
@@ -76,23 +76,24 @@ function buildLegend() {
 }
 
 function readControls() {
-  state.day = $('day').value;
+  state.day = document.querySelector('input[name=day]:checked')?.value || 'AVG';
   state.skProfile = $('skProfile').value;
   state.truckRisk = $('truckRisk').checked;
   state.maxRating = Number($('maxRating').value);
   state.coverageMask = $('coverageMask').checked;
   applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
   try { localStorage.setItem('palette', paletteName); } catch (e) {}
-  state.countries = new Set([...document.querySelectorAll('.country:checked')].map(x => x.value));
+  state.countries = new Set([...document.querySelectorAll('.country:checked')].flatMap(x => x.value.split(',')));
   state.cats = new Set([...document.querySelectorAll('.cat:checked')].map(x => x.value));
 }
 
 function writeControls() {
-  $('day').value = state.day; $('skProfile').value = state.skProfile; $('truckRisk').checked = state.truckRisk;
+  document.querySelectorAll('input[name=day]').forEach(x => { x.checked = x.value === state.day; });
+  $('skProfile').value = state.skProfile; $('truckRisk').checked = state.truckRisk;
   $('maxRating').value = String(state.maxRating);
   $('coverageMask').checked = state.coverageMask;
   $('cvdPalette').checked = paletteName === 'cvd';
-  document.querySelectorAll('.country').forEach(x => { x.checked = state.countries.has(x.value); });
+  document.querySelectorAll('.country').forEach(x => { x.checked = x.value.split(',').some(id => state.countries.has(id)); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
 }
 
@@ -103,7 +104,7 @@ function update() {
   updateCoverage();
   buildLegend();
   updateSummary();
-  $('skProfileWrap').classList.toggle('hidden', ['AVG', 'SUMMER'].includes(state.day) || !state.countries.has('SK'));
+  $('skProfileWrap').classList.toggle('hidden', state.day === 'AVG' || !state.countries.has('SK'));
   if (selectedRoad) { if (isVisible(selectedRoad)) $('sheetc').innerHTML = detailsHtml(selectedRoad); else closeSheet(); }
   updateFilterCount();
   writeHash();
@@ -157,7 +158,7 @@ function readHash() {
   let saved = null; try { saved = localStorage.getItem('palette'); } catch (e) {}
   const pal = p.get('palette') || saved;
   if (pal === 'cvd' || pal === 'current') applyPalette(pal);
-  const day = p.get('day'); if (day && DAY_NAMES[day]) state.day = day;
+  const day = OLD_DAY[p.get('day')] || p.get('day'); if (DAY_CHOICES.includes(day)) state.day = day;
   const sk = p.get('sk'); if (['AVG', 'H', 'Z', 'R'].includes(sk)) state.skProfile = sk;
   if (p.get('hv') === '0') state.truckRisk = false;
   const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = mx;
@@ -233,8 +234,8 @@ function buildAbout() {
   <h3>What the colours mean</h3>
   <p>Each road gets one of eight bands from <b>very quiet</b> (up to 500 vehicles a day) to <b>extremely heavy</b> (over 20,000). All values count both directions together. Heavy vehicles push the rating up: 250–999 heavy vehicles a day add one band, 1,000 or more add two, and a heavy share of 30% or more adds one more (at most three bands in total). You can switch this adjustment off.</p>
   <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading marks areas outside the datasets.</p>
-  <h3>Weekdays and seasons</h3>
-  <p>Slovak and Hungarian weekday values are <b>estimates</b> from the official weekly profiles, not separate counts. Poland has <b>measured</b> working-day and summer-holiday averages on part of its roads (GPR 2025). Czech and Austrian roads stay on the annual average.</p>
+  <h3>Workdays and weekends</h3>
+  <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak and Hungarian values are <b>estimates</b> from the official weekly profiles, not separate counts. Lower Austria's counters measure both. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Czech and Burgenland roads stay on the annual average.</p>
   <h3>Sources</h3>
   <div style="overflow-x:auto"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>${rows}</table></div>
   <h3>How reliable is it?</h3>
@@ -254,7 +255,14 @@ async function start() {
   try { manifest = await loadManifest(); }
   catch (e) { $('status').innerHTML = `<b>The data list could not be loaded</b> (${esc(e.message)}).`; return; }
   const hashCountries = state.countries.size ? new Set(state.countries) : null;
-  $('countries').innerHTML = manifest.datasets.map(d => `<label><input class="country" type="checkbox" value="${esc(d.id)}" ${!hashCountries || hashCountries.has(d.id) ? 'checked' : ''}> ${esc(d.label)}</label>`).join('');
+  // One switch per country: Austria's two datasets (Burgenland, Lower Austria) share one.
+  const groups = [];
+  for (const d of manifest.datasets) {
+    const key = d.id.startsWith('AT') ? 'AT' : d.id;
+    const g = groups.find(x => x.key === key);
+    if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
+  }
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${!hashCountries || g.ids.some(id => hashCountries.has(id)) ? 'checked' : ''}> ${esc(g.label)}${g.wip ? ' <span class="tag">Work in progress</span>' : ''}</label>`).join('');
   if (!hashCountries) state.countries = new Set(manifest.datasets.map(d => d.id));
   writeControls(); readControls();
   buildAbout();
