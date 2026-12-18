@@ -8,15 +8,17 @@ let map, halo, line, hit, highlight = null, maskLayer = null, features = [];
 const renderer = () => L.canvas({ padding: .5 });
 
 // How prominent a road class is at the current zoom. Class I is calmer at
-// overview zooms so the quieter network stays readable.
-function prominence(cls) {
+// overview zooms so the quieter network stays readable. Quiet class III roads
+// (up to 3,000 vehicles/day) already show, thin, at zoom 7. Same rule for every country.
+function prominence(cls, n) {
   const z = map.getZoom();
+  if (cls === 'III' && z === 7 && n && n.band <= 3) return { s: .42, o: .75 };
   if (cls === 'I') return z <= 6 ? { s: .5, o: .85 } : z === 7 ? { s: .7, o: .92 } : { s: 1, o: .96 };
   if (cls === 'II') return z <= 5 ? null : z === 6 ? { s: .36, o: .34 } : z === 7 ? { s: .6, o: .7 } : { s: 1, o: .96 };
   return z <= 7 ? null : z === 8 ? { s: .36, o: .38 } : z === 9 ? { s: .68, o: .7 } : { s: 1, o: .96 };
 }
 
-export function isVisible(f) { return isShown(f.n) && !!prominence(f.n.cls); }
+export function isVisible(f) { return isShown(f.n) && !!prominence(f.n.cls, f.n); }
 
 function colourOf(n) {
   return CYCLE_BANDS[n.band].color;
@@ -25,17 +27,21 @@ function widthIndex(n) {
   return n.band;
 }
 const HIDDEN = { weight: 0, opacity: 0 };
+// Overview zooms: busy bands recede (thinner, fainter, no halo) so quiet roads stand out.
+const CALM = [1, 1, 1, 1, .85, .6, .45, .4];
+function calm(n) { return map.getZoom() <= 8 ? CALM[n.band] : 1; }
 
 function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
-  const p = prominence(f.n.cls); if (!p) return HIDDEN;
-  return { color: '#fff', weight: (6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85, lineCap: 'round' };
+  const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
+  const c = calm(f.n); return { color: '#fff', weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * (c < .7 ? 0 : c), lineCap: 'round' };
 }
 function lineStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
-  const p = prominence(f.n.cls); if (!p) return HIDDEN;
-  const w = (3.2 + Math.min(2.8, widthIndex(f.n) * .4)) * p.s;
-  return { color: colourOf(f.n), weight: w, opacity: p.o, lineCap: 'round' };
+  const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
+  const c = calm(f.n);
+  const w = (c < 1 ? 3.2 * (.55 + .45 * c) : 3.2 + Math.min(2.8, widthIndex(f.n) * .4)) * p.s;
+  return { color: colourOf(f.n), weight: w, opacity: p.o * c, lineCap: 'round' };
 }
 function hitStyle(f) {
   const vis = isVisible(f);

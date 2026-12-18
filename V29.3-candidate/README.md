@@ -27,7 +27,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 - `data/coverage.geojson`: area covered by the datasets, used for the grey "no data" shading.
 
 **Map**
-- Calmer overview: class I roads are thinner at zoom 6–7, and quieter roads are drawn on top of busier ones.
+- Calmer overview: up to zoom 8, busy roads (over 3,000 vehicles/day) are drawn thinner and fainter so quiet roads stand out. Class I roads are thinner at zoom 6–7, quiet class III roads already show (thin) at zoom 7, and quieter roads are drawn on top of busier ones. The same rule applies in every country.
 - Grey shading outside the covered areas, explained in the legend.
 - Day options "Working day" and "Summer holidays" use measured GPR 2025 values on the 440 Polish national-road sections that have them.
 - The weekday chart has a dashed annual-average line.
