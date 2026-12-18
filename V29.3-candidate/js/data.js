@@ -80,6 +80,7 @@ export const ADAPTERS = {
       road: str(p.roadDisplay || p.road), cls, aadt: num(p.average), heavy: num(p.heavyCount), model: 'CZ',
       confidence, confidenceNote: `Geometry ${tier.startsWith('B') ? 'recovered with looser checks' : 'matched with strict checks'} (${tier || '—'})`,
       meta: [p.region, p.name, p.section_id ? `CSD section ${p.section_id}` : '', p.source || 'ŘSD CSD 2025 V2', 'OSM geometry'],
+      notes: [p.note].filter(x => x && String(x).trim()).map(String),
       valueYear: '2025 (preliminary)'
     };
   },

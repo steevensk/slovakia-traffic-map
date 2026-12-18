@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '12,498'
+EXPECTED_SECTIONS = '12,564'
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

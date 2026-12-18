@@ -9,7 +9,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`) |
 | Austria | — | Burgenland table + GIP | Planned |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
-| Czechia | — | CSD 2025 V2 xlsx | Planned |
+| Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new |
 
 ## Slovakia
 
@@ -53,3 +53,30 @@ Check used to judge placement: do a section's ends meet the roads named in its d
 file misses by more than 300 m at 60 ends, V29.1 at 143.
 `--carry-over` keeps the earlier line for sections the script cannot place, marked `CARRIED_OVER_V29_1` in `geometryMethod`.
 `osm_roads.py` is shared: it reads OSM roads by number, bridges short gaps (roundabouts, unnumbered town streets) at a cost, and reports how much of each line is off the numbered road.
+
+## Czechia
+
+```
+pip install openpyxl shapely pyproj networkx scipy osmium
+python3 pipeline/build_czechia.py --csd V2_CSD_2025_20260826.xlsx \
+    --osm jihomoravsky.osm.pbf zlinsky.osm.pbf moravskoslezsky.osm.pbf olomoucky.osm.pbf vysocina.osm.pbf \
+    --output czech_traffic_2025.geojson --report cz_report.csv \
+    --carry-over czech_traffic_2025.geojson --compare czech_traffic_2025.geojson
+```
+
+The CSD workbook has no coordinates. Section ends are described in words ("zaús.do 373", "x s 432",
+"hr.okr.Blansko - Prostějov"), so the script finds where the named road or district/region/state
+border meets the road in OpenStreetMap, keeps only meeting points whose spacing matches the CSD
+section lengths, and cuts the sections out between them. A section is left out (or its V29.1 line
+kept with `--carry-over`) when it lies beyond the outermost matching point, or when its line ends
+more than 400 m from the junction or border the CSD names.
+
+Result on the 2025 V2 workbook (December 2026 OSM): 1,963 of 2,602 sections with counts placed
+(I 477/691, II 1,055/1,267, III 431/644), 438 V29.1 lines kept, 66 sections that V29.1 did not have.
+Check of section ends against the junction the CSD names: ends more than 300 m off fell from
+269 (V29.1) to 228 in the published mix; on the script's own lines it is 81 of 2,924, most of
+them where OSM still carries an old road number. Report: `reviews/cz_geometry/cz_build_report.csv`
+in the project folder.
+
+Tried and dropped: walking past the last matching point by the CSD length, and placing a run on a
+single OSM piece of matching length. Both failed the end check more often than they passed it.

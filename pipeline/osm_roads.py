@@ -211,6 +211,28 @@ class RoadNetwork:
         d, i = tree.query(pts)
         return sorted({nodes[j] for dd, j in zip(d, i) if dd <= maxd})
 
+    def crossings(self, road, other, maxd=60.0):
+        """Points where `road` crosses road `other` without a shared junction (e.g. a bridge):
+        geometric intersections of the two roads, moved to the nearest node of `road`."""
+        from shapely.geometry import MultiLineString
+        from shapely.strtree import STRtree
+        G, nodes, tree = self.graph(road)
+        mine = [LineString(cs) for cs in self.ways.get(road, []) if len(cs) >= 2]
+        theirs = [LineString(cs) for cs in self.ways.get(other, []) if len(cs) >= 2]
+        if not mine or not theirs or tree is None:
+            return []
+        idx = STRtree(theirs)
+        out = set()
+        for ln in mine:
+            for j in idx.query(ln):
+                x = ln.intersection(theirs[j])
+                pts = [x] if x.geom_type == 'Point' else [g for g in getattr(x, 'geoms', []) if g.geom_type == 'Point']
+                for pt in pts:
+                    d, i = tree.query((pt.x, pt.y))
+                    if d <= maxd:
+                        out.add(nodes[i])
+        return sorted(out)
+
     def along(self, road, start):
         """Metres along the numbered road (bridging gaps if needed) from node `start` to every reachable node."""
         G = self.graph(road)[0]
