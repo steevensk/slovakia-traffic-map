@@ -47,28 +47,28 @@
   {
    "id": "AT",
    "label": "Austria · Burgenland",
-   "scope": "Burgenland pilot, B and L roads",
-   "year": "2025",
-   "source": "Amt der Burgenländischen Landesregierung / Statistik Burgenland, permanent counters 2025; geometry GIP",
-   "file": "austria_burgenland_traffic_2025_pilot.geojson",
-   "sha256": "7991e38cd7189b4bcf43ba19d4650a025eec6e8cf42f21b60f4e80f4eb433226",
-   "features": 72,
-   "source_sha256": "fcd9c82a2f8a8d81ba5584c435496f1c48b251fc4be9ea5079a7ef4494c17cc6"
+   "scope": "B and L roads, 263 of 327 official counting sections",
+   "year": "2008–2023 (latest count per section, mostly 2023)",
+   "source": "Land Burgenland, Verkehrszählung Dauerzählstellen und Zählabschnitte 2008–2023 (CC BY 4.0, data.gv.at); geometry GIP",
+   "file": "austria_burgenland_traffic_2023.geojson",
+   "sha256": "1b4b80002b08bb2fb13b365e0c7fcf6b55301ed7d68409392daa256585e18674",
+   "features": 263,
+   "source_sha256": "f4290d782469246d2d7965c4a4a096e7971f72842e6e768d78ed6a60d6a218d6"
   },
   {
    "id": "ATN",
    "label": "Austria · Lower Austria",
-   "scope": "B roads drawn from 110 permanent counters; 18 L-road counters",
-   "year": "2025",
-   "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); geometry GIP",
+   "scope": "B roads drawn from 110 permanent counters; 18 L-road counters; 115 km of busy roads from EU noise mapping",
+   "year": "2025 (noise-mapping stretches: year not stated)",
+   "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP",
    "file": "austria_lower_traffic_2025.geojson",
-   "sha256": "dc7d00bf70536a83e7d31a2269d76be57813de3b93b94c033ef5e3e25bcec7fb",
-   "features": 128,
-   "source_sha256": "c8f60c04067db9ec88ada50917e98a60b739b5f52b3818bbd4bf3ff9424a7382"
+   "sha256": "00914a1d29dc148712cd98dbf16862bfa50e8f33f6d0ca5384707d48dc5a31f9",
+   "features": 178,
+   "source_sha256": "7168ab7b0efdf50d8ea126b906e7dcea992f3b6f0aa69075bc4089d749f6e85b"
   }
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "6b3982c068f16e440679042bcd3f955ff038d1a42a05969818296a79f2a66110"
+  "sha256": "c99de66a1051693fbef8a21e5bd09ef7e730a893af9159a89b6fc7f00e42bb24"
  }
 }

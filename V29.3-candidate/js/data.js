@@ -88,6 +88,18 @@ export const ADAPTERS = {
   ATN(p) {
     const n = str(p.network).toUpperCase();
     const isB = n === 'B';
+    if (p.kind === 'noise') {
+      // Busy road with no counter: annual flow from EU noise mapping, no heavy or weekday values.
+      return {
+        road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: null, model: 'ATN', measured: {}, noDays: true,
+        confidence: 'medium',
+        confidenceNote: 'Annual traffic from EU noise mapping (roads with more than 3 million vehicles a year); no counter on this stretch',
+        roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+        notes: [p.note].filter(x => x && String(x).trim()).map(String),
+        meta: ['Lower Austria', str(p.name), 'EU noise mapping (Umweltbundesamt / BMK), CC BY 4.0', 'noise-mapping road line'],
+        valueYear: 'not stated'
+      };
+    }
     const day = k => num(p[k]);
     return {
       road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
@@ -104,17 +116,20 @@ export const ADAPTERS = {
       valueYear: '2025'
     };
   },
+  // Burgenland: official counting sections (latest count 2008–2023 per section) placed on GIP roads.
   AT(p) {
     const n = str(p.network).toUpperCase();
-    const conf = str(p.confidence).toLowerCase();
+    const tier = str(p.confidenceTier);
+    const yr = num(p.trafficYear);
     return {
-      road: str(p.roadDisplay || p.road), cls: n === 'B' ? 'I' : n === 'L' ? 'II' : 'III', aadt: num(p.average), heavy: null, model: 'AT',
-      confidence: conf === 'high' ? 'high' : conf === 'low' ? 'low' : 'medium',
-      confidenceNote: conf === 'low' ? 'One counter extrapolated along the whole road' : 'Section assigned to the nearest permanent counter (experimental)',
+      road: str(p.roadDisplay || p.road), cls: n === 'B' ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'AT',
+      confidence: tier === 'B' ? 'medium' : 'high',
+      confidenceNote: `Official section km placed on GIP roads ${tier === 'B' ? 'with looser checks' : 'between the junctions named in the list'} (${tier || '—'})`,
       roadType: n === 'B' ? 'Landesstraße B' : 'Landesstraße L',
-      cycling: { sep: num(p.cycleSeparatedNearby50mPct) || 0, lane: num(p.cycleLanePct) || 0, route: num(p.cycleRoutePct) || 0, summary: str(p.cycleInfraSummary) },
-      meta: [p.region || 'Burgenland', `station ${str(p.station)}`, p.stationName, num(p.stationKm) !== null ? `counter km ${num(p.stationKm).toFixed(3)}` : '', '2025 daily average', 'GIP 26.04 geometry/cycling'],
-      valueYear: '2025'
+      notes: [p.note].filter(x => x && String(x).trim()).map(String),
+      meta: ['Burgenland', str(p.name), p.section_id ? `section ${str(p.section_id)}` : '', str(p.countType),
+        p.stationName ? `counter ${str(p.station)} ${str(p.stationName)}` : '', 'Land Burgenland, CC BY 4.0', 'GIP geometry'],
+      valueYear: yr !== null ? String(yr) : '—'
     };
   }
 };

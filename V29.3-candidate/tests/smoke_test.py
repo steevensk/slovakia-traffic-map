@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '12,692'
+EXPECTED_SECTIONS = '12,933'
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -154,6 +154,27 @@ with sync_playwright() as p:
           'Landesstraße' in txt and 'Saturday average (measured)' in txt and 'Measured traffic by weekday' in txt and 'Land Niederösterreich' in txt,
           txt[:160].replace('\n', ' '))
     check('Lower Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- Lower Austria: busy road with no counter, from EU noise mapping (B 212)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=15/48.0000/16.2385&c=ATN')
+    tap_road(pg, 'Lower Austria noise-mapping stretch', touch=False)
+    txt = pg.inner_text('#sheetc')
+    check('Lower Austria noise stretch: annual value only, source named, no weekday chart',
+          'EU noise mapping' in txt and 'not available for EU noise-mapping traffic' in txt and 'Measured traffic by weekday' not in txt,
+          txt[:200].replace('\n', ' '))
+    ctx.close()
+
+    # ---------------- Burgenland: official counting sections with heavy vehicles
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=14/47.3526/16.4169&c=AT')
+    tap_road(pg, 'Burgenland', touch=False)
+    txt = pg.inner_text('#sheetc')
+    check('Burgenland: details show the section, a heavy-vehicle share and Land Burgenland; no cycling-infrastructure block',
+          'heavy vehicles' in txt and 'Land Burgenland' in txt and 'section ' in txt and 'Cycling infrastructure' not in txt,
+          txt[:200].replace('\n', ' '))
+    check('Burgenland: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- tablet (touch, 1024 wide)

@@ -18,7 +18,7 @@ function createMap() {
   const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri' });
   osm.addTo(map);
   L.control.layers({ 'OpenStreetMap': osm, 'Esri World Street Map': esri }, null, { position: 'topright', collapsed: true }).addTo(map);
-  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Burgenland · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0)');
+  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), EU noise mapping via Umweltbundesamt (CC BY 4.0) · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0)');
   // "Show my location" button
   const Locate = L.Control.extend({
     options: { position: 'topleft' },
@@ -114,7 +114,7 @@ function updateSummary() {
   for (const f of FEATURES) {
     if (!isShown(f.n)) continue;
     const v = f.n.v; n++; km += f.n.km; wsum += v.total * f.n.km;
-    if (f.n.country !== 'AT' && v.heavy !== null) { hs += v.heavy * f.n.km; ts += v.total * f.n.km; }
+    if (v.heavy !== null) { hs += v.heavy * f.n.km; ts += v.total * f.n.km; }
   }
   $('n').textContent = n.toLocaleString('en');
   $('km').textContent = Math.round(km).toLocaleString('en');
@@ -238,7 +238,7 @@ function buildAbout() {
   <h3>Sources</h3>
   <div style="overflow-x:auto"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>${rows}</table></div>
   <h3>How reliable is it?</h3>
-  <p>Each section's details show a confidence badge. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2014–2015); only about one in ten was counted in 2024. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Lower Austria</b>: values come from 128 permanent counters. On B roads each counter's value is drawn along the road to halfway to the next counter, at most 15 km; on L roads only 1 km at the counter is drawn. Weekday values there are measured, not modelled. <b>Burgenland</b> is a pilot: values come from permanent counters and are spread along the road to the nearest counter, and there is no heavy-vehicle data.</p>
+  <p>Each section's details show a confidence badge. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2014–2015); only about one in ten was counted in 2024. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Lower Austria</b>: values come from 128 permanent counters. On B roads each counter's value is drawn along the road to halfway to the next counter, at most 15 km; on L roads only 1 km at the counter is drawn. Weekday values there are measured, not modelled. 115 km of busy Lower Austria roads with no counter (more than 3 million vehicles a year) come from the EU noise-mapping data instead; they have an annual value only, with no heavy-vehicle share and no stated count year. <b>Burgenland</b>: the official counting sections of B and L roads, each with its latest count (most from 2023, some from 2015–2022; older counts are marked in the details). Sections are placed on GIP road lines between the junctions named in the list; 64 of 327 sections could not be placed with confidence and are left out.</p>
   <h3>Credits and licences</h3>
   <p>Traffic data © the national road administrations named above. Road geometry includes data © OpenStreetMap contributors, available under the Open Database Licence (ODbL), and GIP.at (CC BY 4.0). Map tiles © OpenStreetMap contributors or Esri. Town search: OpenStreetMap Nominatim.</p>
   <p class="filter-help">Map version ${esc(document.querySelector('meta[name="app-version"]').content)}.</p>`;

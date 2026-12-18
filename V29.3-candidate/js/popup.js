@@ -22,8 +22,8 @@ function valueLabel(n) {
 }
 
 function weekChart(n) {
-  if (n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') {
-    const why = n.model === 'CZ' ? 'the Czech CSD 2025 preview' : n.model === 'AT' ? 'the Burgenland 2025 pilot' : 'Polish GPR data';
+  if ((n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') || n.noDays) {
+    const why = n.noDays ? 'EU noise-mapping traffic' : n.model === 'CZ' ? 'the Czech CSD 2025 preview' : n.model === 'AT' ? 'the Burgenland counting sections' : 'Polish GPR data';
     let extra = '';
     if (n.model === 'PL' && (n.workday !== null || n.summer !== null)) {
       extra = `<br>Measured by GPR 2025: ${n.workday !== null ? `working days <b>${fmt(n.workday)}</b>` : ''}${n.workday !== null && n.summer !== null ? ' · ' : ''}${n.summer !== null ? `summer holidays <b>${fmt(n.summer)}</b>` : ''} vehicles/day.`;
@@ -61,12 +61,7 @@ export function detailsHtml(f) {
     primary = `${valueLabel(n)}: <b>${fmt(v.total)}</b> vehicles/day, of which ${pct.toFixed(1)}% (<b>${fmt(v.heavy)}</b>) are heavy vehicles (trucks, buses), ${adj}.`;
   }
   let extra = '';
-  if (n.model === 'AT') {
-    const c = n.cycling;
-    extra = `<div class="week"><div class="week-head"><span>Cycling infrastructure (GIP)</span></div><div class="note"><b>${esc(c.summary || 'No dedicated cycling infrastructure found')}</b><br>Separated path within ~50 m: ${c.sep.toFixed(1)}% of section<br>Cycle lane on road: ${c.lane.toFixed(1)}%<br>Signed/main cycle-route indication: ${c.route.toFixed(1)}%</div></div>`;
-  } else {
-    extra = weekChart(n);
-  }
+  extra = weekChart(n);
   const notes = (n.notes || []).length ? `<div class="why caution"><b>Source note:</b> ${n.notes.map(esc).join('<br>')}</div>` : '';
   const meta = `<div class="popup-meta">${confidenceBadge(n)} ${esc(n.confidenceNote)}<br>${n.meta.map(esc).join(' · ')}<br>${esc(countryName(n.country))} · data year ${esc(n.valueYear)} · both road directions combined</div>`;
   return `<div class="popup-title">${esc(title(n))}</div>${rating}<div class="popup-primary">${primary}</div>${notes}${extra}${meta}`;

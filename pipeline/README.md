@@ -7,8 +7,8 @@ Each script can compare its output with the file currently in use (`--compare`),
 |---|---|---|---|
 | Slovakia | `build_slovakia.py` | SSC `shp_su_intenzity.zip` | Verified: rebuilt all 2,608 sections of production with identical values |
 | Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`) |
-| Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly |
-| Austria · Burgenland | — | Burgenland counter table + GIP | Waiting for the 2025 counter table (2008–2023 is on data.gv.at) |
+| Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) + EU noise-mapping roads (MajorRoadSource.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly. Plus 50 busy stretches (115 km) with no counter from the noise file, annual value only |
+| Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
 | Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new |
 
@@ -95,3 +95,30 @@ number) to halfway to the next counter on that road, at most 15 km (`--cap-km`),
 Austria. On L roads, which mostly carry no number in GIP, only 500 m each way from the counter is drawn
 (`--l-stretch-m`). Weekday columns (Mon–Fri, Mon, Tue–Thu, Fri, Sat, Sun/holiday) are copied for the
 map's day selector. Heavy vehicles are LkwÄ: trucks, buses and cars with trailers.
+
+With `--noise MajorRoadSource.gpkg`, busy B and L roads that no counter stretch covers are added from the
+EU noise-mapping file (roads above 3 million vehicles a year): only the parts farther than 30 m from any
+counter line, if they add up to 500 m. `average` = annual flow / 365; there is no heavy-vehicle or
+weekday value and the file does not state the count year, so the details say so. At 78 counters the
+noise file agrees with the counter value (median ratio 1.01).
+
+## Austria · Burgenland
+
+```
+pip install openpyxl geopandas pyogrio shapely pyproj networkx
+python3 pipeline/build_burgenland.py --list Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx --gip AT_NOE_BGLD_BL.gpkg \
+    --noise MajorRoadSource.gpkg --output austria_burgenland_traffic_2023.geojson --report at_bgld_report.csv
+```
+
+The list gives every counting section of the B and L roads with its km range, end names and yearly
+counts (vehicles, heavy vehicles, semi-trailers). The script keeps the latest count per section and
+drops a section that a later count re-cut. Section ends are placed on the GIP road of the same number
+at the junctions with the roads named in the end text, at border ends of the road, and at the ends of
+a noise-file line whose length matches the section. A run of ends whose distances along the road
+agree with the km is kept and the sections are cut between them, as for Czechia. Short roads with one
+clean GIP line of the right length use that whole line. A section is left out when an end lands more
+than 400 m from the junction its name gives, when its line retraces another section, or when the km
+cannot be matched. GIP coordinates are rounded to 1 cm so that touching road pieces join.
+
+Checks on the current run: the 52 sections that also appear in the noise file lie a median 18 m from
+it; geometry length matches the official km within 0.4% (median) and 3% (90th percentile).

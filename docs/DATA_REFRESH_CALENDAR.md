@@ -9,7 +9,8 @@ These cadences are typical patterns, not promises from the publishers. Check the
 | Hungary | Magyar Közút yearly counts | Yearly, usually mid-year for the previous year | 2024 | 2025 figures during 2026 | planned |
 | Poland | GDDKiA GPR | About every 5 years | 2025 | ~2030 | planned |
 | Czechia | ŘSD CSD | About every 5 years | 2025 | ~2030 (possible corrected versions earlier) | planned |
-| Austria (Burgenland) | Counting stations | Yearly | 2025 pilot | 2026 figures | planned |
+| Austria (Burgenland) | Counting sections list (data.gv.at) | Yearly | 2023 (some sections older) | List with 2024/2025 counts | `pipeline/build_burgenland.py` |
+| Austria (Lower Austria) | Permanent counters (JDTV) | Yearly | 2025 | 2026 figures | `pipeline/build_lower_austria.py` |
 | Austria geometry | GIP.at | About twice a year | — | Each GIP release, only if roads change | planned |
 
 ## How a refresh works

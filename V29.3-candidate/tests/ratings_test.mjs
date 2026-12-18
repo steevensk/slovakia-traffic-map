@@ -20,7 +20,7 @@ const skTruck = { I: [1.19, 1.20, 1.23, 1.20, 1.26, .55, .38], H: [1.18, 1.22, 1
 const di = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 const atnCol = { Mon: 'mon', Tue: 'tuethu', Wed: 'tuethu', Thu: 'tuethu', Fri: 'fri', Sat: 'sat', Sun: 'sunhol' };
 function raw(c, p) { return c === 'SK' ? n0(p.s) : (c === 'PL' || c === 'CZ' || c === 'AT' || c === 'ATN') ? n0(p.average) : n0(p.aadt_motor || p.aadt_total); }
-function truck(c, p) { if (c === 'AT') return 0; return c === 'SK' ? n0(p.t) : (c === 'PL' || c === 'CZ' || c === 'ATN') ? n0(p.heavyCount) : n0(p.aadt_heavy_motor || (n0(p.bus_single) + n0(p.bus_articulated) + n0(p.truck_solo) + n0(p.truck_trailer) + n0(p.truck_artic_special))); }
+function truck(c, p) { return c === 'SK' ? n0(p.t) : (c === 'PL' || c === 'CZ' || c === 'AT' || c === 'ATN') ? n0(p.heavyCount) : n0(p.aadt_heavy_motor || (n0(p.bus_single) + n0(p.bus_articulated) + n0(p.truck_solo) + n0(p.truck_trailer) + n0(p.truck_artic_special))); }
 function comps(c, p, day) {
   const total = raw(c, p), t = truck(c, p);
   if (c === 'ATN' && day !== 'AVG' && p[atnCol[day]] != null) return { total: n0(p[atnCol[day]]), truck: n0(p[atnCol[day] + '_heavy']) };

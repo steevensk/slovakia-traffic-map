@@ -4,7 +4,9 @@ Not production. Production is V29.1 in the repository root until this candidate 
 
 ## What changed since V29.1
 
-Lower Austria added from 128 permanent counters (B roads drawn halfway to the next counter, L roads 1 km at the counter, measured weekday values).
+Lower Austria added from 128 permanent counters (B roads drawn halfway to the next counter, L roads 1 km at the counter, measured weekday values), plus 115 km of busy roads without a counter from the EU noise-mapping data (annual value only).
+
+Burgenland pilot replaced by the official counting-section list: 263 of 327 sections (1,093 km) with the latest count per section, including heavy vehicles. The cycling-infrastructure block from the pilot is gone.
 
 V29.2 fixes (no-count sections hidden, tap/click details on every device, weekday recolouring, mobile header and legend, credits independent of the base map, readable rating text, Polish source notes, summary basis, legend labels, Austria in titles, escaping) plus:
 

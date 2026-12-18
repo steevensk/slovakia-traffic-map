@@ -29,7 +29,7 @@ Usage
 Needs: pip install openpyxl geopandas pyogrio shapely pyproj networkx
 """
 from __future__ import annotations
-import argparse, csv, json, math, warnings
+import argparse, csv, json, math, re, warnings
 from collections import defaultdict
 
 warnings.filterwarnings('ignore')
@@ -37,13 +37,15 @@ import openpyxl
 import networkx as nx
 import pyogrio
 from shapely.geometry import Point, LineString, MultiLineString
-from shapely.ops import substring, linemerge, transform
+from shapely.ops import substring, linemerge, transform, unary_union
 from pyproj import Transformer
 
 EPSG = 31287                                   # MGI / Austria Lambert, metres
 TO_M = Transformer.from_crs(4326, EPSG, always_xy=True).transform
 TO_DEG = Transformer.from_crs(EPSG, 4326, always_xy=True).transform
 SOURCE = 'Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0)'
+NOISE_SOURCE = ('EU Environmental Noise Directive, major roads of Lower Austria (Umweltbundesamt / '
+                'BMK, data.gv.at, CC BY 4.0): annual traffic flow')
 DAYCOLS = {'average': 'DTVMS', 'workday': 'DTVMF', 'mon': 'DTVMO', 'tuethu': 'DTVDD', 'fri': 'DTVFR', 'sat': 'DTVSA', 'sunhol': 'DTVSF'}
 
 
@@ -236,6 +238,36 @@ def to_geojson(parts):
     return {'type': 'MultiLineString', 'coordinates': [r(l) for l in lines]}
 
 
+def noise_stretches(path, counter_lines, gap_m, min_m, report):
+    """Busy B/L roads from the EU noise-mapping file (roads with more than 3 million vehicles a
+    year) that no counter stretch covers. Only the parts farther than gap_m from every counter
+    line are kept, and only if they add up to min_m. average = annual flow / 365; the file has
+    no heavy-vehicle or weekday values and does not state the count year."""
+    g = pyogrio.read_dataframe(path, layer='MajorRoadSource')
+    g = g[g['roadNationalCode'].astype(str).str.startswith('NOE')].to_crs(EPSG)
+    covered = unary_union(counter_lines).buffer(gap_m)
+    out = []
+    for code, name, flow, geom in zip(g['roadNationalCode'], g['roadName_localName'], g['annualTrafficFlow'], g.geometry):
+        m = re.match(r'LRegNoe-([BL])\s*(\d+\w?)\s*/\s*(.+)', str(name))
+        if not m or geom is None or not flow:
+            report.append((code, str(name), 'name is not a plain B or L road number (branch or ramp), or no traffic flow', 'left out')); continue
+        rest = geom.difference(covered)
+        parts = [p for p in (getattr(rest, 'geoms', None) or [rest]) if p.geom_type == 'LineString' and p.length >= 200]
+        L = sum(p.length for p in parts)
+        if L < min_m:
+            continue
+        net_cls, num = m.group(1), m.group(2)
+        km = m.group(3).strip()
+        p = {'country': 'AT', 'region': 'Niederösterreich', 'kind': 'noise', 'road': f'{net_cls} {num}', 'roadDisplay': f'{net_cls} {num}',
+             'network': net_cls, 'name': km, 'noiseId': code, 'annualTrafficFlow': int(flow), 'average': round(flow / 365),
+             'heavyCount': None, 'source': NOISE_SOURCE, 'geometrySource': 'EU noise-mapping road line (not GIP)',
+             'geometryMethod': f'Part of the noise-mapping line farther than {gap_m:g} m from any counter stretch',
+             'stretchKm': round(L / 1000, 2), 'noiseLineKm': round(geom.length / 1000, 2), 'confidence': 'medium',
+             'note': 'Annual traffic from EU noise mapping; the count year is not stated.', '__country': 'AT'}
+        out.append({'type': 'Feature', 'properties': p, 'geometry': to_geojson(parts)})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--counters', required=True)
@@ -244,6 +276,9 @@ def main():
     ap.add_argument('--report')
     ap.add_argument('--cap-km', type=float, default=15.0)
     ap.add_argument('--l-stretch-m', type=float, default=500.0)
+    ap.add_argument('--noise', help='MajorRoadSource.gpkg: add busy B/L road stretches not covered by a counter')
+    ap.add_argument('--noise-gap-m', type=float, default=30.0)
+    ap.add_argument('--noise-min-m', type=float, default=500.0)
     a = ap.parse_args()
     counters = read_counters(a.counters)
     for c in counters:
@@ -295,10 +330,15 @@ def main():
         if sum(c['days']) < 300:
             p['note'] = (p.get('note', '') + f" Values from {sum(c['days'])} counting days.").strip()
         feats.append({'type': 'Feature', 'properties': p, 'geometry': to_geojson(parts)})
+    if a.noise:
+        feats += noise_stretches(a.noise, [p for parts in lines.values() for p in parts], a.noise_gap_m, a.noise_min_m, report)
     json.dump({'type': 'FeatureCollection', 'features': feats}, open(a.output, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    nb = sum(1 for f in feats if f['properties']['network'] == 'B'); nl = len(feats) - nb
-    kb = sum(f['properties']['stretchKm'] for f in feats if f['properties']['network'] == 'B')
-    print(f'counters {len(counters)}; drawn {len(feats)} (B {nb}, {kb:.0f} km; L {nl}); left out {len(report)}')
+    cf = [f for f in feats if f['properties'].get('kind') != 'noise']
+    nb = sum(1 for f in cf if f['properties']['network'] == 'B'); nl = len(cf) - nb
+    kb = sum(f['properties']['stretchKm'] for f in cf if f['properties']['network'] == 'B')
+    nf = [f for f in feats if f['properties'].get('kind') == 'noise']
+    print(f'counters {len(counters)}; drawn {len(cf)} (B {nb}, {kb:.0f} km; L {nl}); left out {len(report)}; '
+          f'noise-file stretches {len(nf)} ({sum(f["properties"]["stretchKm"] for f in nf):.0f} km)')
     if a.report:
         with open(a.report, 'w', newline='', encoding='utf-8') as fh:
             w = csv.writer(fh); w.writerow(['station', 'road', 'problem', 'outcome']); w.writerows(report)
