@@ -7,7 +7,8 @@ Each script can compare its output with the file currently in use (`--compare`),
 |---|---|---|---|
 | Slovakia | `build_slovakia.py` | SSC `shp_su_intenzity.zip` | Verified: rebuilt all 2,608 sections of production with identical values |
 | Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`) |
-| Austria | — | Burgenland table + GIP | Planned |
+| Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly |
+| Austria · Burgenland | — | Burgenland counter table + GIP | Waiting for the 2025 counter table (2008–2023 is on data.gv.at) |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
 | Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new |
 
@@ -80,3 +81,17 @@ in the project folder.
 
 Tried and dropped: walking past the last matching point by the CSD length, and placing a run on a
 single OSM piece of matching length. Both failed the end check more often than they passed it.
+
+## Austria · Lower Austria
+
+```
+pip install openpyxl geopandas pyogrio shapely pyproj networkx
+python3 pipeline/build_lower_austria.py --counters JDTV_2025_Niederosterreich.xlsx --gip AT_NOE_BGLD_BL.gpkg \
+    --output austria_lower_traffic_2025.geojson --report at_noe_report.csv
+```
+
+Counters give a value at one point. On B roads each counter's value is drawn along its road (GIP road
+number) to halfway to the next counter on that road, at most 15 km (`--cap-km`), and only inside Lower
+Austria. On L roads, which mostly carry no number in GIP, only 500 m each way from the counter is drawn
+(`--l-stretch-m`). Weekday columns (Mon–Fri, Mon, Tue–Thu, Fri, Sat, Sun/holiday) are copied for the
+map's day selector. Heavy vehicles are LkwÄ: trucks, buses and cars with trailers.

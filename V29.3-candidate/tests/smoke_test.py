@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '12,564'
+EXPECTED_SECTIONS = '12,692'
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx)
     st = pg.inner_text('#status')
-    check('all five datasets loaded', st.count('loaded') == 5 and 'could not' not in st, st.replace('\n', ' | '))
+    check('all six datasets loaded', st.count('loaded') == 6 and 'could not' not in st, st.replace('\n', ' | '))
     check(f'visible sections = {EXPECTED_SECTIONS}', pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#n'))
     res = search(pg, '75')
     check('search 75 -> Slovakia 000075 with 47 sections', 'Slovakia · 000075\n47 traffic sections' in res, res.replace('\n', ' ')[:120])
@@ -143,6 +143,17 @@ with sync_playwright() as p:
     check('location marker is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-markPane-pane canvas, .leaflet-mark-pane canvas')"))
     tap_road(pg, 'after Show my location', touch=False)
     check('location: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- Lower Austria: counter stretches with measured weekday values
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=11/48.2040/15.6300&c=ATN&day=Sat')
+    tap_road(pg, 'Lower Austria', touch=False)
+    txt = pg.inner_text('#sheetc')
+    check('Lower Austria: details show the counter, a measured Saturday value and the weekday chart',
+          'Landesstraße' in txt and 'Saturday average (measured)' in txt and 'Measured traffic by weekday' in txt and 'Land Niederösterreich' in txt,
+          txt[:160].replace('\n', ' '))
+    check('Lower Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- tablet (touch, 1024 wide)

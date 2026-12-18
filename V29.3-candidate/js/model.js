@@ -36,6 +36,10 @@ export function valuesFor(n, day) {
     if (day === 'WORK' && n.workday !== null) return { total: n.workday, heavy: n.workdayHeavy, other: n.workday - (n.workdayHeavy || 0), basis: 'measured' };
     if (day === 'SUMMER' && n.summer !== null) return { total: n.summer, heavy: n.summerHeavy, other: n.summer - (n.summerHeavy || 0), basis: 'measured' };
   }
+  if (n.model === 'ATN' && n.measured[day] && n.measured[day][0] !== null) {
+    const [t, h] = n.measured[day];
+    return { total: t, heavy: h, other: h === null ? null : Math.max(0, t - h), basis: 'measured' };
+  }
   return annual;
 }
 

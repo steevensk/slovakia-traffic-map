@@ -1,5 +1,6 @@
 // Regression test: the rating of every section must equal the approved V29.1
-// production logic (annual average) and the V29.2 weekday logic.
+// production logic (annual average) and the V29.2 weekday logic. Lower Austria
+// (ATN, new in V29.3) uses its measured weekday columns with the same bands.
 // Usage: node tests/ratings_test.mjs [data folder]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,10 +18,12 @@ const huF = {}; for (const [k, a] of Object.entries(huRaw)) { const m = a.reduce
 const skPass = { I: [1.00, .97, 1.00, 1.04, 1.15, .90, .89], H: [1.05, 1.02, 1.03, 1.06, 1.15, .88, .79], Z: [1.00, .96, .99, 1.02, 1.18, .98, .88], R: [.89, .88, .89, .93, 1.10, 1.18, 1.13] };
 const skTruck = { I: [1.19, 1.20, 1.23, 1.20, 1.26, .55, .38], H: [1.18, 1.22, 1.27, 1.21, 1.28, .51, .34], Z: [1.17, 1.19, 1.21, 1.24, 1.31, .56, .32], R: [1.19, 1.16, 1.19, 1.14, 1.23, .65, .43] };
 const di = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-function raw(c, p) { return c === 'SK' ? n0(p.s) : (c === 'PL' || c === 'CZ' || c === 'AT') ? n0(p.average) : n0(p.aadt_motor || p.aadt_total); }
-function truck(c, p) { if (c === 'AT') return 0; return c === 'SK' ? n0(p.t) : (c === 'PL' || c === 'CZ') ? n0(p.heavyCount) : n0(p.aadt_heavy_motor || (n0(p.bus_single) + n0(p.bus_articulated) + n0(p.truck_solo) + n0(p.truck_trailer) + n0(p.truck_artic_special))); }
+const atnCol = { Mon: 'mon', Tue: 'tuethu', Wed: 'tuethu', Thu: 'tuethu', Fri: 'fri', Sat: 'sat', Sun: 'sunhol' };
+function raw(c, p) { return c === 'SK' ? n0(p.s) : (c === 'PL' || c === 'CZ' || c === 'AT' || c === 'ATN') ? n0(p.average) : n0(p.aadt_motor || p.aadt_total); }
+function truck(c, p) { if (c === 'AT') return 0; return c === 'SK' ? n0(p.t) : (c === 'PL' || c === 'CZ' || c === 'ATN') ? n0(p.heavyCount) : n0(p.aadt_heavy_motor || (n0(p.bus_single) + n0(p.bus_articulated) + n0(p.truck_solo) + n0(p.truck_trailer) + n0(p.truck_artic_special))); }
 function comps(c, p, day) {
   const total = raw(c, p), t = truck(c, p);
+  if (c === 'ATN' && day !== 'AVG' && p[atnCol[day]] != null) return { total: n0(p[atnCol[day]]), truck: n0(p[atnCol[day] + '_heavy']) };
   if (day === 'AVG' || !(c === 'SK' || c === 'HU')) return { total, truck: t };
   const i = di[day];
   if (c === 'SK') { const prof = p.c === 'I' ? 'I' : 'AVG'; const pf = prof === 'AVG' ? (skPass.H[i] + skPass.Z[i] + skPass.R[i]) / 3 : skPass[prof][i]; const tf = prof === 'AVG' ? (skTruck.H[i] + skTruck.Z[i] + skTruck.R[i]) / 3 : skTruck[prof][i]; const non = Math.max(0, total - t); return { total: non * pf + t * tf, truck: t * tf }; }

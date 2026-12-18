@@ -18,7 +18,7 @@ function createMap() {
   const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri' });
   osm.addTo(map);
   L.control.layers({ 'OpenStreetMap': osm, 'Esri World Street Map': esri }, null, { position: 'topright', collapsed: true }).addTo(map);
-  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Burgenland · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0)');
+  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Burgenland · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0)');
   // "Show my location" button
   const Locate = L.Control.extend({
     options: { position: 'topleft' },
@@ -68,7 +68,7 @@ function buildLegend() {
   const notes = [];
   {
     notes.push('Motor vehicles per day, both directions. Heavy-vehicle adjustment: <b>&lt;250/day</b> none · <b>250–999</b> +1 · <b>1,000+</b> +2 · <b>30%+ share</b> may add +1.');
-    if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'SUMMER' ? 'measured summer values for part of Poland' : state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland' : 'modelled for Slovakia and Hungary'}; other roads stay on the annual average.`);
+    if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'SUMMER' ? 'measured summer values for part of Poland' : state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland and Lower Austria' : 'modelled for Slovakia and Hungary, measured for Lower Austria'}; other roads stay on the annual average.`);
   }
   let extra = '';
   if (state.coverageMask) extra += '<div class="lg-row"><span class="lg-mask"></span><span>No traffic data in this area. Inside the clear area, a road without a line has no published count.</span></div>';
@@ -238,7 +238,7 @@ function buildAbout() {
   <h3>Sources</h3>
   <div style="overflow-x:auto"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>${rows}</table></div>
   <h3>How reliable is it?</h3>
-  <p>Each section's details show a confidence badge. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2014–2015); only about one in ten was counted in 2024. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Burgenland</b> is a pilot: values come from permanent counters and are spread along the road to the nearest counter, and there is no heavy-vehicle data.</p>
+  <p>Each section's details show a confidence badge. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2014–2015); only about one in ten was counted in 2024. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Lower Austria</b>: values come from 128 permanent counters. On B roads each counter's value is drawn along the road to halfway to the next counter, at most 15 km; on L roads only 1 km at the counter is drawn. Weekday values there are measured, not modelled. <b>Burgenland</b> is a pilot: values come from permanent counters and are spread along the road to the nearest counter, and there is no heavy-vehicle data.</p>
   <h3>Credits and licences</h3>
   <p>Traffic data © the national road administrations named above. Road geometry includes data © OpenStreetMap contributors, available under the Open Database Licence (ODbL), and GIP.at (CC BY 4.0). Map tiles © OpenStreetMap contributors or Esri. Town search: OpenStreetMap Nominatim.</p>
   <p class="filter-help">Map version ${esc(document.querySelector('meta[name="app-version"]').content)}.</p>`;

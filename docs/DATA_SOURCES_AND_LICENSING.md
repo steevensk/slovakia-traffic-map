@@ -11,7 +11,8 @@ Items marked **To check** have not been confirmed against the publisher's own te
 | Hungary | Magyar Közút Nonprofit Zrt. | Országos közúti keresztmetszeti forgalom (yearly PDF) | 2024 | Published openly | **To check**: reuse terms |
 | Poland | GDDKiA | Generalny Pomiar Ruchu (GPR) 2025, xlsx and DK section shapefile | 2025 | Published openly | **To check**: reuse terms |
 | Czechia | ŘSD ČR | Celostátní sčítání dopravy (CSD) 2025, V2 xlsx | 2025 | Published openly | **To check**: reuse terms |
-| Austria (Burgenland) | Amt der Burgenländischen Landesregierung | Counting station table | 2025 | Published openly | **To check**: reuse terms |
+| Austria (Lower Austria) | Amt der NÖ Landesregierung, Abteilung Landesstraßenplanung | Permanent counters JDTV 2025 (xlsx) and 2016–2025 PDFs | 2025 | CC BY 4.0 on data.gv.at (dataset 25be09e4…, 2019 edition there; 2025 files assumed same terms) | Credit "Land Niederösterreich" |
+| Austria (Burgenland) | Amt der Burgenländischen Landesregierung | Counting station table | 2025 | data.gv.at dataset 3869e9c2… (2008–2023) is CC BY 4.0 | Credit "Land Burgenland"; 2025 table still to obtain |
 
 The map credits each publisher by name in its attribution line and in the About panel. Keep that wording when data changes.
 

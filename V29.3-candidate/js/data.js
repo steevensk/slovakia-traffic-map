@@ -84,6 +84,26 @@ export const ADAPTERS = {
       valueYear: '2025 (preliminary)'
     };
   },
+  // Lower Austria: permanent counters; B roads drawn halfway to the next counter, L roads 1 km at the counter.
+  ATN(p) {
+    const n = str(p.network).toUpperCase();
+    const isB = n === 'B';
+    const day = k => num(p[k]);
+    return {
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      measured: { WORK: [day('workday'), day('workday_heavy')], Mon: [day('mon'), day('mon_heavy')], Tue: [day('tuethu'), day('tuethu_heavy')],
+        Wed: [day('tuethu'), day('tuethu_heavy')], Thu: [day('tuethu'), day('tuethu_heavy')], Fri: [day('fri'), day('fri_heavy')],
+        Sat: [day('sat'), day('sat_heavy')], Sun: [day('sunhol'), day('sunhol_heavy')] },
+      confidence: isB ? 'medium' : 'high',
+      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
+        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+      notes: [p.note].filter(x => x && String(x).trim()).map(String),
+      meta: ['Lower Austria', `counter ${str(p.station)} ${str(p.stationName)}`, num(p.stationKm) !== null ? `km ${num(p.stationKm).toFixed(3)}` : '', str(p.directions),
+        str(p.municipality), 'Land Niederösterreich, CC BY 4.0', 'GIP geometry'],
+      valueYear: '2025'
+    };
+  },
   AT(p) {
     const n = str(p.network).toUpperCase();
     const conf = str(p.confidence).toLowerCase();

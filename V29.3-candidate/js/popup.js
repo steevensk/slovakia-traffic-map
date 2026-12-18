@@ -7,22 +7,22 @@ export function esc(s) {
 }
 const fmt = v => Math.round(v).toLocaleString('en');
 const compact = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v).toString();
-const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria' };
+const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria', ATN: 'Austria' };
 export const countryName = c => COUNTRY[c] || c;
 
 function title(n) {
-  return `${n.road || 'Road'} · ${n.model === 'AT' ? n.roadType : CLASS_LABELS[n.cls]}`;
+  return `${n.road || 'Road'} · ${n.model === 'AT' || n.model === 'ATN' ? n.roadType : CLASS_LABELS[n.cls]}`;
 }
 
 function valueLabel(n) {
   const b = n.v.basis, d = state.day;
   if (d === 'AVG' || b === 'annual') return d === 'AVG' ? 'Annual daily average' : 'Annual daily average (no estimate for this day)';
-  if (b === 'measured') return d === 'WORK' ? 'Working-day average (measured)' : 'Summer holiday average (measured)';
+  if (b === 'measured') return n.model === 'ATN' ? `${d === 'Sun' ? 'Sunday and holiday' : d === 'Tue' || d === 'Wed' || d === 'Thu' ? 'Tuesday–Thursday' : DAY_NAMES[d]} average (measured)` : d === 'WORK' ? 'Working-day average (measured)' : 'Summer holiday average (measured)';
   return `${DAY_NAMES[d]} (modelled estimate)`;
 }
 
 function weekChart(n) {
-  if (n.model !== 'SK' && n.model !== 'HU') {
+  if (n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') {
     const why = n.model === 'CZ' ? 'the Czech CSD 2025 preview' : n.model === 'AT' ? 'the Burgenland 2025 pilot' : 'Polish GPR data';
     let extra = '';
     if (n.model === 'PL' && (n.workday !== null || n.summer !== null)) {
@@ -38,9 +38,10 @@ function weekChart(n) {
     const th = Math.max(c.heavy > 0 ? 1 : 0, Math.round(h * (c.total ? c.heavy / c.total : 0)));
     return `<div class="witem"><div class="wv">${compact(c.total)}</div><div class="wb${state.day === DAYS[i] ? ' sel' : ''}" style="height:${h}px"><div class="wb-non" style="height:${h - th}px"></div><div class="wb-truck" style="height:${th}px"></div></div><div class="wl">${DAYS[i]}</div></div>`;
   }).join('');
-  return `<div class="week"><div class="week-head"><span>Modelled traffic by weekday</span><span class="truck-legend-text">heavy vehicles</span></div>
+  const measured = n.model === 'ATN';
+  return `<div class="week"><div class="week-head"><span>${measured ? 'Measured traffic by weekday (2025)' : 'Modelled traffic by weekday'}</span><span class="truck-legend-text">heavy vehicles</span></div>
     <div class="week-bars">${bars}<div class="wref" style="bottom:${refPx}px" title="annual average ${compact(n.aadt)}"></div></div>
-    <div class="note">Red shows heavy vehicles within each total. The dashed line is the annual average (${compact(n.aadt)}). Weekday values are comparative two-way estimates.</div></div>`;
+    <div class="note">Red shows heavy vehicles within each total. The dashed line is the annual average (${compact(n.aadt)}). ${measured ? 'Tuesday to Thursday share one measured average; Sunday includes public holidays. Heavy vehicles here include cars with trailers.' : 'Weekday values are comparative two-way estimates.'}</div></div>`;
 }
 
 function confidenceBadge(n) {

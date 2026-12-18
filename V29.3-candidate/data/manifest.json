@@ -54,10 +54,21 @@
    "sha256": "7991e38cd7189b4bcf43ba19d4650a025eec6e8cf42f21b60f4e80f4eb433226",
    "features": 72,
    "source_sha256": "fcd9c82a2f8a8d81ba5584c435496f1c48b251fc4be9ea5079a7ef4494c17cc6"
+  },
+  {
+   "id": "ATN",
+   "label": "Austria · Lower Austria",
+   "scope": "B roads drawn from 110 permanent counters; 18 L-road counters",
+   "year": "2025",
+   "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); geometry GIP",
+   "file": "austria_lower_traffic_2025.geojson",
+   "sha256": "dc7d00bf70536a83e7d31a2269d76be57813de3b93b94c033ef5e3e25bcec7fb",
+   "features": 128,
+   "source_sha256": "c8f60c04067db9ec88ada50917e98a60b739b5f52b3818bbd4bf3ff9424a7382"
   }
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "7ebf58d355baac23d1b45f9f8b3b3a9aa43f60fc42c0c2f707679336be0ad827"
+  "sha256": "6b3982c068f16e440679042bcd3f955ff038d1a42a05969818296a79f2a66110"
  }
 }
