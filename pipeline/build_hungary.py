@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build hungary_traffic_2024.geojson from the Magyar Közút table and road geometry.
+"""Build hungary_traffic_<year>.geojson (2024 and 2025 editions tested) from the Magyar Közút table and road geometry.
 
 Inputs
   --table     CSV from parse_hungary_pdf.py (Magyar Közút yearly cross-section table)
@@ -31,7 +31,7 @@ Line repair
 Usage
   python pipeline/parse_hungary_pdf.py --input <PDF> --output hu_table.csv
   python pipeline/build_hungary.py --table hu_table.csv --geometry hungary_teralite_full_geometry.geojson \
-      --osm hungary-latest.osm.pbf --output hungary_traffic_2024.geojson [--compare <V29.1 file>] [--report repair.csv]
+      --osm hungary-latest.osm.pbf --output hungary_traffic_2025.geojson --year 2025 [--compare <previous file>] [--report repair.csv]
 Needs: pip install shapely pyproj networkx osmium
 """
 import argparse, csv, json, math, statistics, sys
@@ -71,7 +71,7 @@ def load_sections(path):
     return rows, [r for r in out if r['start_chainage_m'] < r['end_chainage_m']]
 
 
-def properties(r, coverage):
+def properties(r, coverage, year):
     p = {'road': r['road'], 'category': r['category'], 'county': r['county'],
          'station_chainage_m': int(r['station_chainage_m']) if r['station_chainage_m'] else None,
          'start_chainage_m': r['start_chainage_m'], 'end_chainage_m': r['end_chainage_m'],
@@ -79,7 +79,7 @@ def properties(r, coverage):
          'accuracy_pct': float(r['accuracy_pct']) if r['accuracy_pct'] else None, 'station': r['station']}
     p.update({k: int(r[k]) for k in INT})
     p['truck_share_pct'] = round(100 * p['aadt_trucks'] / p['aadt_motor'], 1) if p['aadt_motor'] else 0.0
-    p['source_year'] = 2024
+    p['source_year'] = year
     p['geometry_coverage_pct'] = coverage
     p['road_display'] = r['road']
     p['category_display'] = r['category']
@@ -273,6 +273,7 @@ def main():
     ap.add_argument('--compare')
     ap.add_argument('--report')
     ap.add_argument('--drop-unrepaired', action='store_true')
+    ap.add_argument('--year', type=int, default=2024, help='data year of the table (source_year)')
     a = ap.parse_args()
     rows, sections = load_sections(a.table)
     segs = load_geometry(a.geometry)
@@ -288,7 +289,7 @@ def main():
         parts, cov = cut(segs, r['road'], a_, b_)
         if not parts:
             report.append((r['road'], a_, b_, 'no road line for this section', 'left out')); continue
-        f = {'type': 'Feature', 'properties': properties(r, cov), 'geometry': None, '_parts': parts}
+        f = {'type': 'Feature', 'properties': properties(r, cov, a.year), 'geometry': None, '_parts': parts}
         feats.append(f)
         if scrambled(parts, a_, b_):
             pending.append(f)

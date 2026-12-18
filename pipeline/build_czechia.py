@@ -2,7 +2,7 @@
 """Build czech_traffic_2025.geojson from the ŘSD CSD 2025 workbook and OpenStreetMap roads.
 
 Scope: class I, II and III roads (no motorways D, no local roads MK) in the regions given
-with --regions (default: Jihomoravský, Zlínský, Moravskoslezský, Olomoucký).
+with --regions (default: all 13 regions in the workbook; Prague has none).
 
 Inputs
   --csd    ŘSD CSD 2025 workbook (V2_CSD_2025_20260826.xlsx): one row per counting section,
@@ -56,7 +56,10 @@ from osm_roads import load_ref_ways, RoadNetwork, LinearRoad
 EPSG = 5514                                    # S-JTSK / Krovak East North, metres
 TO_M = Transformer.from_crs(4326, EPSG, always_xy=True).transform
 TO_DEG = Transformer.from_crs(EPSG, 4326, always_xy=True).transform
-REGIONS = {'CZ064': 'Jihomoravský', 'CZ072': 'Zlínský', 'CZ080': 'Moravskoslezský', 'CZ071': 'Olomoucký'}
+REGIONS = {'CZ064': 'Jihomoravský', 'CZ072': 'Zlínský', 'CZ080': 'Moravskoslezský', 'CZ081': 'Moravskoslezský', 'CZ071': 'Olomoucký',
+           'CZ020': 'Středočeský', 'CZ031': 'Jihočeský', 'CZ032': 'Plzeňský', 'CZ041': 'Karlovarský', 'CZ042': 'Ústecký',
+           'CZ051': 'Liberecký', 'CZ052': 'Královéhradecký', 'CZ053': 'Pardubický', 'CZ063': 'Vysočina'}
+# Prague (CZ010) has no rows: its roads are city roads, outside the CSD workbook.
 SOURCE = 'ŘSD CSD 2025 V2'
 END_TOL_M = 400                                # a section end may be this far from its named junction
 
@@ -345,7 +348,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--csd', required=True)
     ap.add_argument('--osm', nargs='+', required=True)
-    ap.add_argument('--regions', nargs='+', default=list(REGIONS.values()))
+    ap.add_argument('--regions', nargs='+', default=sorted(set(REGIONS.values())))
     ap.add_argument('--output', required=True)
     ap.add_argument('--report'); ap.add_argument('--compare'); ap.add_argument('--carry-over')
     a = ap.parse_args()
@@ -370,7 +373,7 @@ def main():
     print(f'usable sections {len(usable)}; placed by this build {len(placed)} ({100 * len(placed) / max(1, len(usable)):.1f}%); '
           + ', '.join(f'{k} {got[k]}/{by_cls[k]}' for k in ('I', 'II', 'III')))
     print('tiers', dict(Counter(f['properties']['confidenceTier'] for f in feats if f['properties']['section_id'] in placed)))
-    for reg in a.regions:
+    for reg in sorted(set(a.regions)):
         u = sum(1 for r in usable if r['region'] == reg); g = sum(1 for f in feats if f['properties']['region'] == reg and f['properties']['section_id'] in placed)
         print(f'  {reg}: {g}/{u} = {100 * g / max(1, u):.1f}%')
     if a.report:

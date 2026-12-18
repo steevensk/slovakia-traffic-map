@@ -8,9 +8,9 @@ Items marked **To check** have not been confirmed against the publisher's own te
 | Country | Publisher | Dataset | Year in map | Terms | Status |
 |---|---|---|---|---|---|
 | Slovakia | Slovenská správa ciest (SSC) | Celoštátne sčítanie dopravy, section shapefile `shp_su_intenzity` | 2022/2023 | Published openly by SSC | **To check**: written licence or reuse statement |
-| Hungary | Magyar Közút Nonprofit Zrt. | Országos közúti keresztmetszeti forgalom (yearly PDF) | 2024 | Published openly | **To check**: reuse terms |
+| Hungary | Magyar Közút Nonprofit Zrt. | Országos közúti keresztmetszeti forgalom (yearly PDF; 2025 edition published Oct 2026) | 2025 | Published openly | **To check**: reuse terms |
 | Poland | GDDKiA | Generalny Pomiar Ruchu (GPR) 2025, xlsx and DK section shapefile | 2025 | Published openly | **To check**: reuse terms |
-| Czechia | ŘSD ČR | Celostátní sčítání dopravy (CSD) 2025, V2 xlsx | 2025 | Published openly | **To check**: reuse terms |
+| Czechia | ŘSD ČR | Celostátní sčítání dopravy (CSD) 2025, V2 xlsx (all 13 regions in the workbook used) | 2025 | Published openly | **To check**: reuse terms |
 | Austria (Lower Austria, busy roads without a counter) | EU Environmental Noise Directive data, major roads (Umweltbundesamt / BMK) | MajorRoadSource.gpkg, annual traffic flow | not stated | CC BY 4.0 via data.gv.at | Credit "Umweltbundesamt" (EU noise mapping) |
 | Austria (Lower Austria) | Amt der NÖ Landesregierung, Abteilung Landesstraßenplanung | Permanent counters JDTV 2025 (xlsx) and 2016–2025 PDFs | 2025 | CC BY 4.0 on data.gv.at (dataset 25be09e4…, 2019 edition there; 2025 files assumed same terms) | Credit "Land Niederösterreich" |
 | Austria (Burgenland) | Amt der Burgenländischen Landesregierung | Dauerzählstellen und Zählabschnitte, OGD list 2008–2023 (xlsx) | latest per section, mostly 2023 | CC BY 4.0 on data.gv.at (dataset 3869e9c2…) | Credit "Land Burgenland" |

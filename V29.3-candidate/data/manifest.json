@@ -15,12 +15,12 @@
    "id": "HU",
    "label": "Hungary",
    "scope": "national, numbered roads",
-   "year": "2024",
-   "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2024",
-   "file": "hungary_traffic_2024.geojson",
-   "sha256": "4e1528169fc5e5adbe9338d6fff254a7588d35695487d170133c913afdae966d",
-   "features": 6283,
-   "source_sha256": "24901cfe4cc5fd6eeeb2a122838892adddea67de9494055beb31662ee9802987"
+   "year": "2025",
+   "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2025",
+   "file": "hungary_traffic_2025.geojson",
+   "sha256": "41ffc59e91af761626e84c493f14bdda869136ae8f11b7d9b45a476ee06f2942",
+   "features": 6301,
+   "source_sha256": "0084005db777331d8b5c0b59383c28260c63d0198c13d5b639126ee89ff3a809"
   },
   {
    "id": "PL",
@@ -35,14 +35,14 @@
   },
   {
    "id": "CZ",
-   "label": "Czechia · 4 regions",
-   "scope": "Jihomoravský, Zlínský, Moravskoslezský, Olomoucký",
+   "label": "Czechia",
+   "scope": "all 13 regions in the census (Prague's city roads are not in it), class I–III roads",
    "year": "2025",
    "source": "ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)",
    "file": "czech_traffic_2025.geojson",
-   "sha256": "6bde4d2003047988386e04a2a935c10c85a9e5a4d6a97fb7f62280b38d5f3ac7",
-   "features": 2401,
-   "source_sha256": "89622cfb62cd017a8cbbb6e00c6e600d5ca4b00c9bd7d92d85a3a2828fcb43b6"
+   "sha256": "208f4bad45201d628a074984ef37810953842493b3b5516baa75d4608785b297",
+   "features": 6465,
+   "source_sha256": "90c5fcb661d8a2af6a57612ecfae23d8743e95664791456bbf4fecb51684a1f6"
   },
   {
    "id": "AT",
@@ -69,6 +69,6 @@
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "c99de66a1051693fbef8a21e5bd09ef7e730a893af9159a89b6fc7f00e42bb24"
+  "sha256": "0a4b17602df4ca2ea3699800147529b7266a64a1c90374f0480c4ab5b0228af7"
  }
 }

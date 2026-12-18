@@ -17,7 +17,7 @@ SRC = r'(mért|felszorzott|becsült|képzett)'
 CHAIN = r'(\d+)\s*\+\s*(\d+)'
 LEFT = re.compile(
     r'^\s*(?P<road>[0-9A-Z]+)\s+(?P<cat>\S.*?)\s+(?P<county>\S+ vármegye|Budapest\S*)\s+'
-    rf'(?P<st>{CHAIN}|-?\d+)\s+(?P<a>{CHAIN})\s+(?P<b>{CHAIN})\s+(?P<mid>.*?)\s(?P<len>\d+,\d{{3}})\s+'
+    rf'(?P<st>{CHAIN}|-?\d+)(?:\s+\([^)]*\))?\s+(?P<a>{CHAIN})\s+(?P<b>{CHAIN})\s+(?P<mid>.*?)\s(?P<len>\d+,\d{{3}})\s+'
     r'(?P<rest>.*)$')
 RIGHT = re.compile(r'^\s*(?P<station>\d+)\s+(?P<nums>(?:\d+\s+){18}\d+)\s*(?P<star>\*)?\s*$')
 
@@ -28,7 +28,7 @@ def chain_m(s):
     return int(km) * 1000 + int(m)
 
 def num(s):
-    return float(s.replace(',', '.'))
+    return float(s.replace(',', '.').rstrip('%'))   # 2025 edition writes accuracy as '15,0%'
 
 def parse_rest(rest):
     """Tail of a left-page row: position, profile, type, lanes, [bike ids], [year], source, [days], [accuracy], station."""
@@ -76,14 +76,21 @@ def main():
         right = [l for l in pg[i + 1].splitlines() if RIGHT.match(l)] if i + 1 < len(pg) else []
         if len(left) != len(right):
             problems.append(f'page {i+1}: {len(left)} section rows but {len(right)} count rows')
-        for j, (l, r) in enumerate(zip(left, right)):
-            m, mr = LEFT.match(l), RIGHT.match(r)
+        # Pair the facing pages by station code, in order: a row present on one page only (a road
+        # closed to traffic, a wrapped row) is reported and skipped instead of shifting every later row.
+        k = 0
+        for j, l in enumerate(left):
+            m = LEFT.match(l)
             try:
                 tail = parse_rest(m['rest'])
             except ValueError:
-                problems.append(f'page {i+1}: cannot read row tail: {m["rest"]}'); continue
-            if tail['station'] != mr['station']:
-                problems.append(f'page {i+1} row {j+1}: station {tail["station"]} vs {mr["station"]}'); continue
+                problems.append(f'page {i+1}: cannot read row tail: {" ".join(m["rest"].split())}'); continue
+            nxt = next((x for x in range(k, min(k + 3, len(right))) if RIGHT.match(right[x])['station'] == tail['station']), None)
+            if nxt is None:
+                problems.append(f'page {i+1} row {j+1}: no count row for station {tail["station"]}'); continue
+            for x in range(k, nxt):
+                problems.append(f'page {i+2}: count row for station {RIGHT.match(right[x])["station"]} has no section row')
+            mr = RIGHT.match(right[nxt]); k = nxt + 1
             # junction codes (OKA): either may be blank, so place each by its column under the header
             oka = {'oka_start': '', 'oka_end': ''}
             for cm in re.finditer(r'\S+', m['mid']):
@@ -95,6 +102,8 @@ def main():
             row.update({k: int(v) for k, v in zip(RIGHT_FIELDS, mr['nums'].split())})
             row['bicycle_path_note'] = '*' if mr['star'] else ''
             rows.append(row)
+        for x in range(k, len(right)):
+            problems.append(f'page {i+2}: count row for station {RIGHT.match(right[x])["station"]} has no section row')
     if not rows:
         sys.exit('no table rows found')
     with open(a.output, 'w', newline='', encoding='utf-8') as f:

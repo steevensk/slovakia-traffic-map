@@ -6,11 +6,11 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Country | Script | Input | Status |
 |---|---|---|---|
 | Slovakia | `build_slovakia.py` | SSC `shp_su_intenzity.zip` | Verified: rebuilt all 2,608 sections of production with identical values |
-| Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`) |
+| Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`). 2025 edition: 6,977 rows read (the 2025 PDF writes accuracy as "15,0%"; 4 rows broken across lines or closed to traffic are reported), 6,301 sections built with `--year 2025` |
 | Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) + EU noise-mapping roads (MajorRoadSource.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly. Plus 50 busy stretches (115 km) with no counter from the noise file, annual value only |
 | Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
-| Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new |
+| Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new. Nine more regions added in V29.3: 4,064 of 5,423 usable sections placed (75%), using all 13 regional OSM extracts so roads continue across region borders |
 
 ## Slovakia
 
@@ -29,8 +29,8 @@ Motorways and expressways are left out, as in the map.
 pip install shapely pyproj networkx osmium   # and poppler-utils for pdftotext
 python3 pipeline/parse_hungary_pdf.py --input Az-orszagos-kozutak-2024-evre-vonatkozo-keresztmetszeti-forgalma.pdf --output hu_table.csv
 python3 pipeline/build_hungary.py --table hu_table.csv --geometry hungary_teralite_full_geometry.geojson \
-    --osm hungary-latest.osm.pbf --output hungary_traffic_2024.geojson --report hu_repair.csv \
-    --compare hungary_traffic_2024.geojson
+    --osm hungary-latest.osm.pbf --output hungary_traffic_2025.geojson --year 2025 --report hu_repair.csv \
+    --drop-unrepaired --compare hungary_traffic_2024.geojson
 ```
 
 The PDF reader pairs the facing pages of the table and checks every row by station code (2024: 6,976 rows, 6,613 stations, no mismatches).

@@ -41,11 +41,14 @@ export const ADAPTERS = {
     const cls = (c === 'autópálya' || c === 'autóút') ? 'ME' : c === 'I. rendű főút' ? 'I' : c === 'II. rendű főút' ? 'II' : 'III';
     let aadt = num(p.aadt_motor); if (!aadt) aadt = num(p.aadt_total);
     let heavy = num(p.aadt_heavy_motor);
-    if (heavy === null) { const parts = [p.bus_single, p.bus_articulated, p.truck_solo, p.truck_trailer, p.truck_artic_special].map(num); heavy = parts.some(x => x !== null) ? parts.reduce((a, b) => a + (b || 0), 0) : null; }
+    // A heavy-vehicle total of 0 next to non-zero bus and truck columns is a gap in the table
+    // (2025: station 3120), so the columns are summed instead, as V29.1 did.
+    if (!heavy) { const parts = [p.bus_single, p.bus_articulated, p.truck_solo, p.truck_trailer, p.truck_artic_special].map(num); const sum = parts.reduce((a, b) => a + (b || 0), 0); if (heavy === null || sum > 0) heavy = parts.some(x => x !== null) ? sum : heavy; }
     // Same confidence logic as V29.1's badge.
     const src = str(p.data_source).toLowerCase(), yr = Number(p.last_count_year) || 0, acc = num(p.accuracy_pct);
+    const dataYear = Number(p.source_year) || 2024;
     let confidence = 'low';
-    if (src.includes('mért') && yr === 2024 && (acc === null || acc <= 5)) confidence = 'high';
+    if (src.includes('mért') && yr === dataYear && (acc === null || acc <= 5)) confidence = 'high';
     else if ((src.includes('mért') || src.includes('felszorzott')) && yr >= 2020 && (acc === null || acc <= 20)) confidence = 'medium';
     const how = HU_SOURCE[src] || str(p.data_source) || 'Unknown';
     const km = v => (num(v) / 1000).toFixed(3);
@@ -53,8 +56,8 @@ export const ADAPTERS = {
       road: str(p.road_display || p.road), cls, aadt, heavy, model: 'HU', profile: str(p.profile || 'c1').charAt(0).toLowerCase(),
       confidence,
       confidenceNote: `${how}${p.last_count_year ? `, last counted ${p.last_count_year}` : ', count year not stated'}${acc !== null ? `, accuracy ±${acc}%` : ''}`,
-      meta: [p.county_display || p.county, `section ${km(p.start_chainage_m)}–${km(p.end_chainage_m)} km`, `station ${str(p.station)}`, `profile ${str(p.profile) || '—'}`, 'Magyar Közút 2024'],
-      valueYear: '2024'
+      meta: [p.county_display || p.county, `section ${km(p.start_chainage_m)}–${km(p.end_chainage_m)} km`, `station ${str(p.station)}`, `profile ${str(p.profile) || '—'}`, `Magyar Közút ${dataYear}`],
+      valueYear: String(dataYear)
     };
   },
   PL(p) {

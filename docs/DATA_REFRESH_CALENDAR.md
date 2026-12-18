@@ -6,9 +6,9 @@ These cadences are typical patterns, not promises from the publishers. Check the
 | Country | Source | Typical cadence | Data in map | Next to watch for | Build script |
 |---|---|---|---|---|---|
 | Slovakia | SSC national census | About every 5 years | 2022/2023 | ~2027/2028 census | `pipeline/build_slovakia.py` (verified) |
-| Hungary | Magyar Közút yearly counts | Yearly, usually mid-year for the previous year | 2024 | 2025 figures during 2026 | planned |
+| Hungary | Magyar Közút yearly counts | Yearly; the 2025 edition came out in October 2026 | 2025 | 2026 figures during 2027 | `pipeline/parse_hungary_pdf.py` + `build_hungary.py --year` |
 | Poland | GDDKiA GPR | About every 5 years | 2025 | ~2030 | planned |
-| Czechia | ŘSD CSD | About every 5 years | 2025 | ~2030 (possible corrected versions earlier) | planned |
+| Czechia | ŘSD CSD | About every 5 years | 2025 (V2, preliminary) | Final 2025 values; then ~2030 | `pipeline/build_czechia.py` |
 | Austria (Burgenland) | Counting sections list (data.gv.at) | Yearly | 2023 (some sections older) | List with 2024/2025 counts | `pipeline/build_burgenland.py` |
 | Austria (Lower Austria) | Permanent counters (JDTV) | Yearly | 2025 | 2026 figures | `pipeline/build_lower_austria.py` |
 | Austria geometry | GIP.at | About twice a year | — | Each GIP release, only if roads change | planned |
