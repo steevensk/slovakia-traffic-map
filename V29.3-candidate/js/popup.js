@@ -54,10 +54,10 @@ export function detailsHtml(f) {
   const rating = `<div class="popup-assessment">Traffic: ${esc(b.label)} <span class="comfort-badge"><i class="sw" style="background:${b.color}"></i>${esc(b.comfort)}</span></div>`;
   let primary;
   if (v.heavy === null) {
-    primary = `${valueLabel(n)}: <b>${fmt(v.total)}</b> vehicles/day. Heavy-vehicle detail is not available in this source, so no heavy-vehicle adjustment is applied.`;
+    primary = `${valueLabel(n)}: <b>${fmt(v.total)}</b> vehicles/day. Heavy-vehicle detail is not available in this source, so the rating has no heavy-vehicle impact.`;
   } else {
     const pct = v.total ? 100 * v.heavy / v.total : 0;
-    const adj = !state.truckRisk ? 'heavy-vehicle adjustment off' : n.penalty ? `raising the rating by <b>+${n.penalty} band${n.penalty > 1 ? 's' : ''}</b>` : 'with no rating increase';
+    const adj = !state.truckRisk ? 'heavy-vehicle impact on rating switched off' : n.penalty ? `raising the rating by <b>+${n.penalty} band${n.penalty > 1 ? 's' : ''}</b>` : 'with no rating increase';
     primary = `${valueLabel(n)}: <b>${fmt(v.total)}</b> vehicles/day, of which ${pct.toFixed(1)}% (<b>${fmt(v.heavy)}</b>) are heavy vehicles (trucks, buses), ${adj}.`;
   }
   let extra = '';

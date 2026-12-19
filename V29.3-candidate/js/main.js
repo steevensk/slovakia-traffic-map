@@ -68,7 +68,7 @@ function buildRatingFilter() {
 }
 function writeRating() {
   document.querySelectorAll('input[name=maxRating]').forEach(x => { x.checked = Number(x.value) === state.maxRating; });
-  $('ratingHelp').textContent = RATING_GROUPS.find(g => g.max === state.maxRating).help + (state.truckRisk ? ' Ratings include the heavy-vehicle adjustment and the selected day.' : ' Ratings use the selected day; heavy vehicles are not counted.');
+  $('ratingHelp').textContent = RATING_GROUPS.find(g => g.max === state.maxRating).help + (state.truckRisk ? ' Ratings follow the selected day and include the heavy-vehicle impact.' : ' Ratings follow the selected day, without heavy-vehicle impact.');
 }
 
 function buildLegend() {
@@ -79,7 +79,7 @@ function buildLegend() {
   const scale = `<div class="lg-scale" style="${cols}">${bands.map(b => `<span>${b.short}<br>${esc(b.label.toLowerCase())}</span>`).join('')}</div>`;
   const notes = [];
   {
-    notes.push('Motor vehicles per day, both directions. Heavy-vehicle adjustment: <b>&lt;250/day</b> none · <b>250–999</b> +1 · <b>1,000+</b> +2 · <b>30%+ share</b> may add +1.');
+    notes.push('Motor vehicles per day, both directions. Heavy-vehicle impact on rating: <b>&lt;250/day</b> none · <b>250–999</b> +1 · <b>1,000+</b> +2 · <b>30%+ share</b> may add +1.');
     if (state.day !== 'AVG') notes.push(`Showing <b>${esc(DAY_NAMES[state.day])}</b>: ${state.day === 'WORK' ? 'modelled for Slovakia and Hungary, measured for part of Poland and Lower Austria' : 'modelled for Slovakia and Hungary, measured for Lower Austria'}; other roads stay on the annual average.`);
   }
   let extra = '';
@@ -134,7 +134,7 @@ function activeChips() {
     chips.push({ key: 'cats', text, target: 'cats', changed: true, reset: () => { state.cats = new Set(['I', 'II', 'III']); } });
   }
   chips.push({ key: 'day', text: { AVG: 'Annual average', WORK: 'Workday', WEEKEND: 'Weekend' }[state.day], target: 'day', changed: state.day !== 'AVG', reset: () => { state.day = 'AVG'; } });
-  if (!state.truckRisk) chips.push({ key: 'hv', text: 'Heavy vehicles not counted', target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
+  if (!state.truckRisk) chips.push({ key: 'hv', text: 'Rating without heavy-vehicle impact', target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
   return chips;
 }
 function renderActiveFilters() {
