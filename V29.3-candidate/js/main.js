@@ -68,7 +68,7 @@ function buildRatingFilter() {
 }
 function writeRating() {
   document.querySelectorAll('input[name=maxRating]').forEach(x => { x.checked = Number(x.value) === state.maxRating; });
-  $('ratingHelp').textContent = RATING_GROUPS.find(g => g.max === state.maxRating).help + ' Ratings include the heavy-vehicle adjustment and the selected day.';
+  $('ratingHelp').textContent = RATING_GROUPS.find(g => g.max === state.maxRating).help + (state.truckRisk ? ' Ratings include the heavy-vehicle adjustment and the selected day.' : ' Ratings use the selected day; heavy vehicles are not counted.');
 }
 
 function buildLegend() {
@@ -118,7 +118,37 @@ function update() {
   writeRating();
   if (selectedRoad) { if (isVisible(selectedRoad)) $('sheetc').innerHTML = detailsHtml(selectedRoad); else closeSheet(); }
   updateFilterCount();
+  renderActiveFilters();
   writeHash();
+}
+
+// ---------- always-visible summary of what the map shows (chips at the top of the map)
+// Each chip opens its setting; a chip that differs from the default has an × that resets it.
+function activeChips() {
+  const chips = [];
+  const r = { 2: 'Calm roads only', 4: 'Up to busy roads', 6: 'Up to heavy roads', 7: 'All roads' }[state.maxRating];
+  chips.push({ key: 'rating', text: r, target: 'maxRating', changed: state.maxRating !== 7, reset: () => { state.maxRating = 7; } });
+  if (state.cats.size !== 3) {
+    const c = ['I', 'II', 'III'].filter(x => state.cats.has(x));
+    const text = !c.length ? 'No road class' : c.length === 2 && c[0] === 'I' && c[1] === 'II' ? 'Class I–II' : c.length === 2 && c[0] === 'II' ? 'Class II–III' : `Class ${c.join(', ')}${c.length === 1 ? ' only' : ''}`;
+    chips.push({ key: 'cats', text, target: 'cats', changed: true, reset: () => { state.cats = new Set(['I', 'II', 'III']); } });
+  }
+  chips.push({ key: 'day', text: { AVG: 'Annual average', WORK: 'Workday', WEEKEND: 'Weekend' }[state.day], target: 'day', changed: state.day !== 'AVG', reset: () => { state.day = 'AVG'; } });
+  if (!state.truckRisk) chips.push({ key: 'hv', text: 'Heavy vehicles not counted', target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
+  return chips;
+}
+function renderActiveFilters() {
+  const chips = activeChips(), box = $('activeFilters');
+  box.innerHTML = chips.map(c => `<span class="af-chip${c.changed ? ' changed' : ''}"><button type="button" class="af-open" data-key="${c.key}" title="Change this setting">${esc(c.text)}</button>${c.changed ? `<button type="button" class="af-reset" data-key="${c.key}" aria-label="Reset: ${esc(c.text)}">×</button>` : ''}</span>`).join('');
+  box._chips = chips;
+}
+function openSetting(target) {
+  const el = $(target); if (!el) return;
+  if (isMob()) { $('side').classList.add('open'); $('menu').setAttribute('aria-expanded', 'true'); }
+  const block = el.closest('fieldset') || el.closest('label') || el;
+  block.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  block.classList.remove('flash'); void block.offsetWidth; block.classList.add('flash');
+  (el.matches('input') ? el : el.querySelector('input:checked, input'))?.focus({ preventScroll: true });
 }
 
 function updateSummary() {
@@ -313,6 +343,12 @@ async function start() {
 // ---------- events
 document.addEventListener('change', e => { if (e.target.closest('#side')) update(); });
 $('searchForm').addEventListener('submit', runSearch);
+$('activeFilters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = ($('activeFilters')._chips || []).find(x => x.key === b.dataset.key); if (!c) return;
+  if (b.classList.contains('af-reset')) { c.reset(); writeControls(); update(); }
+  else openSetting(c.target);
+});
 $('menu').addEventListener('click', () => { const o = $('side').classList.toggle('open'); $('menu').setAttribute('aria-expanded', String(o)); setTimeout(() => map.invalidateSize(false), 220); });
 $('close').addEventListener('click', closeSheet);
 $('aboutBtn').addEventListener('click', openAbout);

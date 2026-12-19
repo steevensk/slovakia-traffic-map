@@ -35,6 +35,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 - "Show roads up to" is a four-way switch: Calm (very quiet to moderate, up to 2,000/day), Busy (adds noticeable and busy, up to 5,000), Heavy (adds heavy and very heavy, up to 20,000) and All. Old links with a single band open the smallest group that contains it.
 - Warm design: full-screen map with a floating panel, chips for countries and road classes, switches for on/off settings (heavy-vehicle adjustment, shading and colour-blind colours together under "Map settings"), light and dark mode (follows the system until the sun/moon button is used; `#mode=light|dark|auto`). Basemap tiles are toned to the theme and darkened in dark mode; road outlines turn dark in dark mode. Fonts (Source Serif 4, Inter; SIL Open Font License) are self-hosted in `vendor/fonts/`. One type scale (15–16 px titles, 13 px text, 12 px notes).
 - The weekday chart has a dashed annual-average line.
+- Chips at the top of the map always show what is applied: roads shown (Calm / up to busy / up to heavy / all) and the day, plus road classes and "Heavy vehicles not counted" when they differ from the default. Tapping a chip opens its setting; × resets it. One scrolling line on phones.
 
 **Interface**
 - The view, day and filters are kept in the address (`#map=zoom/lat/lng&day=Sat…`), with a "Copy link to this view" button.
