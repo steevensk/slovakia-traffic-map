@@ -1,4 +1,4 @@
-# Cycling traffic map · V29.3 candidate
+# Traffic map for cyclists · V29.3 candidate
 
 Not production. Production is V29.1 in the repository root until this candidate is accepted.
 
