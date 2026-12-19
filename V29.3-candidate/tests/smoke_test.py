@@ -148,7 +148,11 @@ with sync_playwright() as p:
     check('opening a shared link restores the day', pg2.is_checked('#day input[value="WEEKEND"]'))
     pg3, _ = load(ctx, BASE + '#day=Sat')
     check('an old link with day=Sat opens the weekend view', pg3.is_checked('#day input[value="WEEKEND"]'))
-    check('Austria has one switch, tagged work in progress', pg3.evaluate("() => [...document.querySelectorAll('.country')].filter(x => x.value.includes('AT')).length") == 1 and 'Work in progress' in pg3.inner_text('#countries'))
+    check('Austria has one switch, tagged work in progress', pg3.evaluate("() => [...document.querySelectorAll('.country')].filter(x => x.value.includes('AT')).length") == 1 and 'Work in progress' in (pg3.get_attribute('#countries .beta', 'data-tip') or ''))
+    pg3.click('#countries .beta'); pg3.wait_for_timeout(200)
+    check('tapping the beta mark explains it without switching Austria on', pg3.evaluate("document.querySelector('#countries .beta').classList.contains('show')") and not pg3.is_checked('.country[value="AT,ATN"]'))
+    widths = pg3.evaluate("[...document.querySelectorAll('#countries label')].map(l => Math.round(l.getBoundingClientRect().width))")
+    check('country buttons have equal width', len(set(widths)) == 1, str(widths))
     check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
     ctx.close()
 

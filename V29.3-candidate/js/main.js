@@ -304,7 +304,7 @@ async function start() {
     const g = groups.find(x => x.key === key);
     if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
   }
-  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="tag">Work in progress</span>' : ''}</label>`).join('');
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress: Burgenland and Lower Austria only, with gaps. Switched off by default.">beta</span>' : ''}</label>`).join('');
   if (!hashCountries) state.countries = defaultCountries();
   writeControls(); readControls();
   buildAbout();
@@ -341,6 +341,13 @@ async function start() {
 // ---------- events
 document.addEventListener('change', e => { if (e.target.closest('#side')) update(); });
 $('searchForm').addEventListener('submit', runSearch);
+// The "beta" mark on Austria explains itself on hover (desktop) or tap (touch) without toggling the country.
+$('countries').addEventListener('click', e => {
+  const t = e.target.closest('.beta'); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); t.classList.toggle('show');
+});
+$('countries').addEventListener('keydown', e => { const t = e.target.closest('.beta'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.classList.toggle('show'); } });
+document.addEventListener('click', e => { if (!e.target.closest('.beta')) document.querySelectorAll('.beta.show').forEach(x => x.classList.remove('show')); });
 $('activeFilters').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const c = ($('activeFilters')._chips || []).find(x => x.key === b.dataset.key); if (!c) return;

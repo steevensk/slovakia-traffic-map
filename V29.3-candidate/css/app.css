@@ -257,3 +257,12 @@ button.wide:hover { filter: brightness(1.06); }
 .lg-note { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .lg-note .lg-row { margin-top: 0; }
 .legend { width: 320px; }
+
+/* equal-width filter buttons: countries two per row, road classes three per row, same edges */
+#countries.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#cats.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#countries.chips label, #cats.chips label { min-width: 0; height: 36px; padding: 0 12px; white-space: nowrap; }
+.beta { position: relative; margin-left: auto; padding: 0 6px; border-radius: 999px; background: var(--tag-bg); color: var(--tag-ink); font-size: 10.5px; font-weight: 600; line-height: 1.6; cursor: help; }
+.beta::after { content: attr(data-tip); position: absolute; z-index: 20; left: 50%; top: calc(100% + 8px); transform: translateX(-60%); width: 220px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--text); color: var(--panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: normal; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.beta:hover::after, .beta:focus-visible::after, .beta.show::after { opacity: 1; }
+@media (hover: none) { .beta:hover::after { opacity: 0; } .beta.show::after { opacity: 1; } }
