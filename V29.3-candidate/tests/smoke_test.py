@@ -68,7 +68,7 @@ def tap_road(pg, label, touch):
     ok = pg.evaluate("() => { const s=document.getElementById('sheet'); return s.classList.contains('open') && getComputedStyle(s).display!=='none' && s.getBoundingClientRect().height>50 }")
     txt = pg.inner_text('#sheetc') if ok else ''
     if not ok: print('   debug:', pt, pg.evaluate(f"(() => {{ const e=document.elementFromPoint({pt['x']},{pt['y']}); return e.tagName+'.'+e.className+' #'+e.id }})()"), pg.evaluate('location.hash'))
-    check(f'{label}: tap/click on a road opens its details', ok and 'Traffic:' in txt, txt[:70].replace('\n', ' '))
+    check(f'{label}: tap/click on a road opens its details', ok and 'vehicles/day' in txt, txt[:70].replace('\n', ' '))
 
 def search(pg, q):
     pg.fill('#mapSearch', q); pg.click('#searchBtn'); pg.wait_for_timeout(250)
@@ -165,9 +165,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx, BASE + '#map=11/48.2040/15.6300&c=ATN&day=WEEKEND')
     tap_road(pg, 'Lower Austria', touch=False)
-    txt = pg.inner_text('#sheetc')
-    check('Lower Austria: details show the counter, a measured weekend value and the weekday chart',
-          'Landesstraße' in txt and 'Weekend average (measured' in txt and 'Measured traffic by weekday' in txt and 'Land Niederösterreich' in txt,
+    txt = pg.text_content('#sheetc')
+    check('Lower Austria: details show a measured weekend value, the day chart and (in source details) the counter',
+          'Landesstraße' in txt and 'measured' in txt and 'Traffic by day · measured' in txt and 'Land Niederösterreich' in txt and 'heavy (' in txt,
           txt[:160].replace('\n', ' '))
     check('Lower Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
@@ -176,9 +176,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx, BASE + '#map=15/48.0000/16.2385&c=ATN')
     tap_road(pg, 'Lower Austria noise-mapping stretch', touch=False)
-    txt = pg.inner_text('#sheetc')
-    check('Lower Austria noise stretch: annual value only, source named, no weekday chart',
-          'EU noise mapping' in txt and 'not available for EU noise-mapping traffic' in txt and 'Measured traffic by weekday' not in txt,
+    txt = pg.text_content('#sheetc')
+    check('Lower Austria noise stretch: annual value only, noted as noise mapping, no day chart',
+          'EU noise mapping' in txt and 'No breakdown by day' in txt and 'Traffic by day' not in txt and 'heavy vehicles: no data' in txt,
           txt[:200].replace('\n', ' '))
     ctx.close()
 
@@ -186,9 +186,10 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx, BASE + '#map=14/47.3526/16.4169&c=AT')
     tap_road(pg, 'Burgenland', touch=False)
-    txt = pg.inner_text('#sheetc')
-    check('Burgenland: details show the section, a heavy-vehicle share and Land Burgenland; no cycling-infrastructure block',
-          'heavy vehicles' in txt and 'Land Burgenland' in txt and 'section ' in txt and 'Cycling infrastructure' not in txt,
+    txt = pg.text_content('#sheetc')
+    vis = pg.inner_text('#sheetc')
+    check('Burgenland: heavy vehicles as number and share; section and source only under Source details',
+          'heavy (' in txt and 'Land Burgenland' in txt and 'section ' in txt and 'Land Burgenland' not in vis and 'Source details' in vis,
           txt[:200].replace('\n', ' '))
     check('Burgenland: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
