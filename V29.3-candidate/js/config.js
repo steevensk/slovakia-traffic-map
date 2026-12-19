@@ -12,7 +12,7 @@ export const CYCLE_BANDS = [
   { max: Infinity, color: '#8b0000', label: 'Extremely heavy', comfort: 'Avoid', short: '>20k' }
 ];
 
-// Optional colour-blind friendly palette (Map display toggle, or #palette=cvd): ColorBrewer RdYlBu,
+// Optional colour-blind friendly palette (Map settings toggle, or #palette=cvd): ColorBrewer RdYlBu,
 // readable with common colour-vision deficiencies. The default stays the approved palette.
 export const PALETTES = {
   current: CYCLE_BANDS.map(b => b.color),

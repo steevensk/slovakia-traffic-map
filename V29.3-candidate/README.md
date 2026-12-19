@@ -14,7 +14,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 
 **Code**
 - "Show my location" and the town-search pin no longer block hover and click on roads (they now sit in their own non-clickable layer).
-- Optional colour-blind friendly colours (Map display toggle); the choice is remembered on that device and kept in shared links. The usual colours stay the default.
+- Optional colour-blind friendly colours (Map settings toggle); the choice is remembered on that device and kept in shared links. The usual colours stay the default.
 - Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
 - Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
 - Each country's own field names are converted on load into one common shape (`js/data.js`, one adapter per source). The rest of the code no longer branches by country.
@@ -33,7 +33,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 - Austria (Burgenland and Lower Austria) has one country switch and one loading line, tagged "Work in progress" and switched off by default.
 - The Slovak class II/III weekday-profile setting was removed; Slovak weekday estimates always use the average of the H, Z and R profiles.
 - "Show roads up to" is a four-way switch: Calm (very quiet to moderate, up to 2,000/day), Busy (adds noticeable and busy, up to 5,000), Heavy (adds heavy and very heavy, up to 20,000) and All. Old links with a single band open the smallest group that contains it.
-- Warm design: full-screen map with a floating panel, chips for countries and road classes, switches for on/off settings, light and dark mode (follows the system until the sun/moon button is used; `#mode=light|dark|auto`). Basemap tiles are toned to the theme and darkened in dark mode; road outlines turn dark in dark mode. Fonts (Source Serif 4, Inter; SIL Open Font License) are self-hosted in `vendor/fonts/`. One type scale (15–16 px titles, 13 px text, 12 px notes).
+- Warm design: full-screen map with a floating panel, chips for countries and road classes, switches for on/off settings (heavy-vehicle adjustment, shading and colour-blind colours together under "Map settings"), light and dark mode (follows the system until the sun/moon button is used; `#mode=light|dark|auto`). Basemap tiles are toned to the theme and darkened in dark mode; road outlines turn dark in dark mode. Fonts (Source Serif 4, Inter; SIL Open Font License) are self-hosted in `vendor/fonts/`. One type scale (15–16 px titles, 13 px text, 12 px notes).
 - The weekday chart has a dashed annual-average line.
 
 **Interface**
