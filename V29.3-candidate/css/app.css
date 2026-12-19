@@ -223,8 +223,8 @@ button.wide:hover { filter: brightness(1.06); }
 .af-reset { width: 24px; height: 24px; margin-right: 4px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; line-height: 1; color: var(--muted); }
 .af-reset:hover { background: var(--panel-3); color: var(--text); }
 .af-open:hover { text-decoration: underline; text-underline-offset: 2px; }
-.flash { animation: flash 1.2s ease-out; border-radius: var(--radius-sm); }
-@keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.flash { animation: flash 1.4s ease-out; outline: 2px solid transparent; outline-offset: 3px; }
+@keyframes flash { 0%, 40% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--accent); } }
 @media (max-width: 768px) {
   .active-filters { top: 8px; left: 52px; right: 54px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; padding-bottom: 4px; }

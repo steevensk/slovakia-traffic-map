@@ -139,7 +139,7 @@ function renderActiveFilters() {
 function openSetting(target) {
   const el = $(target); if (!el) return;
   if (isMob()) { $('side').classList.add('open'); $('menu').setAttribute('aria-expanded', 'true'); }
-  const block = el.closest('fieldset') || el.closest('label') || el;
+  const block = el.matches('input') ? (el.closest('label') || el) : el; // highlight the control itself, not its heading
   block.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   block.classList.remove('flash'); void block.offsetWidth; block.classList.add('flash');
   (el.matches('input') ? el : el.querySelector('input:checked, input'))?.focus({ preventScroll: true });
