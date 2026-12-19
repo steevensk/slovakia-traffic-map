@@ -182,8 +182,9 @@ button.wide:hover { filter: brightness(1.06); }
 .leaflet-container { font-family: var(--font-body); }
 .leaflet-top.leaflet-left { left: calc(var(--panel-w) + var(--gap)); top: 2px; }
 .leaflet-bar { border: 0 !important; border-radius: var(--radius-sm) !important; box-shadow: var(--shadow) !important; overflow: hidden; }
-.leaflet-bar a, .leaflet-bar a:hover { background: var(--panel); color: var(--text); border-bottom-color: var(--border); width: 36px; height: 36px; line-height: 36px; display: grid; place-items: center; }
-.leaflet-bar a:hover { background: var(--panel-2); }
+.leaflet-bar a, .leaflet-touch .leaflet-bar a { background: var(--panel); color: var(--text); border-bottom-color: var(--border); width: 36px; height: 36px; line-height: 36px; display: grid; place-items: center; }
+/* hover and focus change colour only, never size (Leaflet's touch rule used to win until hovered) */
+.leaflet-bar a:hover, .leaflet-bar a:focus, .leaflet-touch .leaflet-bar a:hover { background: var(--panel-2); color: var(--text); width: 36px; height: 36px; }
 .leaflet-control-layers { background: var(--panel); color: var(--text); border: 0 !important; border-radius: var(--radius-sm) !important; box-shadow: var(--shadow) !important; }
 .leaflet-control-layers-toggle { width: 38px; height: 38px; background-size: 22px; }
 [data-scheme=dark] .leaflet-control-layers-toggle { filter: invert(1); }

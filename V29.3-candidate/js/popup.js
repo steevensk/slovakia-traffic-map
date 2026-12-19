@@ -44,14 +44,14 @@ function weekChart(n) {
   if ((n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') || n.noDays) return `<div class="week-none">No breakdown by day for this road.</div>`;
   const vals = DAYS.map(d => valuesFor(n, d));
   const mx = Math.max(...vals.map(x => x.total), n.aadt, 1);
-  const H = 64, refPx = Math.round(n.aadt / mx * H) + 14; // 14 px = label row under the bars
+  const H = 64;
   const bars = vals.map((c, i) => {
     const h = Math.max(4, Math.round(c.total / mx * H));
     const th = Math.max(c.heavy > 0 ? 1 : 0, Math.round(h * (c.total ? c.heavy / c.total : 0)));
     return `<div class="witem"><div class="wv">${compact(c.total)}</div><div class="wb${(DAY_GROUPS[state.day] || []).includes(DAYS[i]) ? ' sel' : ''}" style="height:${h}px"><div class="wb-non" style="height:${h - th}px"></div><div class="wb-truck" style="height:${th}px"></div></div><div class="wl">${DAYS[i]}</div></div>`;
   }).join('');
-  return `<div class="week"><div class="week-head"><span>Traffic by day · ${n.model === 'ATN' ? 'measured' : 'estimate'}</span><span class="wkey"><i class="k-heavy"></i>heavy <i class="k-avg"></i>year avg</span></div>
-    <div class="week-bars">${bars}<div class="wref" style="bottom:${refPx}px"></div></div></div>`;
+  return `<div class="week"><div class="week-head"><span>Traffic by day · ${n.model === 'ATN' ? 'measured' : 'estimate'}</span><span class="wkey"><i class="k-heavy"></i>heavy</span></div>
+    <div class="week-bars">${bars}</div></div>`;
 }
 
 // Everything a cyclist does not need to decide, kept one click away for checking the data.
