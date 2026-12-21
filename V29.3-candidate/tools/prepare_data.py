@@ -44,6 +44,13 @@ DATASETS = [
     dict(id="ATN", file="austria_lower_traffic_2025.geojson", label="Austria · Lower Austria",
          scope="B roads drawn from 110 permanent counters; 18 L-road counters; 115 km of busy roads from EU noise mapping", year="2025 (noise-mapping stretches: year not stated)",
          source="Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP"),
+    dict(id="ATO", file="austria_upper_traffic.geojson", label="Austria · Upper Austria",
+         scope="B roads drawn from 107 permanent counters; 27 L-road counters", year="2015–2025 (latest full-year count per counter, mostly 2025)",
+         source="Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)"),
+    dict(id="ATM", file="austria_noise_roads.geojson", label="Austria · busy roads, other states",
+         scope="B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Salzburg, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland and Upper Austria",
+         year="not stated (EU noise mapping, round 2025)",
+         source="EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)"),
 ]
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:3035", always_xy=True).transform

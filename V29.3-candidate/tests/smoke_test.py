@@ -119,7 +119,7 @@ with sync_playwright() as p:
     pg.click('#activeFilters .af-reset[data-key="rating"]'); pg.click('#activeFilters .af-reset[data-key="cats"]'); pg.wait_for_timeout(400)
     check('reset buttons restore the defaults', pg.inner_text('#activeFilters').split('\n') == ['All roads', 'Annual average'] and pg.is_checked('.cat[value="III"]'))
     check('Slovak weekday-profile setting is gone', pg.evaluate("() => !document.getElementById('skProfile')"))
-    check('Austria starts switched off and has one loading line', not pg.is_checked('.country[value="AT,ATN"]') and pg.inner_text('#status').count('Austria') == 1, pg.inner_text('#status')[-120:])
+    check('Austria starts switched off and has one loading line', not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#status').count('Austria') == 1, pg.inner_text('#status')[-120:])
     check('light/dark button switches the theme', (pg.click('#modeBtn') or True) and pg.evaluate("document.documentElement.dataset.scheme") == 'dark')
     pg.click('#modeBtn'); pg.wait_for_timeout(200)
     check('bicycle view and confidence dashing are removed', pg.evaluate("() => !document.getElementById('colourBy') && !document.getElementById('confStyle')"))
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     check('an old link with day=Sat opens the weekend view', pg3.is_checked('#day input[value="WEEKEND"]'))
     check('Austria has one switch, tagged work in progress', pg3.evaluate("() => [...document.querySelectorAll('.country')].filter(x => x.value.includes('AT')).length") == 1 and 'Work in progress' in (pg3.get_attribute('#countries .beta', 'data-tip') or ''))
     pg3.click('#countries .beta'); pg3.wait_for_timeout(200)
-    check('tapping the beta mark explains it without switching Austria on', pg3.evaluate("document.querySelector('#countries .beta').classList.contains('show')") and not pg3.is_checked('.country[value="AT,ATN"]'))
+    check('tapping the beta mark explains it without switching Austria on', pg3.evaluate("document.querySelector('#countries .beta').classList.contains('show')") and not pg3.is_checked('.country[value^="AT"]'))
     widths = pg3.evaluate("[...document.querySelectorAll('#countries label')].map(l => Math.round(l.getBoundingClientRect().width))")
     check('country buttons have equal width', len(set(widths)) == 1, str(widths))
     check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
@@ -184,6 +184,28 @@ with sync_playwright() as p:
     check('Lower Austria noise stretch: annual value only, noted as noise mapping, no day chart',
           'EU noise mapping' in txt and 'No breakdown by day' in txt and 'Traffic by day' not in txt and 'heavy vehicles: no data' in txt,
           txt[:200].replace('\n', ' '))
+    ctx.close()
+
+    # ---------------- Upper Austria: counter stretch with a measured workday value, no day chart (B 1 Timelkam)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=15/48.0034/13.6580&c=ATO&day=WORK')
+    tap_road(pg, 'Upper Austria', touch=False)
+    txt = pg.text_content('#sheetc')
+    check('Upper Austria: measured workday value with heavy vehicles, no day chart, counter in source details',
+          'measured' in txt and 'heavy (' in txt and 'No breakdown by day' in txt and 'Land Oberösterreich' in txt and 'Timelkam' in txt,
+          txt[:200].replace('\n', ' '))
+    check('Upper Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- Austria elsewhere: busy road from EU noise mapping (Tyrol, B 171a)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=15/47.2744/11.5029&c=ATM')
+    tap_road(pg, 'Tyrol noise-mapping road', touch=False)
+    txt = pg.text_content('#sheetc')
+    check('Tyrol noise road: annual value only, noted as noise mapping, region in source details',
+          'EU noise mapping' in txt and 'No breakdown by day' in txt and 'heavy vehicles: no data' in txt and 'Tirol' in txt,
+          txt[:200].replace('\n', ' '))
+    check('Tyrol noise road: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- Burgenland: official counting sections with heavy vehicles

@@ -8,6 +8,8 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Slovakia | `build_slovakia.py` | SSC `shp_su_intenzity.zip` | Verified: rebuilt all 2,608 sections of production with identical values |
 | Hungary | `parse_hungary_pdf.py`, `build_hungary.py` | Magyar Közút 2024 PDF + decoded road lines + OSM extract | Verified: all 6,321 production sections rebuilt with identical values; 177 scrambled lines redrawn from OpenStreetMap, 43 that could not be placed are left out (`--drop-unrepaired`). 2025 edition: 6,977 rows read (the 2025 PDF writes accuracy as "15,0%"; 4 rows broken across lines or closed to traffic are reported), 6,301 sections built with `--year 2025` |
 | Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) + EU noise-mapping roads (MajorRoadSource.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly. Plus 50 busy stretches (115 km) with no counter from the noise file, annual value only |
+| Austria · Upper Austria | `build_upper_austria.py` (uses `build_lower_austria.py`) | VERKEHRSZAEHLUNGEN_GEO.zip + STRASSEN.zip (Land Oberösterreich, DORIS, CC BY 4.0) | 134 counters with a full-year count since 2015: 107 B-road stretches (1,299 km), 27 L-road counters as 1 km stretches; 15 counters with older counts left out |
+| Austria · other states | `build_austria_noise.py` | MajorRoadSource.gpkg (EU noise mapping 2025) + the other Austrian outputs (to skip roads they already draw) | 1,559 features, 2,371 km of busy B/L/P roads; 2,495 town streets without a road number left out |
 | Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
 | Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new. Nine more regions added in V29.3: 4,064 of 5,423 usable sections placed (75%), using all 13 regional OSM extracts so roads continue across region borders. With `--rsd` (ŘSD census-map section ends): 7,268 of 8,025 placed in all 13 regions (90.6%), traffic values unchanged |
@@ -135,3 +137,32 @@ cannot be matched. GIP coordinates are rounded to 1 cm so that touching road pie
 
 Checks on the current run: the 52 sections that also appear in the noise file lie a median 18 m from
 it; geometry length matches the official km within 0.4% (median) and 3% (90th percentile).
+
+## Austria · Upper Austria
+
+```
+pip install geopandas pyogrio shapely pyproj networkx
+# https://e-gov.ooe.gv.at/at.gv.ooe.dorisdaten/DORIS_V/VERKEHRSZAEHLUNGEN_GEO.zip and .../DORIS_V/STRASSEN.zip
+python3 pipeline/build_upper_austria.py --counters VERKEHRSZAEHLUNGEN_GEO.zip --network STRASSEN.zip \
+    --output austria_upper_traffic.geojson --report at_ooe_report.csv
+```
+
+The counter file has one point per counter and counting period (month, quarter, year). The script keeps the latest
+full-year record of each counter (`1 Jahr(e)`, 2015 or later): all-days and workday vehicles per day with the
+published heavy-traffic shares (the heavy counts are share × total, rounded). There is no weekend value. Counters sit
+exactly on the Land's own B/L road lines (0 m), which are used instead of GIP; the stretches follow the Lower Austria
+rules. The noise file agrees with the counters (median ratio 1.09, 10th–90th percentile 0.75–1.65).
+
+## Austria · other states (EU noise mapping)
+
+```
+python3 pipeline/build_austria_noise.py --noise MajorRoadSource.gpkg \
+    --exclude austria_burgenland_traffic_2023.geojson austria_upper_traffic.geojson \
+    --output austria_noise_roads.geojson --report at_noise_report.csv
+```
+
+Busy roads of every state except Lower Austria (its build adds them itself) and the federal motorways. Only stretches
+whose name carries a B, L or P road number; parts within 30 m of a counter-based line are dropped. Stretches of one road
+with the same flow are merged into one feature (Vienna splits roads into blocks and directions). Styria and Tyrol give
+one value for long roads (median 8 and 10 km): the details say so when a value covers more than 10 km, and such
+stretches are marked lower confidence.

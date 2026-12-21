@@ -122,6 +122,37 @@ export const ADAPTERS = {
       valueYear: '2025'
     };
   },
+  // Upper Austria: permanent counters (latest full-year count); B roads drawn halfway to the next counter, L roads 1 km.
+  // Only a workday value is published besides the all-days average, so there is no chart by day.
+  ATO(p) {
+    const isB = str(p.network).toUpperCase() === 'B';
+    const yr = num(p.trafficYear);
+    return {
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      measured: { WORK: [num(p.workday), num(p.workday_heavy)] }, noWeek: true,
+      confidence: isB ? 'medium' : 'high',
+      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
+        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+      notes: ['Heavy vehicles: published heavy-traffic share applied to the vehicle count.'],
+      meta: ['Upper Austria', `counter ${str(p.station)} ${str(p.stationName)}`, p.stationKm ? `km ${str(p.stationKm)}` : '', str(p.municipality),
+        str(p.countType), 'Land Oberösterreich, CC BY 4.0', 'road lines: Land Oberösterreich'],
+      valueYear: yr !== null ? String(yr) : '—'
+    };
+  },
+  // Every other state: busy roads (over about 3 million vehicles a year) from EU noise mapping, annual value only.
+  ATM(p) {
+    const n = str(p.network).toUpperCase();
+    return {
+      road: str(p.roadDisplay || p.road), cls: n === 'L' ? 'II' : 'I', aadt: num(p.average), heavy: null, model: 'ATN', measured: {}, noDays: true,
+      confidence: str(p.confidence) === 'low' ? 'low' : 'medium',
+      confidenceNote: 'Annual traffic from EU noise mapping (roads with more than 3 million vehicles a year); no counter data available',
+      roadType: n === 'B' ? 'Landesstraße B' : n === 'L' ? 'Landesstraße L' : 'Privatstraße des Bundes',
+      notes: [p.note].filter(x => x && String(x).trim()).map(String),
+      meta: [str(p.region), str(p.name), str(p.noiseId), 'EU noise mapping 2025 (Umweltbundesamt / BMIMI), CC BY 4.0', 'noise-mapping road line'],
+      valueYear: 'not stated'
+    };
+  },
   // Burgenland: official counting sections (latest count 2008–2023 per section) placed on GIP roads.
   AT(p) {
     const n = str(p.network).toUpperCase();

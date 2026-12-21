@@ -7,7 +7,7 @@ export function esc(s) {
 }
 const fmt = v => Math.round(v).toLocaleString('en');
 const compact = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v).toString();
-const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria', ATN: 'Austria' };
+const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria', ATN: 'Austria', ATO: 'Austria', ATM: 'Austria' };
 export const countryName = c => COUNTRY[c] || c;
 
 const SHORT_CLASS = { I: 'Class I', II: 'Class II', III: 'Class III' };
@@ -31,17 +31,21 @@ function caveats(n) {
     const yr = (n.confidenceNote.match(/last counted (\d{4})/) || [])[1];
     out.push(n.confidence === 'low' ? `Estimate from an older count${yr ? ` (${yr})` : ''}` : `Scaled from a ${yr || 'recent'} count`);
   }
-  if (n.model === 'ATN' && n.noDays) out.push('No counter here: annual value from EU noise mapping');
+  if (n.model === 'ATN' && n.noDays) {
+    out.push('No counter here: annual value from EU noise mapping');
+    const long = notes.match(/one value for (\d+) km/);
+    if (long) out.push(`One value for ${long[1]} km of this road`);
+  }
   else if (n.model === 'ATN' && n.confidence === 'medium') out.push('Value from the nearest counter, up to 15 km away');
   if (['PL', 'CZ', 'AT'].includes(n.model) && n.confidence !== 'high') out.push('Position on the map is approximate');
   if (n.model === 'CZ' && /Not counted in 2025/.test(notes)) out.push('Not counted in 2025: value of a neighbouring section');
-  if (n.model === 'AT' && Number(n.valueYear) && Number(n.valueYear) < 2020) out.push(`Counted in ${n.valueYear}`);
+  if ((n.model === 'AT' || n.model === 'ATN') && Number(n.valueYear) && Number(n.valueYear) < 2020) out.push(`Counted in ${n.valueYear}`);
   if (n.model === 'PL' && notes) out.push('The count has a source note (see source details)');
   return out;
 }
 
 function weekChart(n) {
-  if ((n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') || n.noDays) return `<div class="week-none">No breakdown by day for this road.</div>`;
+  if ((n.model !== 'SK' && n.model !== 'HU' && n.model !== 'ATN') || n.noDays || n.noWeek) return `<div class="week-none">No breakdown by day for this road.</div>`;
   const vals = DAYS.map(d => valuesFor(n, d));
   const mx = Math.max(...vals.map(x => x.total), n.aadt, 1);
   const H = 64;

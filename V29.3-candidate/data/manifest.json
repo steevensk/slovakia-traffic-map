@@ -65,10 +65,32 @@
    "sha256": "00914a1d29dc148712cd98dbf16862bfa50e8f33f6d0ca5384707d48dc5a31f9",
    "features": 178,
    "source_sha256": "7168ab7b0efdf50d8ea126b906e7dcea992f3b6f0aa69075bc4089d749f6e85b"
+  },
+  {
+   "id": "ATO",
+   "label": "Austria · Upper Austria",
+   "scope": "B roads drawn from 107 permanent counters; 27 L-road counters",
+   "year": "2015–2025 (latest full-year count per counter, mostly 2025)",
+   "source": "Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)",
+   "file": "austria_upper_traffic.geojson",
+   "sha256": "f4a2382fea5665ef87cc31ad1fc563f4df97f86c78ee003b62f7c3974bde3797",
+   "features": 134,
+   "source_sha256": "70e3d6bd13d835335db15cc8b68777eafba0036b6bbc20665813b2915d2ce7ab"
+  },
+  {
+   "id": "ATM",
+   "label": "Austria · busy roads, other states",
+   "scope": "B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Salzburg, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland and Upper Austria",
+   "year": "not stated (EU noise mapping, round 2025)",
+   "source": "EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)",
+   "file": "austria_noise_roads.geojson",
+   "sha256": "b2db3898748c53a210fe102af27a006d05977102a21312e91387c2ada59eeee8",
+   "features": 1559,
+   "source_sha256": "adc9f9aaa809c4deefc44955c9c83473d6ab6a37b5f60691b23de1deadfcc4d3"
   }
  ],
  "coverage": {
   "file": "coverage.geojson",
-  "sha256": "6da41e4b6838650fa24af82f04033ab6c8ec644addb185a05a69cd5d4e6c8520"
+  "sha256": "8bb33b5d9358e7aef362c75db52ea093953faa1dd3be18348e0e71bcc5b85ab9"
  }
 }

@@ -18,7 +18,7 @@ function createMap() {
   const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri' });
   osm.addTo(map);
   L.control.layers({ 'OpenStreetMap': osm, 'Esri World Street Map': esri }, null, { position: 'topright', collapsed: true }).addTo(map);
-  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), EU noise mapping via Umweltbundesamt (CC BY 4.0) · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0)');
+  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), Land Oberösterreich (CC BY 4.0), EU noise mapping via Umweltbundesamt (CC BY 4.0) · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Oberösterreich (CC BY 4.0)');
   // "Show my location" button
   const Locate = L.Control.extend({
     options: { position: 'topleft' },
@@ -304,7 +304,7 @@ async function start() {
     const g = groups.find(x => x.key === key);
     if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
   }
-  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress: Burgenland and Lower Austria only, with gaps. Switched off by default.">beta</span>' : ''}</label>`).join('');
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress. Counters in Lower Austria, Burgenland and Upper Austria; elsewhere only the busiest roads, from EU noise mapping. Switched off by default.">beta</span>' : ''}</label>`).join('');
   if (!hashCountries) state.countries = defaultCountries();
   writeControls(); readControls();
   buildAbout();
