@@ -140,6 +140,24 @@ export const ADAPTERS = {
       valueYear: yr !== null ? String(yr) : '—'
     };
   },
+  // Salzburg: counters of the 2025 census; B roads drawn halfway to the next counter, L roads 1 km.
+  // Workday (Mon–Fri) and weekend (Sat, Sun and holidays) are measured; single days are not published.
+  // Side-radar stations (SDR) were counted for one to four weeks; the state calculated the yearly averages.
+  ATS(p) {
+    const isB = str(p.network).toUpperCase() === 'B';
+    const sample = str(p.countType).includes('SDR');
+    return {
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      measured: { WORK: [num(p.workday), num(p.workday_heavy)], WEEKEND: [num(p.weekend), num(p.weekend_heavy)] }, noWeek: true, sampled: sample,
+      confidence: isB || sample ? 'medium' : 'high',
+      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
+        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+      notes: sample ? ['The yearly average was calculated by the state from sample counts of one to four weeks in 2025.'] : [],
+      meta: ['Salzburg', `counter ${str(p.station)} ${str(p.stationName)}`, `km ${str(p.stationKm)}`, str(p.countType), 'Land Salzburg, Verkehrsstärken 2025', 'GIP geometry'],
+      valueYear: '2025'
+    };
+  },
   // Every other state: busy roads (over about 3 million vehicles a year) from EU noise mapping, annual value only.
   ATM(p) {
     const n = str(p.network).toUpperCase();

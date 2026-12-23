@@ -15,10 +15,12 @@ function createMap() {
   map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom);
   initPanes(map);
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
-  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri' });
+  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri, road lines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
   osm.addTo(map);
   L.control.layers({ 'OpenStreetMap': osm, 'Esri World Street Map': esri }, null, { position: 'topright', collapsed: true }).addTo(map);
-  map.attributionControl.addAttribution('Traffic: SSC, Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), Land Oberösterreich (CC BY 4.0), EU noise mapping via Umweltbundesamt (CC BY 4.0) · Geometry: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Oberösterreich (CC BY 4.0)');
+  // One short line on the map; the full list of sources is in About. The former five-line credit
+  // covered the collapsed legend on phones, so it could not be opened.
+  map.attributionControl.setPrefix(false).addAttribution('<button type="button" id="creditsBtn" class="credits">Data sources and licences</button>');
   // "Show my location" button
   const Locate = L.Control.extend({
     options: { position: 'topleft' },
@@ -42,7 +44,12 @@ function createMap() {
   map.on('moveend', writeHash);
 }
 
-function toastStatus(msg) { $('copyMsg').textContent = msg; }
+// Short message at the bottom of the map, visible whether or not the filter panel is open.
+let toastTimer;
+function toastStatus(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 6000);
+}
 
 // ---------- details panel
 function openSheet(f) {
@@ -129,6 +136,7 @@ function activeChips() {
   }
   chips.push({ key: 'day', text: { AVG: 'Annual average', WORK: 'Workday', WEEKEND: 'Weekend' }[state.day], target: 'day', changed: state.day !== 'AVG', reset: () => { state.day = 'AVG'; } });
   if (!state.truckRisk) chips.push({ key: 'hv', text: 'Rating without heavy-vehicle impact', target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
+  if (state.commonHeavy) chips.push({ key: 'common', text: 'Preview: comparable heavy vehicles', target: 'truckRisk', changed: true, reset: () => { state.commonHeavy = false; } });
   return chips;
 }
 function renderActiveFilters() {
@@ -183,6 +191,7 @@ function stateParams() {
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
   if (manifest && !sameSet(state.countries, defaultCountries())) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
+  if (state.commonHeavy) p.set('heavy', 'common');
   if (paletteName !== 'current') p.set('palette', paletteName);
   return p;
 }
@@ -200,6 +209,7 @@ function readHash() {
   const day = OLD_DAY[p.get('day')] || p.get('day'); if (DAY_CHOICES.includes(day)) state.day = day;
   if (p.get('hv') === '0') state.truckRisk = false;
   const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = ratingGroup(mx);
+  if (p.get('heavy') === 'common') state.commonHeavy = true;
   if (p.get('mask') === '0') state.coverageMask = false;
   if (p.has('c')) state.countries = new Set(p.get('c').split(',').filter(Boolean));
   if (p.has('cls')) state.cats = new Set(p.get('cls').split(',').filter(x => ['I', 'II', 'III'].includes(x)));
@@ -271,22 +281,29 @@ function buildAbout() {
   <p>This map shows how much motor traffic official counts report on each road section, and rates it for cycling. It covers cycling-relevant public roads; motorways and expressways are left out.</p>
   <h3>What the colours mean</h3>
   <p>Each road gets one of eight bands from <b>very quiet</b> (up to 500 vehicles a day) to <b>extremely heavy</b> (over 20,000). All values count both directions together. Heavy vehicles push the rating up: 250–999 heavy vehicles a day add one band, 1,000 or more add two, and a heavy share of 30% or more adds one more (at most three bands in total). You can switch this adjustment off.</p>
-  <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading ("No data" in the legend) marks areas outside the datasets; inside the clear area, a road without a line has no published count. Turning a country off hides its roads but not its clear area.</p>
+  <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading ("No data" in the legend) marks areas outside the datasets; inside the clear area, a road without a line has no published count. While Austria is switched off, it is shaded too. Turning another country off hides its roads but not its clear area.</p>
   <h3>A road's details</h3>
-  <p>Click or tap a road to see its rating, the traffic per day (motor vehicles, both directions together) and how many of them are <b>heavy vehicles</b>: trucks and buses (in Lower Austria also cars with trailers). Both the number and the share of heavy vehicles are shown, because 30% can mean 50 or 2,500 trucks. When heavy vehicles push the rating up, the details say by how many bands. The tag after the numbers says what kind of value it is: <b>estimate</b> (modelled from a weekly profile), <b>measured</b>, or <b>annual average</b> when the source has no value for the chosen day.</p>
+  <p>Click or tap a road to see its rating, the traffic per day (motor vehicles, both directions together) and how many of them are <b>heavy vehicles</b>: trucks and buses. What the sources count under this name differs: Slovakia also includes light vans up to 3.5 t and tractors, and Lower Austria and Salzburg cars with trailers. Heavy-vehicle numbers, and the ratings they raise, are therefore not fully comparable between countries. Both the number and the share of heavy vehicles are shown, because 30% can mean 50 or 2,500 trucks. When heavy vehicles push the rating up, the details say by how many bands. The tag after the numbers says what kind of value it is: <b>estimate</b> (modelled from a weekly profile), <b>measured</b>, or <b>annual average</b> when the source has no value for the chosen day.</p>
   <p>The bar chart shows the seven days of the week: heavy vehicles in dark grey at the bottom of each bar and the chosen days highlighted. Slovak and Hungarian bars are comparative two-way estimates from the official weekly profiles. Lower Austria's bars are measured; Tuesday to Thursday share one measured average and Sunday includes public holidays. Other countries publish no breakdown by day.</p>
   <p>A short note appears only when a value or its position is less exact: an estimate from an older count, a value scaled from an earlier count, a value taken from a neighbouring section or the nearest counter, a position on the map that is approximate, or an annual value from EU noise mapping where there is no counter. <b>Source details</b> at the bottom of the panel lists the section number, counting station, source, how the line was placed and the confidence level, for checking the data.</p>
   <h3>Workdays and weekends</h3>
-  <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak and Hungarian values are <b>estimates</b> from the official weekly profiles, not separate counts. Lower Austria's counters measure both. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Czech and Burgenland roads stay on the annual average.</p>
+  <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak and Hungarian values are <b>estimates</b> from the official weekly profiles, not separate counts. The counters in Lower Austria and Salzburg measure both; Upper Austria's measure workdays. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Czech and Burgenland roads stay on the annual average.</p>
   <h3>Sources</h3>
   <div style="overflow-x:auto"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>${rows}</table></div>
   <h3>How reliable is it?</h3>
-  <p>Each section has a confidence level (high, moderate or lower), shown under Source details, and less exact sections get a short note. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2013–2015); only about one in ten was counted in 2025. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Lower Austria</b>: values come from 128 permanent counters. On B roads each counter's value is drawn along the road to halfway to the next counter, at most 15 km; on L roads only 1 km at the counter is drawn. Weekday values there are measured, not modelled. 115 km of busy Lower Austria roads with no counter (more than 3 million vehicles a year) come from the EU noise-mapping data instead; they have an annual value only, with no heavy-vehicle share and no stated count year. <b>Burgenland</b>: the official counting sections of B and L roads, each with its latest count (most from 2023, some from 2015–2022; older counts are noted in the details). Sections are placed on GIP road lines between the junctions named in the list; 64 of 327 sections could not be placed with confidence and are left out.</p>
-  <h3>Credits and licences</h3>
-  <p>Traffic data © the national road administrations named above. Road geometry includes data © OpenStreetMap contributors, available under the Open Database Licence (ODbL), and GIP.at (CC BY 4.0). Map tiles © OpenStreetMap contributors or Esri. Town search: OpenStreetMap Nominatim.</p>
+  <p>Each section has a confidence level (high, moderate or lower), shown under Source details, and less exact sections get a short note. <b>Slovakia</b> uses the official SSC section lines. <b>Hungary</b>: most sections are scaled from earlier counts (some from 2013–2015); only about one in ten was counted in 2025. About 600 sections whose road lines are wrong or doubtful in the source are redrawn along OpenStreetMap roads with the same number; 11 sections that could not be redrawn with confidence are left out. <b>Poland</b> and <b>Czechia</b>: official traffic values are placed on OpenStreetMap road lines; sections that could not be placed with confidence are left out rather than guessed. <b>Lower Austria</b>: values come from 128 permanent counters. On B roads each counter's value is drawn along the road to halfway to the next counter, at most 15 km; on L roads only 1 km at the counter is drawn. Weekday values there are measured, not modelled. 115 km of busy Lower Austria roads with no counter (more than 3 million vehicles a year) come from the EU noise-mapping data instead; they have an annual value only, with no heavy-vehicle share and no stated count year. <b>Salzburg</b>: values come from 247 counters of the 2025 census, drawn in the same way (B roads to halfway to the next counter, L roads 1 km); most were counted for one to four weeks and extrapolated to the year by the state. <b>Burgenland</b>: the official counting sections of B and L roads, each with its latest count (most from 2023, some from 2015–2022; older counts are noted in the details). Sections are placed on GIP road lines between the junctions named in the list; 64 of 327 sections could not be placed with confidence and are left out.</p>
+  <h3 id="about-credits">Credits and licences</h3>
+  <p><b>Traffic data:</b> Slovenská správa ciest (SSC), Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), Land Oberösterreich (CC BY 4.0), Land Salzburg and EU noise mapping via Umweltbundesamt (CC BY 4.0).</p>
+  <p><b>Road lines:</b> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (Open Database Licence, ODbL), SSC, Magyar Közút, <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Salzburg and Land Oberösterreich (CC BY 4.0).</p>
+  <p><b>Map tiles:</b> © OpenStreetMap contributors or Esri. <b>Town search:</b> OpenStreetMap Nominatim. <b>Map software:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
   <p class="filter-help">Map version ${esc(document.querySelector('meta[name="app-version"]').content)}.</p>`;
 }
-function openAbout() { $('about').classList.remove('hidden'); $('aboutClose').focus(); }
+// opens About, optionally scrolled to one of its headings
+function openAbout(section) {
+  $('about').classList.remove('hidden'); $('aboutClose').focus();
+  const box = document.querySelector('#about .modal-box'), h = section && $(`about-${section}`);
+  box.scrollTop = h ? h.offsetTop - 12 : 0;
+}
 function closeAbout() { $('about').classList.add('hidden'); $('aboutBtn').focus(); }
 
 // ---------- start
@@ -304,7 +321,7 @@ async function start() {
     const g = groups.find(x => x.key === key);
     if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
   }
-  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress. Counters in Lower Austria, Burgenland and Upper Austria; elsewhere only the busiest roads, from EU noise mapping. Switched off by default.">beta</span>' : ''}</label>`).join('');
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress. Counters in Lower Austria, Burgenland, Upper Austria and Salzburg; elsewhere only the busiest roads, from EU noise mapping. Switched off by default.">beta</span>' : ''}</label>`).join('');
   if (!hashCountries) state.countries = defaultCountries();
   writeControls(); readControls();
   buildAbout();
@@ -335,7 +352,9 @@ async function start() {
   hashReady = true; writeHash();
   setTimeout(() => map.invalidateSize(true), 100);
   // Coverage shading is optional: a failure here never affects the roads.
-  if (manifest.coverage) fetchJson(`${DATA}${manifest.coverage.file}?v=${(manifest.coverage.sha256 || '').slice(0, 12)}`).then(setCoverage).catch(() => {});
+  for (const [kind, c] of Object.entries(manifest.coverage || {})) {
+    fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`).then(g => setCoverage(kind, g)).catch(() => {});
+  }
 }
 
 // ---------- events
@@ -356,7 +375,8 @@ $('activeFilters').addEventListener('click', e => {
 });
 $('menu').addEventListener('click', () => { const o = $('side').classList.toggle('open'); $('menu').setAttribute('aria-expanded', String(o)); setTimeout(() => map.invalidateSize(false), 220); });
 $('close').addEventListener('click', closeSheet);
-$('aboutBtn').addEventListener('click', openAbout);
+$('aboutBtn').addEventListener('click', () => openAbout());
+document.addEventListener('click', e => { if (e.target.id === 'creditsBtn') openAbout('credits'); });
 $('aboutClose').addEventListener('click', closeAbout);
 $('about').addEventListener('click', e => { if (e.target === $('about')) closeAbout(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('about').classList.contains('hidden')) closeAbout(); else closeSheet(); } });

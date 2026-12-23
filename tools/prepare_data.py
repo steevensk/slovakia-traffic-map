@@ -6,14 +6,17 @@ What it does (and nothing else):
     the tolerance with Douglas-Peucker simplification (default 1.5 m);
   * writes compact JSON;
   * keeps every feature and every property exactly as in the source;
-  * builds data/coverage.geojson: the area each dataset covers (roads buffered
-    by a few km), used to shade "no data" areas on the map;
+  * builds the area the datasets cover (roads buffered by a few km), used to
+    shade "no data" areas on the map: coverage.geojson for all datasets and
+    coverage_default.geojson without Austria, which is switched off by default;
   * writes data/manifest.json with each file's SHA-256 (used for cache-busting);
   * verifies the result: same feature count and order, identical properties,
     and every simplified line within the tolerance of the original.
 
 Usage:
   python tools/prepare_data.py --src <folder with source GeoJSONs> --out data
+  python tools/prepare_data.py --src <folder> --out data --only HU ATS    update these datasets, keep the others as they are
+  python tools/prepare_data.py --out data --coverage-only     rebuild only the two areas from the files in data
 """
 from __future__ import annotations
 import argparse, hashlib, json, sys, warnings
@@ -47,8 +50,11 @@ DATASETS = [
     dict(id="ATO", file="austria_upper_traffic.geojson", label="Austria · Upper Austria",
          scope="B roads drawn from 107 permanent counters; 27 L-road counters", year="2015–2025 (latest full-year count per counter, mostly 2025)",
          source="Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)"),
+    dict(id="ATS", file="austria_salzburg_traffic_2025.geojson", label="Austria · Salzburg",
+         scope="B roads drawn from 112 counters; 135 L-road counters", year="2025",
+         source="Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)"),
     dict(id="ATM", file="austria_noise_roads.geojson", label="Austria · busy roads, other states",
-         scope="B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Salzburg, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland and Upper Austria",
+         scope="B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland, Upper Austria and Salzburg",
          year="not stated (EU noise mapping, round 2025)",
          source="EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)"),
 ]
@@ -105,20 +111,66 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def dataset_area(features: list, buffer_km: float):
+    geoms = [transform(TO_M, shape(f["geometry"])) for f in features if f["geometry"]]
+    return unary_union([g.buffer(buffer_km * 1000, quad_segs=4) for g in geoms]).simplify(500)
+
+
+def write_coverage(areas: dict, out: Path) -> dict:
+    """Write both covered areas, each merged into one shape so neighbouring countries don't overlap."""
+    def r(o):
+        return round(o, 4) if isinstance(o, float) else [r(x) for x in o] if isinstance(o, (list, tuple)) else o
+    entries = {}
+    for kind, name, ids in (("default", "coverage_default.geojson", [i for i in areas if not i.startswith("AT")]),
+                            ("full", "coverage.geojson", list(areas))):
+        g = mapping(transform(TO_DEG, unary_union([areas[i] for i in ids]).simplify(500)))
+        fc = {"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": {"type": g["type"], "coordinates": r(g["coordinates"])}}]}
+        p = out / name
+        p.write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")
+        entries[kind] = {"file": name, "sha256": sha256(p)}
+        print(f"coverage {kind}: {p.stat().st_size // 1024} KB")
+    return entries
+
+
+def write_manifest(manifest: dict, out: Path):
+    (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", required=True)
+    ap.add_argument("--src")
     ap.add_argument("--out", required=True)
     ap.add_argument("--tolerance-m", type=float, default=1.5)
     ap.add_argument("--decimals", type=int, default=5)
     ap.add_argument("--coverage-buffer-km", type=float, default=6.0)
+    ap.add_argument("--coverage-only", action="store_true")
+    ap.add_argument("--only", nargs="+", metavar="ID", help="update these datasets only")
     a = ap.parse_args()
-    src, out = Path(a.src), Path(a.out)
+    out = Path(a.out)
+    if a.coverage_only:
+        manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        manifest["coverage"] = write_coverage(
+            {d["id"]: dataset_area(json.loads((out / d["file"]).read_text(encoding="utf-8"))["features"], a.coverage_buffer_km)
+             for d in manifest["datasets"]}, out)
+        write_manifest(manifest, out)
+        return
+    if not a.src:
+        ap.error("--src is needed unless --coverage-only is used")
+    src = Path(a.src)
     out.mkdir(parents=True, exist_ok=True)
     manifest = {"datasets": []}
-    cover = []
+    kept = {}
+    if a.only:
+        kept = {d["id"]: d for d in json.loads((out / "manifest.json").read_text(encoding="utf-8"))["datasets"] if d["id"] not in a.only}
+    areas = {}
     ok = True
     for ds in DATASETS:
+        if ds["id"] in kept:
+            entry = kept[ds["id"]]
+            areas[ds["id"]] = dataset_area(json.loads((out / entry["file"]).read_text(encoding="utf-8"))["features"], a.coverage_buffer_km)
+            manifest["datasets"].append(entry)
+            continue
         sp = src / ds["file"]
         d = json.loads(sp.read_text(encoding="utf-8"))
         feats = d["features"]
@@ -140,33 +192,13 @@ def main():
         ok &= same_props and line_ok
         print(f"{ds['id']}: {len(feats)} features, properties identical={same_props}, "
               f"max deviation {worst:.2f} m, {sp.stat().st_size/1e6:.1f} MB -> {op.stat().st_size/1e6:.1f} MB")
-        # coverage area
-        geoms = [transform(TO_M, shape(f["geometry"])) for f in new_feats if f["geometry"]]
-        area = unary_union([g.buffer(a.coverage_buffer_km * 1000, quad_segs=4) for g in geoms])
-        area = area.simplify(500)
-        cover.append({"type": "Feature", "properties": {"country": ds["id"]},
-                      "geometry": mapping(transform(TO_DEG, area))})
+        areas[ds["id"]] = dataset_area(new_feats, a.coverage_buffer_km)
         entry = {k: ds[k] for k in ("id", "label", "scope", "year", "source")}
         entry.update(file=ds["file"], sha256=sha256(op), features=len(feats),
                      source_sha256=sha256(sp))
         manifest["datasets"].append(entry)
-    # merge coverage of all countries into one shape so neighbouring areas don't overlap
-    allc = unary_union([transform(TO_M, shape(c["geometry"])) for c in cover]).simplify(500)
-    cov = {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "properties": {}, "geometry": json.loads(json.dumps(mapping(transform(TO_DEG, allc))))}]}
-    def r(o):
-        if isinstance(o, float):
-            return round(o, 4)
-        if isinstance(o, (list, tuple)):
-            return [r(x) for x in o]
-        if isinstance(o, dict):
-            return {k: r(v) for k, v in o.items()}
-        return o
-    cp = out / "coverage.geojson"
-    cp.write_text(json.dumps(r(cov), separators=(",", ":")), encoding="utf-8")
-    manifest["coverage"] = {"file": "coverage.geojson", "sha256": sha256(cp)}
-    (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("coverage:", cp.stat().st_size // 1024, "KB")
+    manifest["coverage"] = write_coverage(areas, out)
+    write_manifest(manifest, out)
     if not ok:
         print("VERIFICATION FAILED", file=sys.stderr)
         sys.exit(1)

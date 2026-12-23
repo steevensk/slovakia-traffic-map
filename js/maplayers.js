@@ -4,7 +4,8 @@
 import { CYCLE_BANDS } from './config.js';
 import { state, isShown } from './model.js';
 
-let map, halo, line, highlight = null, maskLayer = null, features = [];
+let map, halo, line, highlight = null, features = [];
+const masks = {}; // grey shading per covered area: 'default' without Austria, 'full' with it
 // One canvas for all roads, drawn 25% beyond the screen on each side (a 50% margin made
 // every redraw about 5x slower in tests). Clicks and hover use the visible line itself,
 // widened by the renderer's tolerance (bigger for touch), so no invisible hit layer is drawn.
@@ -18,7 +19,7 @@ function readTheme() {
 }
 export function refreshTheme() {
   readTheme();
-  if (maskLayer) maskLayer.setStyle({ color: MASK.line, fillColor: MASK.fill, fillOpacity: MASK.op });
+  for (const m of Object.values(masks)) m.setStyle({ color: MASK.line, fillColor: MASK.fill, fillOpacity: MASK.op });
   restyle();
 }
 
@@ -113,22 +114,23 @@ export function boundsOf(fs) {
   return b.isValid() ? b : null;
 }
 
-// Grey shading outside the area covered by any dataset.
-export function setCoverage(geojson) {
-  if (maskLayer) { map.removeLayer(maskLayer); maskLayer = null; }
-  if (!geojson) return;
+// Grey shading outside the covered area. Two areas are loaded: 'default' leaves Austria out and is
+// used while Austria is switched off, so its empty area does not look covered.
+export function setCoverage(kind, geojson) {
   const g = geojson.features[0].geometry;
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
   const outer = [[85, -180], [85, 180], [-85, 180], [-85, -180]];
   const holes = polys.map(p => p[0].map(([x, y]) => [y, x]));
-  maskLayer = L.polygon([outer, ...holes], {
+  if (masks[kind]) masks[kind].remove();
+  masks[kind] = L.polygon([outer, ...holes], {
     interactive: false, renderer: L.svg({ pane: 'maskPane' }), stroke: true, color: MASK.line, weight: 1, dashArray: '4 4',
     fillColor: MASK.fill, fillOpacity: MASK.op
   });
   updateCoverage();
 }
 export function updateCoverage() {
-  if (!maskLayer) return;
-  if (state.coverageMask) { if (!map.hasLayer(maskLayer)) maskLayer.addTo(map); }
-  else if (map.hasLayer(maskLayer)) map.removeLayer(maskLayer);
+  const kind = [...state.countries].some(id => id.startsWith('AT')) ? 'full' : 'default';
+  for (const [k, layer] of Object.entries(masks)) {
+    if (state.coverageMask && k === kind) layer.addTo(map); else layer.remove();
+  }
 }

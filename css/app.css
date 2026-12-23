@@ -267,3 +267,9 @@ button.wide:hover { filter: brightness(1.06); }
 .beta::after { content: attr(data-tip); position: absolute; z-index: 20; left: 50%; top: calc(100% + 8px); transform: translateX(-60%); width: 220px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--text); color: var(--panel); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: normal; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .12s; }
 .beta:hover::after, .beta:focus-visible::after, .beta.show::after { opacity: 1; }
 @media (hover: none) { .beta:hover::after { opacity: 0; } .beta.show::after { opacity: 1; } }
+
+/* short source credit on the map; opens the full list in About */
+.credits { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+/* short messages (location, copied link) */
+.toast { position: fixed; z-index: 7000; left: 50%; bottom: 72px; transform: translateX(-50%); width: max-content; max-width: min(92vw, 420px); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--text); color: var(--panel); font-size: var(--fs-body); line-height: 1.45; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.toast.show { opacity: 1; }

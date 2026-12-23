@@ -18,9 +18,9 @@
    "year": "2025",
    "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2025",
    "file": "hungary_traffic_2025.geojson",
-   "sha256": "41ffc59e91af761626e84c493f14bdda869136ae8f11b7d9b45a476ee06f2942",
-   "features": 6301,
-   "source_sha256": "0084005db777331d8b5c0b59383c28260c63d0198c13d5b639126ee89ff3a809"
+   "sha256": "680c13fdbf8f820786429de582c8f8301b5b4d642e8f30c3b16498cb2ea86e20",
+   "features": 6333,
+   "source_sha256": "de1f45db4f0bf02e13863061e76d4db68eb9d9b31699e21f6e6a0f7135ee1aa9"
   },
   {
    "id": "PL",
@@ -78,19 +78,36 @@
    "source_sha256": "70e3d6bd13d835335db15cc8b68777eafba0036b6bbc20665813b2915d2ce7ab"
   },
   {
+   "id": "ATS",
+   "label": "Austria · Salzburg",
+   "scope": "B roads drawn from 112 counters; 135 L-road counters",
+   "year": "2025",
+   "source": "Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)",
+   "file": "austria_salzburg_traffic_2025.geojson",
+   "sha256": "3992ff08f41c9b18a0b6a1f8cbf4549423bf48b336a1282b2b2b4a70566bb6ca",
+   "features": 247,
+   "source_sha256": "043c4e0a042afda635e791ddbcdb5d6b530ca9db317e552ba8e49a0b5675a65b"
+  },
+  {
    "id": "ATM",
    "label": "Austria · busy roads, other states",
-   "scope": "B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Salzburg, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland and Upper Austria",
+   "scope": "B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland, Upper Austria and Salzburg",
    "year": "not stated (EU noise mapping, round 2025)",
    "source": "EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)",
    "file": "austria_noise_roads.geojson",
-   "sha256": "b2db3898748c53a210fe102af27a006d05977102a21312e91387c2ada59eeee8",
-   "features": 1559,
-   "source_sha256": "adc9f9aaa809c4deefc44955c9c83473d6ab6a37b5f60691b23de1deadfcc4d3"
+   "sha256": "4efa8694471eb7b69789ae3207b892549685fa37386037abf115e5877cbd6c9b",
+   "features": 1446,
+   "source_sha256": "f94232c4d2c8b804d42468380f62094b11e9939557d1ce82cc6c4951afa65e54"
   }
  ],
  "coverage": {
-  "file": "coverage.geojson",
-  "sha256": "8bb33b5d9358e7aef362c75db52ea093953faa1dd3be18348e0e71bcc5b85ab9"
+  "default": {
+   "file": "coverage_default.geojson",
+   "sha256": "8c1b3dd312e0f8232b6d4c3ea6f7a4bebb67916006e86e35b76d252268c1edcf"
+  },
+  "full": {
+   "file": "coverage.geojson",
+   "sha256": "2382d7445dea05a7f3de047c293142dcbdafc30c383a6a5b2080f0de4c92d26f"
+  }
  }
 }

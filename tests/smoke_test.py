@@ -1,4 +1,4 @@
-"""Browser smoke test for the traffic map (release checklist B, C, D and the V29.3 features).
+"""Browser smoke test for the traffic map (release checklist B, C, D and the features since V29.3).
 
 Usage:  python tests/smoke_test.py [folder with index.html]   (default: the folder above tests/)
 Needs:  pip install playwright && python -m playwright install chromium
@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '17,506'  # Austria (441) is off by default
+EXPECTED_SECTIONS = '17,538'  # Austria is off by default; 237 more Hungarian sections than V29.4, redrawn along OpenStreetMap
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -48,6 +48,7 @@ FIND_PIXEL = """() => {
         if(solid){const px=r.left+x/sx,py=r.top+y/sy;const top=document.elementFromPoint(px,py);if(px>map.left+60&&px<map.right-60&&py>map.top+60&&py<map.bottom-60&&top&&top.tagName==='CANVAS'&&top.closest('#map'))return {x:px,y:py}}}
     }}
   return null}"""
+MASK_PATH = "() => { const e = [...document.querySelectorAll('.leaflet-mask-pane svg path')]; return e.length === 1 ? e[0].getAttribute('d') : e.length + ' paths' }"
 CANVAS_HASH = "() => [...document.querySelectorAll('.leaflet-overlay-pane canvas')].map(c=>c.toDataURL()).join('')"
 
 def load(ctx, url=BASE):
@@ -129,6 +130,9 @@ with sync_playwright() as p:
     pg.uncheck('#cvdPalette'); pg.wait_for_timeout(500)
     check('turning it off restores the usual colours', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h2)
     check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane svg path')"))
+    off = pg.evaluate(MASK_PATH); pg.check('.country[value^="AT"]', force=True); pg.wait_for_timeout(500)
+    on = pg.evaluate(MASK_PATH); pg.uncheck('.country[value^="AT"]', force=True); pg.wait_for_timeout(500)
+    check('Austria is shaded while it is off and clear while it is on', off != on and 'paths' not in off + on and pg.evaluate(MASK_PATH) == off, f'{len(off)} / {len(on)} characters')
     # details on click, about panel
     tap_road(pg, 'desktop 1280', touch=False)
     pg.click('#aboutBtn'); check('About the data opens', pg.is_visible('#about'))
@@ -136,7 +140,11 @@ with sync_playwright() as p:
     # credits with Esri
     pg.hover('.leaflet-control-layers'); pg.wait_for_timeout(300); pg.click('text=Esri World Street Map'); pg.wait_for_timeout(300)
     att = pg.inner_text('.leaflet-control-attribution')
-    check('OSM and GIP credits stay with the Esri base map', 'OpenStreetMap' in att and 'GIP' in att, att[:100])
+    check('OSM credit stays with the Esri base map', 'OpenStreetMap' in att and 'Data sources and licences' in att, att[:100])
+    pg.click('#creditsBtn'); pg.wait_for_timeout(200)
+    cr = pg.evaluate("() => { const h = document.getElementById('about-credits'), b = document.querySelector('#about .modal-box').getBoundingClientRect(), r = h.getBoundingClientRect(); return { seen: r.top >= b.top && r.bottom <= b.bottom, text: h.nextElementSibling.textContent + h.nextElementSibling.nextElementSibling.textContent } }")
+    check('credit line on the map opens the full list of sources', cr['seen'] and all(x in cr['text'] for x in ('SSC', 'Magyar Közút', 'GDDKiA', 'ŘSD', 'Niederösterreich', 'Burgenland', 'Oberösterreich', 'Umweltbundesamt', 'OpenStreetMap', 'GIP.at')), cr['text'][:80])
+    pg.keyboard.press('Escape')
     # shareable link
     pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(400)
     url = pg.evaluate('location.href')
@@ -154,6 +162,18 @@ with sync_playwright() as p:
     widths = pg3.evaluate("[...document.querySelectorAll('#countries label')].map(l => Math.round(l.getBoundingClientRect().width))")
     check('country buttons have equal width', len(set(widths)) == 1, str(widths))
     check('shared link: no uncaught script errors', not errs2, '; '.join(errs2)[:200])
+    ctx.close()
+
+    # ---------------- preview of comparable heavy-vehicle ratings: only through its own link
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=9/48.7/19.5&max=2')
+    calm = pg.inner_text('#n'); check('heavy-vehicle preview is off by default', 'Preview' not in pg.inner_text('#activeFilters'))
+    pg.close(); pg, errs = load(ctx, BASE + '#map=9/48.7/19.5&max=2&heavy=common')
+    more = pg.inner_text('#n')
+    check('heavy-vehicle preview changes the ratings and is labelled', 'Preview: comparable heavy vehicles' in pg.inner_text('#activeFilters') and more != calm, f'calm sections {calm} -> {more}')
+    pg.click('#activeFilters .af-reset[data-key="common"]'); pg.wait_for_timeout(500)
+    check('closing the preview restores the approved ratings', pg.inner_text('#n') == calm and 'heavy=common' not in pg.url, pg.inner_text('#n'))
+    check('preview: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- "Show my location" must not block road details
@@ -195,6 +215,27 @@ with sync_playwright() as p:
           'measured' in txt and 'heavy (' in txt and 'No breakdown by day' in txt and 'Land Oberösterreich' in txt and 'Timelkam' in txt,
           txt[:200].replace('\n', ' '))
     check('Upper Austria: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- Salzburg: counter stretch with measured workday and weekend values (B 99 Radstadt)
+    for day, value in (('WORK', '4,783'), ('WEEKEND', '5,088')):
+        ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+        pg, errs = load(ctx, BASE + f'#map=15/47.3444/13.5028&c=ATS&day={day}')
+        tap_road(pg, 'Salzburg ' + day, touch=False)
+        txt = pg.text_content('#sheetc')
+        check(f'Salzburg {day}: measured value with heavy vehicles, no day chart, counter in source details',
+              value in txt and 'measured' in txt and 'heavy (' in txt and 'No breakdown by day' in txt and 'Land Salzburg' in txt and 'Radstadt' in txt,
+              txt[:200].replace('\n', ' '))
+        check(f'Salzburg {day}: no uncaught script errors', not errs, '; '.join(errs)[:200])
+        ctx.close()
+
+    # ---------------- Hungary: a section hidden in V29.4 and redrawn in V29.5 (road 11)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=15/47.8145/18.8028&c=HU')
+    tap_road(pg, 'redrawn Hungarian road 11', touch=False)
+    txt = pg.text_content('#sheetc')
+    check('Hungary: redrawn road 11 is on the map with its count', '3,810' in txt, txt[:200].replace('\n', ' '))
+    check('Hungary: no uncaught script errors on the redrawn road', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- Austria elsewhere: busy road from EU noise mapping (Tyrol, B 171a)
@@ -239,6 +280,19 @@ with sync_playwright() as p:
     check('phone: Filters button counts active filters', pg.inner_text('#menu') == 'Filters (1)', pg.inner_text('#menu'))
     check('phone: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
+
+    # ---------------- phone: a real tap on the legend title opens it, and messages show with the panel closed
+    for w, h in ((360, 740), (390, 844), (430, 932)):
+        ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)  # location not allowed
+        pg, errs = load(ctx)
+        r = pg.evaluate("() => { const r = document.getElementById('legendTitle').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }")
+        pg.touchscreen.tap(*r); pg.wait_for_timeout(400)
+        check(f'phone {w}: tapping the legend opens it', pg.evaluate("() => { const l = document.getElementById('legend'), r = l.getBoundingClientRect(); return l.open && r.top > 0 && r.bottom <= innerHeight }"))
+        if w == 390:
+            pg.click('.locate-btn a'); pg.wait_for_timeout(900)
+            check('phone: message about blocked location is visible on the map', pg.evaluate("() => { const t = document.getElementById('toast'); return getComputedStyle(t).opacity === '1' && /location is not available/.test(t.textContent) }"))
+        check(f'phone {w}: no uncaught script errors', not errs, '; '.join(errs)[:200])
+        ctx.close()
     b.close()
 
 check('no requests to outside sites except map tiles and town search', not outside, '; '.join(sorted(set(outside)))[:200])

@@ -34,6 +34,12 @@ export function heavyPenalty(heavy, total) {
   return Math.min(3, pen);
 }
 
+// PREVIEW ONLY, not approved: opened with #heavy=common, off by default.
+// Slovak counts include light vans up to 3.5 t; Czech (TV), Hungarian and Polish ones do not.
+// The factor estimates the truck-and-bus part from official counts on both sides of the borders.
+// It changes the rating only; the road details keep the official number.
+export const HEAVY_COMMON = { SK: 0.5 };
+
 export const CLASS_LABELS = { I: 'Primary road · Class I', II: 'Secondary road · Class II', III: 'Minor road · Class III' };
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

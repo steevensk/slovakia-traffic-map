@@ -1,8 +1,23 @@
-# Traffic map for cyclists · V29.3 (production)
+# Traffic map for cyclists · V29.5 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 22 December 2026, replacing V29.1. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.3-candidate/` is the same build).
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 23 December 2026, replacing V29.3 (kept in `V29.3-candidate/` and in the project folder as `releases/prod_v29_3.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.5-candidate/` is the same build).
 
-## What changed since V29.1
+## What changed since V29.4
+
+- **Hungary: 237 more sections on the map** (6,333 instead of 6,096). 410 of 421 wrong lines, and 180 doubtful ones, are redrawn along OpenStreetMap roads with the same number. The 11 sections that could not be redrawn with confidence are in `docs/hungary_hidden_sections_v29_5.csv`. Traffic values of the sections already shown are identical; one of them (road 47, km 199.95 to 206.67) is hidden now because its line does not meet the next section.
+- **Salzburg: 247 counters of the 2025 census** (dataset `ATS`), 769 km, with heavy vehicles and measured workday and weekend values. They replace 318 of the 382 km of EU noise-mapping roads in Salzburg, which had an annual total only.
+- `tools/prepare_data.py --only ID` updates single datasets and keeps the others.
+
+## What changed in V29.4
+
+- **Phone legend.** The source credit on the map is now one short line that opens the full list in About. The former five-line credit covered the collapsed legend on phones, so tapping it did nothing.
+- **Visible messages.** "Location not available" and "Link copied" appear at the bottom of the map instead of inside the filter panel, which is closed on phones.
+- **Hungary: 205 wrongly drawn sections hidden** (1,230 km on 62 roads). Their lines zigzagged or were squashed into a short stub. The list is in `docs/hungary_hidden_sections.csv`; all other sections are unchanged. Replaced in V29.5: most are redrawn, see above.
+- **Austria is shaded as "No data" while it is switched off.** `data/manifest.json` now lists two covered areas, `default` (without Austria) and `full`.
+- **About** says that sources count different vehicles as heavy (Slovakia includes light vans up to 3.5 t).
+- **Preview, off by default:** `#heavy=common` rates Slovakia on an estimated truck-and-bus number (`HEAVY_COMMON` in `js/config.js`). It changes the rating only, is labelled on the map, and is not approved for production.
+
+## What changed in V29.3 (since V29.1)
 
 Lower Austria added from 128 permanent counters (B roads drawn halfway to the next counter, L roads 1 km at the counter, measured weekday values), plus 115 km of busy roads without a counter from the EU noise-mapping data (annual value only).
 
