@@ -5,18 +5,21 @@ What it does (and nothing else):
   * rounds coordinates to 5 decimals (about 1 m) and removes points closer than
     the tolerance with Douglas-Peucker simplification (default 1.5 m);
   * writes compact JSON;
-  * keeps every feature and every property exactly as in the source;
+  * keeps every feature, and of its properties only those listed in FIELDS (what the
+    map and the tests read), with values exactly as in the source;
   * builds the area the datasets cover (roads buffered by a few km), used to
     shade "no data" areas on the map: coverage.geojson for all datasets and
     coverage_default.geojson without Austria, which is switched off by default;
-  * writes data/manifest.json with each file's SHA-256 (used for cache-busting);
-  * verifies the result: same feature count and order, identical properties,
+  * writes data/manifest.json with each file's SHA-256 (used for cache-busting), size
+    and kept fields;
+  * verifies the result: same feature count and order, identical kept properties,
     and every simplified line within the tolerance of the original.
 
 Usage:
   python tools/prepare_data.py --src <folder with source GeoJSONs> --out data
   python tools/prepare_data.py --src <folder> --out data --only HU ATS    update these datasets, keep the others as they are
   python tools/prepare_data.py --out data --coverage-only     rebuild only the two areas from the files in data
+  python tools/prepare_data.py --out data --fields-only       drop unlisted properties from the files in data, lines untouched
 """
 from __future__ import annotations
 import argparse, hashlib, json, sys, warnings
@@ -58,6 +61,27 @@ DATASETS = [
          year="not stated (EU noise mapping, round 2025)",
          source="EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)"),
 ]
+
+# The properties that reach the visitor. Everything else stays in the source files.
+# tests/ratings_test.mjs fails if js/data.js reads a property that is not listed here.
+FIELDS = {
+    "SK": "r c s t o m k d u",
+    "HU": "road road_display county_display category station start_chainage_m end_chainage_m aadt_motor aadt_total "
+          "aadt_heavy_motor bus_single bus_articulated truck_solo truck_trailer truck_artic_special "
+          "profile data_source source_year last_count_year accuracy_pct",
+    "PL": "road roadDisplay name voivodeship network gpr_id average heavyCount workday_total workday_heavy "
+          "summer_total summer_heavy confidenceTier note historicalNote source dataYear officialLengthKm",
+    "CZ": "road roadDisplay name region network section_id average heavyCount confidenceTier note source officialLengthKm",
+    "AT": "road roadDisplay name network section_id station stationName average heavyCount trafficYear countType confidenceTier note",
+    "ATN": "road roadDisplay name network kind station stationName stationKm directions municipality average heavyCount note "
+           "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy",
+    "ATO": "road roadDisplay network station stationName stationKm municipality countType average heavyCount "
+           "workday workday_heavy trafficYear",
+    "ATS": "road roadDisplay network station stationName stationKm countType average heavyCount "
+           "workday workday_heavy weekend weekend_heavy",
+    "ATM": "road roadDisplay name network region noiseId average heavyCount confidence note",
+}
+FIELDS = {k: v.split() for k, v in FIELDS.items()}
 
 TO_M = Transformer.from_crs("EPSG:4326", "EPSG:3035", always_xy=True).transform
 TO_DEG = Transformer.from_crs("EPSG:3035", "EPSG:4326", always_xy=True).transform
@@ -133,6 +157,27 @@ def write_coverage(areas: dict, out: Path) -> dict:
     return entries
 
 
+def kept_properties(ds_id: str, props: dict) -> dict:
+    return {k: props[k] for k in FIELDS[ds_id] if k in props}
+
+
+def file_entry(ds_id: str, p: Path) -> dict:
+    return {"sha256": sha256(p), "bytes": p.stat().st_size, "fields": FIELDS[ds_id]}
+
+
+def drop_unlisted_fields(manifest: dict, out: Path):
+    """Remove unlisted properties from the files in the data folder. Lines and values are not touched."""
+    for entry in manifest["datasets"]:
+        p = out / entry["file"]
+        before = p.stat().st_size
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for f in d["features"]:
+            f["properties"] = kept_properties(entry["id"], f["properties"])
+        p.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        entry.update(file_entry(entry["id"], p))
+        print(f"{entry['id']}: {before / 1e6:.2f} MB -> {entry['bytes'] / 1e6:.2f} MB")
+
+
 def write_manifest(manifest: dict, out: Path):
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -145,6 +190,7 @@ def main():
     ap.add_argument("--decimals", type=int, default=5)
     ap.add_argument("--coverage-buffer-km", type=float, default=6.0)
     ap.add_argument("--coverage-only", action="store_true")
+    ap.add_argument("--fields-only", action="store_true")
     ap.add_argument("--only", nargs="+", metavar="ID", help="update these datasets only")
     a = ap.parse_args()
     out = Path(a.out)
@@ -155,8 +201,13 @@ def main():
              for d in manifest["datasets"]}, out)
         write_manifest(manifest, out)
         return
+    if a.fields_only:
+        manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        drop_unlisted_fields(manifest, out)
+        write_manifest(manifest, out)
+        return
     if not a.src:
-        ap.error("--src is needed unless --coverage-only is used")
+        ap.error("--src is needed unless --coverage-only or --fields-only is used")
     src = Path(a.src)
     out.mkdir(parents=True, exist_ok=True)
     manifest = {"datasets": []}
@@ -180,22 +231,22 @@ def main():
             ng = slim_geometry(g, a.tolerance_m, a.decimals) if g else None
             if g:
                 worst = max(worst, max_deviation_m(g, ng))
-            nf = {"type": "Feature", "properties": f.get("properties"), "geometry": ng}
+            nf = {"type": "Feature", "properties": kept_properties(ds["id"], f["properties"]), "geometry": ng}
             new_feats.append(nf)
         od = {"type": "FeatureCollection", "features": new_feats}
         op = out / ds["file"]
         op.write_text(json.dumps(od, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         # verification
         chk = json.loads(op.read_text(encoding="utf-8"))["features"]
-        same_props = len(chk) == len(feats) and all(x["properties"] == y.get("properties") for x, y in zip(chk, feats))
+        same_props = len(chk) == len(feats) and all(
+            x["properties"] == kept_properties(ds["id"], y["properties"]) for x, y in zip(chk, feats))
         line_ok = worst <= a.tolerance_m + 1.0  # + rounding (<1 m)
         ok &= same_props and line_ok
-        print(f"{ds['id']}: {len(feats)} features, properties identical={same_props}, "
+        print(f"{ds['id']}: {len(feats)} features, kept properties identical={same_props}, "
               f"max deviation {worst:.2f} m, {sp.stat().st_size/1e6:.1f} MB -> {op.stat().st_size/1e6:.1f} MB")
         areas[ds["id"]] = dataset_area(new_feats, a.coverage_buffer_km)
         entry = {k: ds[k] for k in ("id", "label", "scope", "year", "source")}
-        entry.update(file=ds["file"], sha256=sha256(op), features=len(feats),
-                     source_sha256=sha256(sp))
+        entry.update(file=ds["file"], features=len(feats), source_sha256=sha256(sp), **file_entry(ds["id"], op))
         manifest["datasets"].append(entry)
     manifest["coverage"] = write_coverage(areas, out)
     write_manifest(manifest, out)

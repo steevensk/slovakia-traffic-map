@@ -7,9 +7,21 @@
    "year": "2022/2023",
    "source": "Slovenská správa ciest (SSC), Celoštátne sčítanie dopravy 2022/2023",
    "file": "slovakia_traffic_2022_2023.geojson",
-   "sha256": "3044962b4e357140c6812cf80ade41bbafcbdc9179d73984cb93ef22b0ebdc4f",
+   "sha256": "1a68e08ffc23e26f73381c98123b4498de5ecabf032c9ad00d7c1abb935815d8",
    "features": 2608,
-   "source_sha256": "9fe6fd0030dfd1d5764cc2f1fe4cfe43a101f9eae8fd541c4103e5157dba060c"
+   "source_sha256": "9fe6fd0030dfd1d5764cc2f1fe4cfe43a101f9eae8fd541c4103e5157dba060c",
+   "bytes": 1786990,
+   "fields": [
+    "r",
+    "c",
+    "s",
+    "t",
+    "o",
+    "m",
+    "k",
+    "d",
+    "u"
+   ]
   },
   {
    "id": "HU",
@@ -18,9 +30,32 @@
    "year": "2025",
    "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2025",
    "file": "hungary_traffic_2025.geojson",
-   "sha256": "680c13fdbf8f820786429de582c8f8301b5b4d642e8f30c3b16498cb2ea86e20",
+   "sha256": "84d8ffcb0f40a85442f1a5a32f6302facfbb2d29e85d838a41d628dc7fa4aed2",
    "features": 6333,
-   "source_sha256": "de1f45db4f0bf02e13863061e76d4db68eb9d9b31699e21f6e6a0f7135ee1aa9"
+   "source_sha256": "de1f45db4f0bf02e13863061e76d4db68eb9d9b31699e21f6e6a0f7135ee1aa9",
+   "bytes": 5461976,
+   "fields": [
+    "road",
+    "road_display",
+    "county_display",
+    "category",
+    "station",
+    "start_chainage_m",
+    "end_chainage_m",
+    "aadt_motor",
+    "aadt_total",
+    "aadt_heavy_motor",
+    "bus_single",
+    "bus_articulated",
+    "truck_solo",
+    "truck_trailer",
+    "truck_artic_special",
+    "profile",
+    "data_source",
+    "source_year",
+    "last_count_year",
+    "accuracy_pct"
+   ]
   },
   {
    "id": "PL",
@@ -29,9 +64,30 @@
    "year": "2025",
    "source": "GDDKiA, Generalny Pomiar Ruchu 2025",
    "file": "poland_traffic_2025.geojson",
-   "sha256": "444b81a94e48e3bb837d9afad77f97d2a5d08c9ce55352aa85048bdbb451c2ac",
+   "sha256": "8efa346fbb59ce8398c3f568bf109d6d3055e095d054a644dbff7d47da3a2d5a",
    "features": 1200,
-   "source_sha256": "835fb1ef58cb214fb1d583c6b787e9d818bd421afbf904640d5c1f6ef3f82c54"
+   "source_sha256": "835fb1ef58cb214fb1d583c6b787e9d818bd421afbf904640d5c1f6ef3f82c54",
+   "bytes": 1714211,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "name",
+    "voivodeship",
+    "network",
+    "gpr_id",
+    "average",
+    "heavyCount",
+    "workday_total",
+    "workday_heavy",
+    "summer_total",
+    "summer_heavy",
+    "confidenceTier",
+    "note",
+    "historicalNote",
+    "source",
+    "dataYear",
+    "officialLengthKm"
+   ]
   },
   {
    "id": "CZ",
@@ -40,9 +96,24 @@
    "year": "2025",
    "source": "ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)",
    "file": "czech_traffic_2025.geojson",
-   "sha256": "e83c15ac2c5e6c0cb8934d916fb430e9c8fa4c47ea5814ae99d61ad28a7082d5",
+   "sha256": "f6674d96a87c3ca10c54c74398359c7718303a35949580d3372ecd190ed08ef7",
    "features": 7397,
-   "source_sha256": "49641e646d55ef99364ac9a572814d9748974931fca67b3b88615aec003d5fb5"
+   "source_sha256": "49641e646d55ef99364ac9a572814d9748974931fca67b3b88615aec003d5fb5",
+   "bytes": 8437071,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "name",
+    "region",
+    "network",
+    "section_id",
+    "average",
+    "heavyCount",
+    "confidenceTier",
+    "note",
+    "source",
+    "officialLengthKm"
+   ]
   },
   {
    "id": "AT",
@@ -51,9 +122,25 @@
    "year": "2008–2023 (latest count per section, mostly 2023)",
    "source": "Land Burgenland, Verkehrszählung Dauerzählstellen und Zählabschnitte 2008–2023 (CC BY 4.0, data.gv.at); geometry GIP",
    "file": "austria_burgenland_traffic_2023.geojson",
-   "sha256": "1b4b80002b08bb2fb13b365e0c7fcf6b55301ed7d68409392daa256585e18674",
+   "sha256": "9b96b994373c0aa467291849adea1d55320c7d08dcab563469861a9bc149a3b5",
    "features": 263,
-   "source_sha256": "f4290d782469246d2d7965c4a4a096e7971f72842e6e768d78ed6a60d6a218d6"
+   "source_sha256": "f4290d782469246d2d7965c4a4a096e7971f72842e6e768d78ed6a60d6a218d6",
+   "bytes": 351377,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "name",
+    "network",
+    "section_id",
+    "station",
+    "stationName",
+    "average",
+    "heavyCount",
+    "trafficYear",
+    "countType",
+    "confidenceTier",
+    "note"
+   ]
   },
   {
    "id": "ATN",
@@ -62,9 +149,37 @@
    "year": "2025 (noise-mapping stretches: year not stated)",
    "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP",
    "file": "austria_lower_traffic_2025.geojson",
-   "sha256": "00914a1d29dc148712cd98dbf16862bfa50e8f33f6d0ca5384707d48dc5a31f9",
+   "sha256": "6b8bf23b5e8e04f21982731734e861cb5bee72afd0301114dac8278d2e544d94",
    "features": 178,
-   "source_sha256": "7168ab7b0efdf50d8ea126b906e7dcea992f3b6f0aa69075bc4089d749f6e85b"
+   "source_sha256": "7168ab7b0efdf50d8ea126b906e7dcea992f3b6f0aa69075bc4089d749f6e85b",
+   "bytes": 492262,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "name",
+    "network",
+    "kind",
+    "station",
+    "stationName",
+    "stationKm",
+    "directions",
+    "municipality",
+    "average",
+    "heavyCount",
+    "note",
+    "workday",
+    "workday_heavy",
+    "mon",
+    "mon_heavy",
+    "tuethu",
+    "tuethu_heavy",
+    "fri",
+    "fri_heavy",
+    "sat",
+    "sat_heavy",
+    "sunhol",
+    "sunhol_heavy"
+   ]
   },
   {
    "id": "ATO",
@@ -73,9 +188,25 @@
    "year": "2015–2025 (latest full-year count per counter, mostly 2025)",
    "source": "Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)",
    "file": "austria_upper_traffic.geojson",
-   "sha256": "f4a2382fea5665ef87cc31ad1fc563f4df97f86c78ee003b62f7c3974bde3797",
+   "sha256": "82935c1190b597bef52e1d11ae8aa663346bf29f370617746f58600be1cce490",
    "features": 134,
-   "source_sha256": "70e3d6bd13d835335db15cc8b68777eafba0036b6bbc20665813b2915d2ce7ab"
+   "source_sha256": "70e3d6bd13d835335db15cc8b68777eafba0036b6bbc20665813b2915d2ce7ab",
+   "bytes": 403791,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "network",
+    "station",
+    "stationName",
+    "stationKm",
+    "municipality",
+    "countType",
+    "average",
+    "heavyCount",
+    "workday",
+    "workday_heavy",
+    "trafficYear"
+   ]
   },
   {
    "id": "ATS",
@@ -84,9 +215,25 @@
    "year": "2025",
    "source": "Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)",
    "file": "austria_salzburg_traffic_2025.geojson",
-   "sha256": "3992ff08f41c9b18a0b6a1f8cbf4549423bf48b336a1282b2b2b4a70566bb6ca",
+   "sha256": "12483d4556be4f5b1a79bebdd4b461d1fae2bf212cc81e8dc2c386fc79eb6c48",
    "features": 247,
-   "source_sha256": "043c4e0a042afda635e791ddbcdb5d6b530ca9db317e552ba8e49a0b5675a65b"
+   "source_sha256": "043c4e0a042afda635e791ddbcdb5d6b530ca9db317e552ba8e49a0b5675a65b",
+   "bytes": 325208,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "network",
+    "station",
+    "stationName",
+    "stationKm",
+    "countType",
+    "average",
+    "heavyCount",
+    "workday",
+    "workday_heavy",
+    "weekend",
+    "weekend_heavy"
+   ]
   },
   {
    "id": "ATM",
@@ -95,9 +242,22 @@
    "year": "not stated (EU noise mapping, round 2025)",
    "source": "EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)",
    "file": "austria_noise_roads.geojson",
-   "sha256": "4efa8694471eb7b69789ae3207b892549685fa37386037abf115e5877cbd6c9b",
+   "sha256": "2d2239352616b0430f5d109f867466dfa97d42fa08b53125162bc540b3b53274",
    "features": 1446,
-   "source_sha256": "f94232c4d2c8b804d42468380f62094b11e9939557d1ce82cc6c4951afa65e54"
+   "source_sha256": "f94232c4d2c8b804d42468380f62094b11e9939557d1ce82cc6c4951afa65e54",
+   "bytes": 1023688,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "name",
+    "network",
+    "region",
+    "noiseId",
+    "average",
+    "heavyCount",
+    "confidence",
+    "note"
+   ]
   }
  ],
  "coverage": {

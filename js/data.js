@@ -189,41 +189,65 @@ export const ADAPTERS = {
   }
 };
 
-export async function fetchJson(url, onBytes) {
-  const r = await fetch(url, { cache: 'default' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  if (!onBytes || !r.body) return r.json();
-  const reader = r.body.getReader(); const chunks = []; let got = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onBytes(got); }
-  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
-  return JSON.parse(new TextDecoder().decode(buf));
+// A download that receives nothing for this long counts as failed, so it can be retried.
+const STALL_MS = 30000;
+
+export async function fetchJson(url, onBytes = () => {}, cache = 'default') {
+  const abort = new AbortController();
+  let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => abort.abort(), STALL_MS); };
+  alive();
+  try {
+    const r = await fetch(url, { cache, signal: abort.signal });
+    if (!r.ok) throw new Error('error ' + r.status);
+    const reader = r.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; alive(); chunks.push(value); got += value.length; onBytes(got); }
+    const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+    return JSON.parse(new TextDecoder().decode(buf));
+  } catch (e) {
+    if (abort.signal.aborted) throw new Error('no answer from the server');
+    if (e instanceof SyntaxError) throw new Error('the file is damaged');
+    if (e instanceof TypeError) throw new Error('no connection');
+    throw e;
+  } finally { clearTimeout(timer); }
 }
 
 export async function loadManifest() {
-  const r = await fetch(DATA + 'manifest.json', { cache: 'no-cache' });
-  if (!r.ok) throw new Error('manifest HTTP ' + r.status);
-  return r.json();
+  const m = await fetchJson(DATA + 'manifest.json', undefined, 'no-cache');
+  if (!Array.isArray(m?.datasets) || !m.datasets.length) throw new Error('the file is damaged');
+  return m;
 }
 
-// Returns {features, total, hidden} for one dataset entry of the manifest.
+// A line, or several lines, that the map can draw.
+const isPoint = c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+const isLine = l => Array.isArray(l) && l.length > 1 && l.every(isPoint);
+function drawable(g) {
+  if (g?.type === 'LineString') return isLine(g.coordinates);
+  return g?.type === 'MultiLineString' && Array.isArray(g.coordinates) && g.coordinates.length > 0 && g.coordinates.every(isLine);
+}
+
+// Returns {features, noCount, broken} for one dataset entry of the manifest.
+// A road whose record or line is unusable is left out and logged; it never stops the others.
 export async function loadDataset(ds, onBytes) {
   const url = `${DATA}${ds.file}?v=${(ds.sha256 || '').slice(0, 12)}`;
   const gj = await fetchJson(url, onBytes);
   const adapter = ADAPTERS[ds.adapter || ds.id];
   if (!adapter) throw new Error(`no adapter for ${ds.id}`);
-  const all = (gj.features || []).filter(f => f.geometry);
+  if (!Array.isArray(gj?.features)) throw new Error('the file is damaged');
   const kept = [];
-  let noCount = 0, outOfScope = 0;
-  for (const f of all) {
-    const p = f.properties || {};
-    const n = adapter(p);
+  let noCount = 0, broken = 0;
+  for (const f of gj.features) {
+    let n;
+    try {
+      n = adapter(f.properties);
+      if (!drawable(f.geometry)) throw new Error('unusable line');
+    } catch (e) { broken++; console.warn(`${ds.id}: road ${n?.road || '?'} left out (${e.message})`); continue; }
     n.country = ds.id;
     n.meta = n.meta.filter(x => x !== null && x !== undefined && String(x).trim() !== '').map(String);
-    if (n.cls === 'ME' || !n.cls) { outOfScope++; continue; }
+    if (n.cls === 'ME' || !n.cls) continue;
     if (n.aadt === null) { noCount++; continue; }   // missing count: hidden, never shown as quiet
     n.km = lengthKm(f.geometry);
     f.n = n;
     kept.push(f);
   }
-  return { features: kept, total: all.length, noCount, outOfScope };
+  return { features: kept, noCount, broken };
 }

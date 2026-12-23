@@ -4,12 +4,13 @@
 import { CYCLE_BANDS } from './config.js';
 import { state, isShown } from './model.js';
 
-let map, halo, line, highlight = null, features = [];
+let map, renderer, highlight = null;
+const layers = []; // one { halo, line } pair per batch of roads added to the map
 const masks = {}; // grey shading per covered area: 'default' without Austria, 'full' with it
 // One canvas for all roads, drawn 25% beyond the screen on each side (a 50% margin made
 // every redraw about 5x slower in tests). Clicks and hover use the visible line itself,
 // widened by the renderer's tolerance (bigger for touch), so no invisible hit layer is drawn.
-const renderer = () => L.canvas({ padding: .25, tolerance: matchMedia('(pointer:coarse)').matches ? 9 : 3 });
+const makeRenderer = () => L.canvas({ padding: .25, tolerance: matchMedia('(pointer:coarse)').matches ? 9 : 3 });
 // Colours that follow the page theme (canvas needs resolved values, so read them once per theme change).
 let HALO = '#fff', MASK = { line: '#4a5562', fill: '#6b7785', op: .28 };
 function readTheme() {
@@ -68,30 +69,32 @@ export function initPanes(m) {
   map.createPane('hlPane').style.zIndex = 390;
 }
 
-export function initLayers(m, feats, onPick, tooltipHtml) {
-  map = m; features = feats; readTheme();
+// Adds a batch of roads: the default countries at the start, Austria or a retried country later.
+export function addRoads(feats, onPick, tooltipHtml) {
+  if (!feats.length) return;
+  if (!renderer) { renderer = makeRenderer(); readTheme(); map.on('zoomend', restyle); }
   // Draw busier roads first so quiet roads sit on top where lines cross.
   const order = feats.slice().sort((a, b) => b.n.band - a.n.band);
   const fc = { type: 'FeatureCollection', features: order };
-  const r = renderer();
-  halo = L.geoJSON(fc, { renderer: r, interactive: false, style: haloStyle }).addTo(map);
+  const halo = L.geoJSON(fc, { renderer, interactive: false, style: haloStyle }).addTo(map);
   const hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  line = L.geoJSON(fc, {
-    renderer: r, style: lineStyle,
+  const line = L.geoJSON(fc, {
+    renderer, style: lineStyle,
     onEachFeature: (f, l) => {
       if (hover) l.bindTooltip(() => isVisible(f) ? tooltipHtml(f) : '', { sticky: true, opacity: .97 });
       l.on('click', e => { if (!isVisible(f)) return; l.closeTooltip?.(); L.DomEvent.stopPropagation(e); onPick(f); });
       l.on('tooltipopen', e => { if (!isVisible(f)) l.closeTooltip(); });
     }
   }).addTo(map);
-  map.on('zoomend', restyle);
+  layers.push({ halo, line });
 }
 
 export function restyle() {
-  if (!line) return;
-  halo.setStyle(haloStyle); line.setStyle(lineStyle);
-  // Hidden roads must not catch clicks meant for a visible road nearby.
-  line.eachLayer(l => { l.options.interactive = isVisible(l.feature); });
+  for (const { halo, line } of layers) {
+    halo.setStyle(haloStyle); line.setStyle(lineStyle);
+    // Hidden roads must not catch clicks meant for a visible road nearby.
+    line.eachLayer(l => { l.options.interactive = isVisible(l.feature); });
+  }
 }
 
 export function highlightFeatures(fs) {
@@ -114,8 +117,10 @@ export function boundsOf(fs) {
   return b.isValid() ? b : null;
 }
 
-// Grey shading outside the covered area. Two areas are loaded: 'default' leaves Austria out and is
-// used while Austria is switched off, so its empty area does not look covered.
+// Grey shading outside the covered area. There are two areas: 'default' leaves Austria out and is
+// used while Austria is switched off, so its empty area does not look covered. 'full' is loaded with
+// Austria; until it is there, the default one stays.
+export const coverageKind = () => [...state.countries].some(id => id.startsWith('AT')) ? 'full' : 'default';
 export function setCoverage(kind, geojson) {
   const g = geojson.features[0].geometry;
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
@@ -129,7 +134,7 @@ export function setCoverage(kind, geojson) {
   updateCoverage();
 }
 export function updateCoverage() {
-  const kind = [...state.countries].some(id => id.startsWith('AT')) ? 'full' : 'default';
+  const kind = masks[coverageKind()] ? coverageKind() : 'default';
   for (const [k, layer] of Object.entries(masks)) {
     if (state.coverageMask && k === kind) layer.addTo(map); else layer.remove();
   }
