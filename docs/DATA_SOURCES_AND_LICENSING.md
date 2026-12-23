@@ -36,7 +36,6 @@ Because parts of the five GeoJSON files are derived from OpenStreetMap, the file
 | Service | Use | Policy to respect |
 |---|---|---|
 | OpenStreetMap tile servers / chosen base map provider | Background tiles | Tile usage policy: attribution, no heavy or bulk use. A busy public site should move to a commercial or self-hosted tile provider. |
-| Esri World Imagery (if offered) | Satellite background | Esri terms; attribution "Esri" plus sources |
 | Nominatim (nominatim.openstreetmap.org) | Town search | Max 1 request per second, no autocomplete-as-you-type, valid referer. The map only searches on submit. |
 | Leaflet 1.9.4 | Map library | BSD-2-Clause, bundled under `vendor/leaflet/` with its LICENSE |
 
