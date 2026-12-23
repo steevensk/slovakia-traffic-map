@@ -2,6 +2,7 @@
 // production logic (annual average) and the V29.2 weekday logic. Lower Austria
 // (ATN, new in V29.3) uses its measured weekday columns with the same bands; Upper Austria (ATO)
 // its measured workday value; Salzburg (ATS) its measured workday and weekend values; the noise-mapping roads (ATM) the annual value only.
+// It also fails if js/data.js reads a property that tools/prepare_data.py doesn't keep in the data files.
 // Usage: node tests/ratings_test.mjs [data folder]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -49,10 +50,12 @@ function prodBand(c, p, day) {
 }
 // ---------------------------------------------------------------------------
 let checked = 0, bad = 0;
+const missing = new Set();
 for (const ds of manifest.datasets) {
   const gj = JSON.parse(readFileSync(join(dir, ds.file), 'utf8'));
   for (const f of gj.features) {
-    const p = f.properties; const n = ADAPTERS[ds.id](p); n.country = ds.id;
+    const p = f.properties, seen = new Proxy(p, { get(o, k) { if (!ds.fields.includes(k)) missing.add(`${ds.id}.${String(k)}`); return o[k]; } });
+    const n = ADAPTERS[ds.id](seen); n.country = ds.id;
     if (n.cls === 'ME' || !n.cls || n.aadt === null) continue;
     for (const day of ['AVG', 'WORK', 'WEEKEND', 'Mon', 'Fri', 'Sat', 'Sun']) {
       state.skProfile = 'AVG';
@@ -62,4 +65,5 @@ for (const ds of manifest.datasets) {
   }
 }
 console.log(`${checked} ratings checked against V29.1/V29.2 logic, ${bad} mismatches`);
-process.exit(bad ? 1 : 0);
+if (missing.size) console.log('Read by js/data.js but not kept in the data files:', [...missing].join(', '));
+process.exit(bad || missing.size ? 1 : 0);

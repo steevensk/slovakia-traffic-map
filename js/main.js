@@ -2,22 +2,21 @@
 import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, DAY_CHOICES, OLD_DAY, applyPalette, paletteName } from './config.js';
 import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
-import { initPanes, initLayers, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, isVisible } from './maplayers.js';
+import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible } from './maplayers.js';
 import { detailsHtml, tooltipHtml, esc, countryName } from './popup.js';
 import { roadSearchGroups, townSearch, roadResultHtml } from './search.js';
 
 const $ = id => document.getElementById(id);
 const isMob = () => matchMedia('(max-width:768px)').matches;
 let map, manifest, FEATURES = [], searchMarker = null, selectedRoad = null, markRenderer = null;
+let groups = [];  // one per country switch: { key, ids, label, wip }; Austria's datasets share one
+const load = {};  // per dataset: { state: 'idle' | 'loading' | 'ok' | 'failed', bytes, n, noCount, broken, error, done }
 
 // ---------- map
 function createMap() {
   map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom);
   initPanes(map);
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
-  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Map tiles © Esri, road lines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
-  osm.addTo(map);
-  L.control.layers({ 'OpenStreetMap': osm, 'Esri World Street Map': esri }, null, { position: 'topright', collapsed: true }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   // One short line on the map; the full list of sources is in About. The former five-line credit
   // covered the collapsed legend on phones, so it could not be opened.
   map.attributionControl.setPrefix(false).addAttribution('<button type="button" id="creditsBtn" class="credits">Data sources and licences</button>');
@@ -114,12 +113,14 @@ function update() {
   recompute(FEATURES);
   restyle();
   updateCoverage();
+  loadCoverage();
   buildLegend();
   updateSummary();
   writeRating();
   if (selectedRoad) { if (isVisible(selectedRoad)) $('sheetc').innerHTML = detailsHtml(selectedRoad); else closeSheet(); }
   updateFilterCount();
   renderActiveFilters();
+  renderNotice();
   writeHash();
 }
 
@@ -160,8 +161,9 @@ function updateSummary() {
     const v = f.n.v; n++; km += f.n.km; wsum += v.total * f.n.km;
     if (v.heavy !== null) { hs += v.heavy * f.n.km; ts += v.total * f.n.km; }
   }
-  $('n').textContent = n.toLocaleString('en');
-  $('km').textContent = Math.round(km).toLocaleString('en');
+  const waiting = !n && Object.values(load).some(l => l.state === 'loading');
+  $('n').textContent = waiting ? '—' : n.toLocaleString('en');
+  $('km').textContent = waiting ? '—' : Math.round(km).toLocaleString('en');
   $('avg').textContent = km ? Math.round(wsum / km).toLocaleString('en') : '—';
   $('share').textContent = ts ? (100 * hs / ts).toFixed(1) + '%' : '—';
 }
@@ -201,20 +203,41 @@ function writeHash() {
   const s = '#' + stateParams().toString().replace(/%2F/g, '/').replace(/%2C/g, ',');
   if (location.hash !== s) history.replaceState(null, '', s);
 }
-function readHash() {
+// The part of Europe a link may point to. Anything else (or an unreadable position) opens the standard view.
+const LINK_AREA = { south: 40, north: 58, west: 2, east: 32 };
+function parseView(text) {
+  const parts = text.split('/');
+  if (parts.length !== 3 || parts.some(x => !x.trim())) return undefined;
+  const [zoom, lat, lng] = parts.map(Number), a = LINK_AREA;
+  return zoom >= 0 && zoom <= 19 && lat >= a.south && lat <= a.north && lng >= a.west && lng <= a.east ? { zoom, lat, lng } : undefined;
+}
+// Sets the filters from the address; returns the map position in it, if any.
+// What is missing gets its standard value; so does what cannot be read, with a message.
+function applyLink() {
   const p = new URLSearchParams(location.hash.slice(1));
+  let unreadable = false;
+  const read = (key, parse, standard) => {
+    if (!p.has(key)) return standard;
+    const v = parse(p.get(key));
+    if (v === undefined) unreadable = true;
+    return v === undefined ? standard : v;
+  };
+  const listOf = allowed => text => {
+    const given = text.split(',').filter(Boolean), known = given.filter(x => allowed.includes(x));
+    return given.length && !known.length ? undefined : new Set(known);
+  };
   let saved = null; try { saved = localStorage.getItem('palette'); } catch (e) {}
-  const pal = p.get('palette') || saved;
-  if (pal === 'cvd' || pal === 'current') applyPalette(pal);
-  const day = OLD_DAY[p.get('day')] || p.get('day'); if (DAY_CHOICES.includes(day)) state.day = day;
-  if (p.get('hv') === '0') state.truckRisk = false;
-  const mx = Number(p.get('max')); if (Number.isInteger(mx) && mx >= 0 && mx <= 7 && p.has('max')) state.maxRating = ratingGroup(mx);
-  if (p.get('heavy') === 'common') state.commonHeavy = true;
-  if (p.get('mask') === '0') state.coverageMask = false;
-  if (p.has('c')) state.countries = new Set(p.get('c').split(',').filter(Boolean));
-  if (p.has('cls')) state.cats = new Set(p.get('cls').split(',').filter(x => ['I', 'II', 'III'].includes(x)));
-  const m = (p.get('map') || '').split('/').map(Number);
-  return m.length === 3 && m.every(Number.isFinite) ? { zoom: m[0], lat: m[1], lng: m[2] } : null;
+  applyPalette(p.get('palette') || saved);
+  state.day = read('day', v => { const d = OLD_DAY[v] || v; return DAY_CHOICES.includes(d) ? d : undefined; }, 'AVG');
+  state.truckRisk = p.get('hv') !== '0';
+  state.maxRating = read('max', v => /^[0-7]$/.test(v) ? ratingGroup(Number(v)) : undefined, 7);
+  state.commonHeavy = p.get('heavy') === 'common';
+  state.coverageMask = p.get('mask') !== '0';
+  state.countries = read('c', listOf(manifest.datasets.map(d => d.id)), defaultCountries());
+  state.cats = read('cls', listOf(['I', 'II', 'III']), new Set(['I', 'II', 'III']));
+  const view = read('map', parseView, null);
+  if (unreadable) toastStatus('Part of this link could not be read, so the map uses its standard settings for it.');
+  return view;
 }
 
 // ---------- search
@@ -233,7 +256,7 @@ function showRoadResults(groups) {
       if (!state.countries.has(g.country)) { state.countries.add(g.country); changed = true; }
       for (const f of g.features) if (!state.cats.has(f.n.cls)) { state.cats.add(f.n.cls); changed = true; }
       if (g.features.some(f => f.n.band > state.maxRating)) { state.maxRating = 7; changed = true; }
-      if (changed) { writeControls(); update(); }
+      if (changed) { writeControls(); update(); loadRoads(); }
       const bd = boundsOf(g.features);
       if (bd) map.fitBounds(bd, { padding: [28, 28], maxZoom: 13 });
       highlightFeatures(g.features);
@@ -248,14 +271,44 @@ function showRoadResults(groups) {
 }
 function clearSearchMarker() { if (searchMarker) { map.removeLayer(searchMarker); searchMarker = null; } clearHighlight(); }
 
+// Countries that are switched off have no data here yet. A road number that is found nowhere is looked
+// up in them right away; if it was found, a button offers the same.
+const countriesWithoutData = () => groups.filter(g => g.ids.some(id => load[id].state !== 'ok'));
+async function searchOtherCountries(q) {
+  const missing = countriesWithoutData();
+  $('searchMsg').textContent = `Loading ${listNames(missing.map(g => g.label))} to search there too…`;
+  await loadRoads(missing.flatMap(g => g.ids), true);
+  return roadSearchGroups(q, FEATURES);
+}
+
+let searchNo = 0;
 async function runSearch(e) {
   e?.preventDefault();
-  const q = $('mapSearch').value.trim(), box = $('searchResults'), msg = $('searchMsg');
+  const q = $('mapSearch').value.trim(), box = $('searchResults'), msg = $('searchMsg'), no = ++searchNo;
   if (!q) { box.innerHTML = ''; msg.textContent = 'Enter a road number or town name.'; return; }
-  if (showRoadResults(roadSearchGroups(q, FEATURES))) return;
+  if (!manifest) { msg.textContent = 'The map is still loading. Please try again in a moment.'; return; }
+  let found = roadSearchGroups(q, FEATURES);
+  const roadNumber = /\d/.test(q);
+  if (!found.length && roadNumber && countriesWithoutData().length) {
+    box.innerHTML = '';
+    found = await searchOtherCountries(q);
+    if (no !== searchNo) return; // a newer search has started
+  }
+  if (showRoadResults(found)) {
+    const missing = countriesWithoutData();
+    if (roadNumber && missing.length) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'search-more';
+      b.textContent = `Search ${listNames(missing.map(g => g.label))} too`;
+      b.onclick = async () => { b.disabled = true; const all = await searchOtherCountries(q); if (no === searchNo) showRoadResults(all); };
+      box.appendChild(b);
+    }
+    return;
+  }
   box.innerHTML = '<div class="search-msg">Searching towns…</div>'; msg.textContent = '';
   try {
-    const places = await townSearch(q); box.innerHTML = '';
+    const places = await townSearch(q);
+    if (no !== searchNo) return;
+    box.innerHTML = '';
     if (!places.length) { msg.textContent = 'No matching road or town found in Slovakia, Hungary, Poland, Czechia or Austria.'; return; }
     for (const x of places) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'search-result';
@@ -281,7 +334,7 @@ function buildAbout() {
   <p>This map shows how much motor traffic official counts report on each road section, and rates it for cycling. It covers cycling-relevant public roads; motorways and expressways are left out.</p>
   <h3>What the colours mean</h3>
   <p>Each road gets one of eight bands from <b>very quiet</b> (up to 500 vehicles a day) to <b>extremely heavy</b> (over 20,000). All values count both directions together. Heavy vehicles push the rating up: 250–999 heavy vehicles a day add one band, 1,000 or more add two, and a heavy share of 30% or more adds one more (at most three bands in total). You can switch this adjustment off.</p>
-  <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading ("No data" in the legend) marks areas outside the datasets; inside the clear area, a road without a line has no published count. While Austria is switched off, it is shaded too. Turning another country off hides its roads but not its clear area.</p>
+  <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading ("No data" in the legend) marks areas outside the datasets; inside the clear area, a road without a line has no published count. While Austria is switched off, it is shaded too; its data is downloaded when you switch it on. Turning another country off hides its roads but not its clear area.</p>
   <h3>A road's details</h3>
   <p>Click or tap a road to see its rating, the traffic per day (motor vehicles, both directions together) and how many of them are <b>heavy vehicles</b>: trucks and buses. What the sources count under this name differs: Slovakia also includes light vans up to 3.5 t and tractors, and Lower Austria and Salzburg cars with trailers. Heavy-vehicle numbers, and the ratings they raise, are therefore not fully comparable between countries. Both the number and the share of heavy vehicles are shown, because 30% can mean 50 or 2,500 trucks. When heavy vehicles push the rating up, the details say by how many bands. The tag after the numbers says what kind of value it is: <b>estimate</b> (modelled from a weekly profile), <b>measured</b>, or <b>annual average</b> when the source has no value for the chosen day.</p>
   <p>The bar chart shows the seven days of the week: heavy vehicles in dark grey at the bottom of each bar and the chosen days highlighted. Slovak and Hungarian bars are comparative two-way estimates from the official weekly profiles. Lower Austria's bars are measured; Tuesday to Thursday share one measured average and Sunday includes public holidays. Other countries publish no breakdown by day.</p>
@@ -295,7 +348,15 @@ function buildAbout() {
   <h3 id="about-credits">Credits and licences</h3>
   <p><b>Traffic data:</b> Slovenská správa ciest (SSC), Magyar Közút, GDDKiA, ŘSD, Land Niederösterreich (CC BY 4.0), Land Burgenland (CC BY 4.0), Land Oberösterreich (CC BY 4.0), Land Salzburg and EU noise mapping via Umweltbundesamt (CC BY 4.0).</p>
   <p><b>Road lines:</b> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (Open Database Licence, ODbL), SSC, Magyar Közút, <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Salzburg and Land Oberösterreich (CC BY 4.0).</p>
-  <p><b>Map tiles:</b> © OpenStreetMap contributors or Esri. <b>Town search:</b> OpenStreetMap Nominatim. <b>Map software:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
+  <p><b>Map tiles:</b> © OpenStreetMap contributors. <b>Town search:</b> OpenStreetMap Nominatim. <b>Map software:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
+  <h3 id="about-privacy">Privacy</h3>
+  <p>This map has no accounts, no cookies, no advertising and no visitor statistics. Your light or dark mode and colour choice are remembered only in your browser.</p>
+  <ul>
+    <li><b>Map images</b> come from OpenStreetMap, so its servers see your IP address and which area you look at (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap privacy policy</a>).</li>
+    <li><b>Search:</b> road numbers are looked up in your browser. Anything not found there, such as a town name, is sent to OpenStreetMap's place search (Nominatim).</li>
+    <li><b>Show my location</b> is used in your browser only, to move the map. The map images for that area are then requested from OpenStreetMap.</li>
+    <li><b>Hosting:</b> the page is served by GitHub Pages, which records visitors' IP addresses for security (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>).</li>
+  </ul>
   <p class="filter-help">Map version ${esc(document.querySelector('meta[name="app-version"]').content)}.</p>`;
 }
 // opens About, optionally scrolled to one of its headings
@@ -306,59 +367,146 @@ function openAbout(section) {
 }
 function closeAbout() { $('about').classList.add('hidden'); $('aboutBtn').focus(); }
 
+// ---------- loading
+const listNames = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+
+// Loads the given datasets that are not there yet; without ids, those of the countries switched on.
+// Failed ones are tried again only on request (again = true).
+async function loadRoads(ids = [...state.countries], again = false) {
+  const sets = manifest.datasets.filter(d => ids.includes(d.id));
+  const open = sets.filter(d => load[d.id].state === 'idle' || (again && load[d.id].state === 'failed'));
+  if (open.length) {
+    for (const d of open) load[d.id] = { state: 'loading', bytes: 0 };
+    const done = loadBatch(open);
+    for (const d of open) load[d.id].done = done;
+    showLoading();
+  }
+  await Promise.all(sets.map(d => load[d.id].done));
+}
+async function loadBatch(sets) {
+  const found = await Promise.all(sets.map(async d => {
+    const l = load[d.id];
+    try {
+      const { features, noCount, broken } = await loadDataset(d, bytes => { l.bytes = bytes; showLoading(); });
+      Object.assign(l, { state: 'ok', n: features.length, noCount, broken });
+      return features;
+    } catch (e) {
+      Object.assign(l, { state: 'failed', error: e.message });
+      return [];
+    } finally { showLoading(); }
+  }));
+  const roads = found.flat();
+  recompute(roads);
+  FEATURES = FEATURES.concat(roads);
+  addRoads(roads, openSheet, tooltipHtml);
+  update();
+}
+
+const groupStates = g => g.ids.map(id => load[id]);
+const groupIs = (g, st) => groupStates(g).some(l => l.state === st);
+
+// The list under "Visible roads" (one closed line) and the message on the map.
+function showLoading() {
+  const loaded = groups.filter(g => groupStates(g).every(l => l.state === 'ok'));
+  const total = Object.values(load).reduce((a, l) => a + (l.n || 0), 0);
+  $('statusLine').textContent = groups.some(g => groupIs(g, 'loading')) ? 'Loading traffic data…'
+    : `${total.toLocaleString('en')} sections loaded from ${loaded.length} ${loaded.length === 1 ? 'country' : 'countries'}`;
+  $('statusList').innerHTML = groups.map(g => {
+    const st = groupStates(g), sum = k => st.reduce((a, l) => a + (l[k] || 0), 0);
+    const failed = st.find(l => l.state === 'failed');
+    const text = failed ? `could not be loaded (${esc(failed.error)}).`
+      : groupIs(g, 'loading') ? 'loading…'
+      : groupIs(g, 'idle') ? 'is downloaded when you switch it on.'
+      : `${sum('n').toLocaleString('en')} sections${sum('noCount') ? ` (${sum('noCount')} without a traffic count hidden)` : ''}${sum('broken') ? ` (${sum('broken')} unusable left out)` : ''}.`;
+    return `<div><b>${esc(g.label)}:</b> ${text}</div>`;
+  }).join('');
+  renderNotice();
+}
+
+// One message at a time in the middle of the map: a country is missing, data is loading, or nothing matches.
+let noticeKey = '';
+function showNotice(text, button, action) {
+  const box = $('notice');
+  if (text + button === noticeKey) return;
+  noticeKey = text + button;
+  box.innerHTML = text ? `<span>${esc(text)}</span><span class="pct" aria-hidden="true"></span>${button ? `<button type="button">${esc(button)}</button>` : ''}` : '';
+  if (button) box.querySelector('button').onclick = action;
+}
+function renderNotice() {
+  const on = groups.filter(g => g.ids.some(id => state.countries.has(id)));
+  const failed = on.filter(g => groupIs(g, 'failed')), loading = groups.filter(g => groupIs(g, 'loading'));
+  if (loading.length) {
+    showNotice(FEATURES.length ? `Loading ${listNames(loading.map(g => g.label))}…` : 'Loading traffic data…', '');
+    // Everything that started together counts, also what is there already, so the number only grows.
+    const running = new Set(Object.values(load).filter(l => l.state === 'loading').map(l => l.done));
+    const sets = manifest.datasets.filter(d => running.has(load[d.id].done));
+    const got = sets.reduce((a, d) => a + (load[d.id].state === 'loading' ? load[d.id].bytes : d.bytes), 0);
+    $('notice').querySelector('.pct').textContent = `${Math.min(99, Math.round(100 * got / sets.reduce((a, d) => a + d.bytes, 0)))}%`;
+  } else if (failed.length) {
+    const names = listNames(failed.map(g => groupIs(g, 'ok') ? `Part of ${g.label}` : g.label));
+    const why = failed.flatMap(groupStates).find(l => l.error).error;
+    showNotice(`${names} could not be loaded (${why}), so some roads are missing.`, 'Try again', () => loadRoads(failed.flatMap(g => g.ids), true));
+  } else if (!FEATURES.some(f => isShown(f.n))) {
+    showNotice('No roads match these filters.', 'Reset filters', () => {
+      state.countries = defaultCountries(); state.cats = new Set(['I', 'II', 'III']); state.maxRating = 7;
+      writeControls(); update(); loadRoads();
+    });
+  } else showNotice('', '');
+}
+
+// Coverage shading is optional: a failure here never affects the roads.
+const coverageAsked = new Set();
+function loadCoverage() {
+  const kind = coverageKind(), c = manifest.coverage?.[kind];
+  if (!c || !state.coverageMask || coverageAsked.has(kind)) return;
+  coverageAsked.add(kind);
+  fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`).then(g => setCoverage(kind, g)).catch(() => coverageAsked.delete(kind));
+}
+
 // ---------- start
-async function start() {
-  createMap();
-  const fromHash = readHash();
-  buildRatingFilter();
-  try { manifest = await loadManifest(); }
-  catch (e) { $('status').innerHTML = `<b>The data list could not be loaded</b> (${esc(e.message)}).`; return; }
-  const hashCountries = state.countries.size ? new Set(state.countries) : null;
-  // One switch per country: Austria's two datasets (Burgenland, Lower Austria) share one.
-  const groups = [];
+function buildCountries() {
   for (const d of manifest.datasets) {
-    const key = d.id.startsWith('AT') ? 'AT' : d.id;
-    const g = groups.find(x => x.key === key);
+    load[d.id] = { state: 'idle' };
+    const key = isWip(d.id) ? 'AT' : d.id, g = groups.find(x => x.key === key);
     if (g) g.ids.push(d.id); else groups.push({ key, ids: [d.id], label: key === 'AT' ? 'Austria' : d.label, wip: key === 'AT' });
   }
-  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}" ${hashCountries ? (g.ids.some(id => hashCountries.has(id)) ? 'checked' : '') : (g.wip ? '' : 'checked')}> ${esc(g.label)}${g.wip ? ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress. Counters in Lower Austria, Burgenland, Upper Austria and Salzburg; elsewhere only the busiest roads, from EU noise mapping. Switched off by default.">beta</span>' : ''}</label>`).join('');
-  if (!hashCountries) state.countries = defaultCountries();
-  writeControls(); readControls();
-  buildAbout();
-  if (fromHash) map.setView([fromHash.lat, fromHash.lng], fromHash.zoom);
-  if (isMob()) $('legend').removeAttribute('open');
-
-  // Loading list: one line per country switch (Austria's two datasets share a line).
-  const load = Object.fromEntries(manifest.datasets.map(d => [d.id, { mb: 0 }]));
-  const show = () => { $('status').innerHTML = groups.map(g => {
-    const st = g.ids.map(id => load[id]), name = `<b>${esc(g.label)}:</b> `;
-    const bad = st.find(s => s.err); if (bad) return name + `could not be loaded (${esc(bad.err)}).`;
-    if (st.some(s => s.n === undefined)) return name + `loading… ${st.reduce((a, s) => a + s.mb, 0).toFixed(1)} MB`;
-    const n = st.reduce((a, s) => a + s.n, 0), hid = st.reduce((a, s) => a + (s.noCount || 0), 0);
-    return name + `${n.toLocaleString('en')} sections loaded${hid ? ` (${hid} without a traffic count hidden)` : ''}${g.wip ? ' · switched off by default' : ''}.`;
-  }).join('<br>'); };
-  show();
-  const results = await Promise.allSettled(manifest.datasets.map(d => loadDataset(d, bytes => { load[d.id].mb = bytes / 1e6; show(); })));
-  results.forEach((r, i) => {
-    const d = manifest.datasets[i];
-    if (r.status === 'fulfilled') { FEATURES.push(...r.value.features); load[d.id].n = r.value.features.length; load[d.id].noCount = r.value.noCount; }
-    else load[d.id].err = r.reason?.message || String(r.reason);
-  });
-  show();
-  recompute(FEATURES);
-  initLayers(map, FEATURES, openSheet, tooltipHtml);
+  const beta = ' <span class="beta" tabindex="0" role="button" aria-label="About Austria: work in progress" data-tip="Work in progress. Counters in Lower Austria, Burgenland, Upper Austria and Salzburg; elsewhere only the busiest roads, from EU noise mapping. Switched off by default.">beta</span>';
+  $('countries').innerHTML = groups.map(g => `<label><input class="country" type="checkbox" value="${esc(g.ids.join(','))}"> ${esc(g.label)}${g.wip ? beta : ''}</label>`).join('');
+}
+let linkView = null; // the map position the address asked for
+function openLink() {
+  linkView = applyLink();
+  writeControls();
   update();
-  if (!fromHash) { const b = boundsOf(FEATURES.filter(f => isShown(f.n))); if (b) map.fitBounds(b, isMob() ? { padding: [12, 12] } : { paddingTopLeft: [372, 12], paddingBottomRight: [12, 12] }); }
+  if (linkView) map.setView([linkView.lat, linkView.lng], linkView.zoom);
+  return loadRoads();
+}
+async function start() {
+  createMap();
+  if (isMob()) $('legend').removeAttribute('open');
+  buildRatingFilter();
+  manifest = await loadManifest();
+  buildCountries();
+  buildAbout();
+  await openLink();
+  if (!linkView) { const b = boundsOf(FEATURES.filter(f => isShown(f.n))); if (b) map.fitBounds(b, { animate: false, ...(isMob() ? { padding: [12, 12] } : { paddingTopLeft: [372, 12], paddingBottomRight: [12, 12] }) }); }
   hashReady = true; writeHash();
   setTimeout(() => map.invalidateSize(true), 100);
-  // Coverage shading is optional: a failure here never affects the roads.
-  for (const [kind, c] of Object.entries(manifest.coverage || {})) {
-    fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`).then(g => setCoverage(kind, g)).catch(() => {});
-  }
 }
 
 // ---------- events
-document.addEventListener('change', e => { if (e.target.closest('#side')) update(); });
+document.addEventListener('change', e => {
+  if (!e.target.closest('#side')) return;
+  update();
+  if (e.target.matches('.country:checked')) loadRoads(e.target.value.split(','), true);
+});
+// Another link pasted into an open map. The map's own address changes don't trigger this.
+window.addEventListener('hashchange', () => {
+  if (!manifest) return;
+  const mode = new URLSearchParams(location.hash.slice(1)).get('mode');
+  if (/^(light|dark|auto)$/.test(mode || '')) setMode(mode);
+  clearSearchMarker(); openLink();
+});
 $('searchForm').addEventListener('submit', runSearch);
 // The "beta" mark on Austria explains itself on hover (desktop) or tap (touch) without toggling the country.
 $('countries').addEventListener('click', e => {
@@ -401,4 +549,8 @@ $('modeBtn').addEventListener('click', () => setMode(document.documentElement.da
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (document.documentElement.dataset.mode === 'auto') setMode('auto'); });
 setMode(document.documentElement.dataset.mode || 'auto');
 
-start();
+start().catch(e => {
+  console.error(e);
+  $('status').classList.add('hidden');
+  showNotice(`The map could not be loaded (${e.message}).`, 'Try again', () => location.reload());
+});

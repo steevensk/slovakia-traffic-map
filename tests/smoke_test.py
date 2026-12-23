@@ -1,4 +1,5 @@
 """Browser smoke test for the traffic map (release checklist B, C, D and the features since V29.3).
+Loading, links, errors and the security policy have their own file: loading_test.py.
 
 Usage:  python tests/smoke_test.py [folder with index.html]   (default: the folder above tests/)
 Needs:  pip install playwright && python -m playwright install chromium
@@ -32,7 +33,7 @@ def route(r):
         return r.continue_()
     if 'nominatim' in u:
         return r.fulfill(status=200, content_type='application/json', body='[]')
-    if not ('tile.openstreetmap.org' in u or 'arcgisonline' in u):
+    if 'tile.openstreetmap.org' not in u:
         outside.append(u)
     return r.abort()
 
@@ -51,12 +52,21 @@ FIND_PIXEL = """() => {
 MASK_PATH = "() => { const e = [...document.querySelectorAll('.leaflet-mask-pane svg path')]; return e.length === 1 ? e[0].getAttribute('d') : e.length + ' paths' }"
 CANVAS_HASH = "() => [...document.querySelectorAll('.leaflet-overlay-pane canvas')].map(c=>c.toDataURL()).join('')"
 
+LOADED = "() => /loaded from/.test(document.getElementById('statusLine')?.textContent)"
+
+def wait_until(pg, condition, seconds):
+    # Not wait_for_function: some Playwright versions run it with eval, which the page's security policy refuses.
+    for _ in range(seconds * 10):
+        if pg.evaluate(condition): return
+        pg.wait_for_timeout(100)
+    raise TimeoutError(condition)
+
 def load(ctx, url=BASE):
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/*', route)
     pg.goto(url)
-    pg.wait_for_function("() => /loaded/.test(document.getElementById('status').textContent) && !/loading/.test(document.getElementById('status').textContent)", timeout=90000)
+    wait_until(pg, LOADED, 90)
     pg.wait_for_timeout(1200)
     return pg, errs
 
@@ -81,14 +91,20 @@ with sync_playwright() as p:
     # ---------------- desktop
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
     pg, errs = load(ctx)
-    st = pg.inner_text('#status')
-    check('all datasets loaded (Austria on one line)', st.count('loaded') == 5 and 'could not' not in st, st.replace('\n', ' | '))
+    st = pg.text_content('#statusList')
+    check('the four default countries are loaded, Austria is not', pg.inner_text('#statusLine') == EXPECTED_SECTIONS + ' sections loaded from 4 countries' and 'could not' not in st and 'Austria: is downloaded when you switch it on' in st, st)
+    check('the list of loaded countries is closed', not pg.evaluate("document.getElementById('status').open") and not pg.is_visible('#statusList'))
+    check('"Show roads up to" is the first setting, visible without scrolling', pg.evaluate("document.querySelector('#side .card').contains(document.getElementById('maxRating')) && document.getElementById('maxRating').getBoundingClientRect().bottom < 200"))
     check(f'visible sections = {EXPECTED_SECTIONS}', pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#n'))
     res = search(pg, '75')
     check('search 75 -> Slovakia 000075 with 47 sections', 'Slovakia · 000075\n47 traffic sections' in res, res.replace('\n', ' ')[:120])
     for q, want in [('I/75', 'Slovakia · 000075'), ('I 75', 'Slovakia · 000075'), ('63', 'Slovakia · 000063'), ('I/63', 'Slovakia · 000063'),
-                    ('500', 'Slovakia · 000500'), ('II/500', 'Slovakia · 000500'), ('DW835', 'Poland · DW 835'), ('B50', 'Austria · B 50'), ('DK19', 'Poland · DK 19')]:
+                    ('500', 'Slovakia · 000500'), ('II/500', 'Slovakia · 000500'), ('DW835', 'Poland · DW 835'), ('DK19', 'Poland · DK 19')]:
         r = search(pg, q); check(f'search {q}', want in r, r.replace('\n', ' ')[:60])
+    r = search(pg, 'B50')
+    check('search B50 offers to look in Austria too', 'Austria ·' not in r and 'Search Austria too' in r, r.replace('\n', ' ')[-80:])
+    pg.click('.search-more'); pg.wait_for_selector('.search-result:has-text("Austria · B 50")', timeout=20000)
+    check('looking in Austria finds B 50 and leaves Austria switched off', not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS and not pg.locator('.search-more').count(), pg.inner_text('#searchMsg'))
     # search turns on hidden filters and highlights
     pg.uncheck('.country[value="SK"]', force=True); pg.wait_for_timeout(300)
     r = search(pg, '75')
@@ -120,7 +136,7 @@ with sync_playwright() as p:
     pg.click('#activeFilters .af-reset[data-key="rating"]'); pg.click('#activeFilters .af-reset[data-key="cats"]'); pg.wait_for_timeout(400)
     check('reset buttons restore the defaults', pg.inner_text('#activeFilters').split('\n') == ['All roads', 'Annual average'] and pg.is_checked('.cat[value="III"]'))
     check('Slovak weekday-profile setting is gone', pg.evaluate("() => !document.getElementById('skProfile')"))
-    check('Austria starts switched off and has one loading line', not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#status').count('Austria') == 1, pg.inner_text('#status')[-120:])
+    check('Austria is off and has one line in the list', not pg.is_checked('.country[value^="AT"]') and pg.text_content('#statusList').count('Austria') == 1, pg.text_content('#statusList')[-60:])
     check('light/dark button switches the theme', (pg.click('#modeBtn') or True) and pg.evaluate("document.documentElement.dataset.scheme") == 'dark')
     pg.click('#modeBtn'); pg.wait_for_timeout(200)
     check('bicycle view and confidence dashing are removed', pg.evaluate("() => !document.getElementById('colourBy') && !document.getElementById('confStyle')"))
@@ -130,17 +146,15 @@ with sync_playwright() as p:
     pg.uncheck('#cvdPalette'); pg.wait_for_timeout(500)
     check('turning it off restores the usual colours', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h2)
     check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane svg path')"))
-    off = pg.evaluate(MASK_PATH); pg.check('.country[value^="AT"]', force=True); pg.wait_for_timeout(500)
+    off = pg.evaluate(MASK_PATH); pg.check('.country[value^="AT"]', force=True); pg.wait_for_timeout(1500)
     on = pg.evaluate(MASK_PATH); pg.uncheck('.country[value^="AT"]', force=True); pg.wait_for_timeout(500)
     check('Austria is shaded while it is off and clear while it is on', off != on and 'paths' not in off + on and pg.evaluate(MASK_PATH) == off, f'{len(off)} / {len(on)} characters')
     # details on click, about panel
     tap_road(pg, 'desktop 1280', touch=False)
     pg.click('#aboutBtn'); check('About the data opens', pg.is_visible('#about'))
     pg.keyboard.press('Escape'); check('About closes with Escape', not pg.is_visible('#about'))
-    # credits with Esri
-    pg.hover('.leaflet-control-layers'); pg.wait_for_timeout(300); pg.click('text=Esri World Street Map'); pg.wait_for_timeout(300)
     att = pg.inner_text('.leaflet-control-attribution')
-    check('OSM credit stays with the Esri base map', 'OpenStreetMap' in att and 'Data sources and licences' in att, att[:100])
+    check('one base map, with its OpenStreetMap credit', 'OpenStreetMap' in att and 'Data sources and licences' in att and not pg.locator('.leaflet-control-layers').count(), att[:100])
     pg.click('#creditsBtn'); pg.wait_for_timeout(200)
     cr = pg.evaluate("() => { const h = document.getElementById('about-credits'), b = document.querySelector('#about .modal-box').getBoundingClientRect(), r = h.getBoundingClientRect(); return { seen: r.top >= b.top && r.bottom <= b.bottom, text: h.nextElementSibling.textContent + h.nextElementSibling.nextElementSibling.textContent } }")
     check('credit line on the map opens the full list of sources', cr['seen'] and all(x in cr['text'] for x in ('SSC', 'Magyar Közút', 'GDDKiA', 'ŘSD', 'Niederösterreich', 'Burgenland', 'Oberösterreich', 'Umweltbundesamt', 'OpenStreetMap', 'GIP.at')), cr['text'][:80])

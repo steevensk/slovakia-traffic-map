@@ -1,8 +1,19 @@
-# Traffic map for cyclists · V29.5 (production)
+# Traffic map for cyclists · V29.6 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 23 December 2026, replacing V29.3 (kept in `V29.3-candidate/` and in the project folder as `releases/prod_v29_3.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.5-candidate/` is the same build).
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 23 December 2026, replacing V29.5 (kept in `V29.5-candidate/` and in the project folder as `releases/prod_v29_5.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.6-candidate/` is the same build).
 
-## What changed since V29.4
+## What changed since V29.5
+
+Traffic values, ratings, colours and road lines are the same. `tests/ratings_test.mjs` confirms the ratings.
+
+- **First view.** "Show roads up to" is the first setting in the panel. The list of loaded countries is one closed line under "Visible roads".
+- **Smaller, later downloads.** A country's data is downloaded when it is first switched on, so Austria no longer loads for everyone and a link with one country loads only that one. A road number found nowhere is looked up in the countries not loaded yet; otherwise "Search Austria too" offers it. The data files keep only the properties the map and tests read (`FIELDS` in `tools/prepare_data.py`); the full records stay in the source files and in `V29.5-candidate/data/`. First visit: 26.0 to 17.4 MB raw, 5.2 to 4.0 MB compressed.
+- **Messages on the map** while data is loading (with a percentage), when a country could not be loaded ("Try again"), and when no road matches the filters ("Reset filters"). A download without any answer for 30 seconds counts as failed. A road with an unusable record is left out and logged instead of stopping the map.
+- **Links.** Values that cannot be read are replaced by the standard ones, with a message. A link pasted into an open map is followed.
+- **Privacy and security.** The Esri base map is gone. About has a privacy note. A content security policy in `index.html` allows only this site's own scripts, OpenStreetMap map images and Nominatim town search. A new outside service must be added there.
+- **Tests:** `tests/loading_test.py` covers all of this.
+
+## What changed in V29.5 (since V29.4)
 
 - **Hungary: 237 more sections on the map** (6,333 instead of 6,096). 410 of 421 wrong lines, and 180 doubtful ones, are redrawn along OpenStreetMap roads with the same number. The 11 sections that could not be redrawn with confidence are in `docs/hungary_hidden_sections_v29_5.csv`. Traffic values of the sections already shown are identical; one of them (road 47, km 199.95 to 206.67) is hidden now because its line does not meet the next section.
 - **Salzburg: 247 counters of the 2025 census** (dataset `ATS`), 769 km, with heavy vehicles and measured workday and weekend values. They replace 318 of the 382 km of EU noise-mapping roads in Salzburg, which had an annual total only.
@@ -39,7 +50,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 - Datasets are listed in `data/manifest.json` with SHA-256 checksums, which also serve as cache-busting keys.
 
 **Data files** (`tools/prepare_data.py`)
-- Coordinates rounded to 5 decimals and redundant points removed (max. deviation about 2 m). Every feature and every property is identical to V29.1. The script verifies this on each run.
+- Coordinates rounded to 5 decimals and redundant points removed (max. deviation about 2 m). Every feature and every property was identical to V29.1 (since V29.6 only the properties in use are kept). The script verifies this on each run.
 - Download: 26.9 MB → 15.2 MB raw, **7.4 MB → 3.0 MB gzipped**.
 - `data/coverage.geojson`: area covered by the datasets, used for the grey "no data" shading.
 
@@ -78,6 +89,7 @@ V29.2 fixes (no-count sections hidden, tap/click details on every device, weekda
 
 - `node tests/ratings_test.mjs`: checks all 62,620 ratings (5 days × every section) against an independent copy of the V29.1/V29.2 rules.
 - `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (43 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tests/loading_test.py`: loading, links, errors and the security policy, with the same tools.
 - `python tools/check_data.py`: data files match the manifest checksums.
 
 The workflow `.github/workflows/test-map.yml` in the repository runs all three on GitHub after each push that touches this folder.
