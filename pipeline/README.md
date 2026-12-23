@@ -37,7 +37,7 @@ python3 pipeline/build_hungary.py --table hu_table.csv --geometry hungary_terali
 
 The PDF reader pairs the facing pages of the table and checks every row by station code (2024: 6,976 rows, 6,613 stations, no mismatches).
 The road lines come from `hungary_full_geometry_package.zip` (decoded from the Magyar Közút TeraLite app data; the decoder itself was not carried over).
-Some of those lines are scrambled; `build_hungary.py` redraws them along OpenStreetMap roads with the same number and writes what it did to the report.
+Some of those lines are scrambled (zigzagging, or squashed into a stub; same rule as `tools/check_geometry.py` since V29.4); `build_hungary.py` redraws them along OpenStreetMap roads with the same number and writes what it did to the report.
 
 ## Poland
 

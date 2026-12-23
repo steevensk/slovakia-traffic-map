@@ -123,7 +123,12 @@ def cut(segs, road, a, b):
 
 
 def scrambled(parts, a, b):
-    return sum(p.length for p in parts) > 3 * (b - a) + 300
+    official = b - a
+    if official <= 500:                          # too short for a reliable ratio
+        return sum(p.length for p in parts) > 3 * official + 300
+    longest = max(p.length for p in parts)       # one line, so that dual carriageways are not flagged
+    ground = MultiLineString(parts).buffer(15, cap_style='flat').area / 30
+    return longest > 1.25 * official or ground < 0.6 * official      # same rule as tools/check_geometry.py
 
 
 # ---------------------------------------------------------------- OSM repair
