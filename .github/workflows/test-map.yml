@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: ['.', 'V29.6-candidate']
+        folder: ['.', 'V29.7-candidate']
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -78,7 +78,7 @@ jobs:
         run: |
           site='index.html favicon.svg og-image.png css data js vendor'
           mkdir _site && cp -r $site _site/
-          for c in V29.6-candidate; do
+          for c in V29.7-candidate; do
             mkdir _site/$c && (cd $c && cp -r $site ../_site/$c/)
           done
       - uses: actions/upload-pages-artifact@v3

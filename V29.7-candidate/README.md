@@ -1,0 +1,62 @@
+# Traffic map for cyclists · V29.7 candidate
+
+Test version of 23 December 2026, for review. The live map is V29.6 (repository root).
+
+## What changed since V29.6
+
+Only the search and the road names. Data files, traffic values, ratings and colours are the same.
+
+- **The prefix counts.** DK and DW mean Poland, B, L and P Austria, and I/, II/ and III/ the Slovak or Czech class. A country helps too ("75 SK"). Other roads with the same number are offered by a link instead of being mixed in. A plain number still lists every country, roads on screen first.
+- **Austria:** a B road is one result instead of one per dataset. L roads name their state, because each state numbers its own.
+- **Choosing a road opens its overview:** lowest and highest traffic, length, and km per rating for the chosen day. A road with one section opens that section. The map leaves room for the panel and the overview.
+- **Messages:** motorways and European routes say they are not on the map. Road numbers are no longer sent to the town search. Small roads are no longer called "hidden by your filters" only because the map is zoomed out.
+- **Slovak numbers without padding:** "75" instead of "000075", also in the road details. "000075" still works in the search.
+
+## What changed in V29.6 (since V29.5)
+
+Traffic values, ratings, colours and road lines are the same. `tests/ratings_test.mjs` confirms the ratings.
+
+- **First view.** "Show roads up to" is the first setting in the panel. The list of loaded countries is one closed line under "Visible roads".
+- **Smaller, later downloads.** A country's data is downloaded when it is first switched on, so Austria no longer loads for everyone and a link with one country loads only that one. A road number found nowhere is looked up in the countries not loaded yet; otherwise "Search Austria too" offers it. The data files keep only the properties the map and tests read (`FIELDS` in `tools/prepare_data.py`); the full records stay in the source files and in `V29.5-candidate/data/`. First visit: 26.0 to 17.4 MB raw, 5.2 to 4.0 MB compressed.
+- **Messages on the map** while data is loading (with a percentage), when a country could not be loaded ("Try again"), and when no road matches the filters ("Reset filters"). A download without any answer for 30 seconds counts as failed. A road with an unusable record is left out and logged instead of stopping the map.
+- **Links.** Values that cannot be read are replaced by the standard ones, with a message. A link pasted into an open map is followed.
+- **Privacy and security.** The Esri base map is gone. About has a privacy note. A content security policy in `index.html` allows only this site's own scripts, OpenStreetMap map images and Nominatim town search. A new outside service must be added there.
+- **Tests:** `tests/loading_test.py` covers all of this.
+
+## What changed in V29.5 (since V29.4)
+
+- **Hungary: 237 more sections on the map** (6,333 instead of 6,096). 410 of 421 wrong lines, and 180 doubtful ones, are redrawn along OpenStreetMap roads with the same number. The 11 sections that could not be redrawn with confidence are in `docs/hungary_hidden_sections_v29_5.csv`. Traffic values of the sections already shown are identical; one of them (road 47, km 199.95 to 206.67) is hidden now because its line does not meet the next section.
+- **Salzburg: 247 counters of the 2025 census** (dataset `ATS`), 769 km, with heavy vehicles and measured workday and weekend values. They replace 318 of the 382 km of EU noise-mapping roads in Salzburg, which had an annual total only.
+- `tools/prepare_data.py --only ID` updates single datasets and keeps the others.
+
+## What changed in V29.4
+
+- **Phone legend.** The source credit on the map is now one short line that opens the full list in About. The former five-line credit covered the collapsed legend on phones, so tapping it did nothing.
+- **Visible messages.** "Location not available" and "Link copied" appear at the bottom of the map instead of inside the filter panel, which is closed on phones.
+- **Hungary: 205 wrongly drawn sections hidden** (1,230 km on 62 roads). Their lines zigzagged or were squashed into a short stub. The list is in `docs/hungary_hidden_sections.csv`; all other sections are unchanged. Replaced in V29.5: most are redrawn, see above.
+- **Austria is shaded as "No data" while it is switched off.** `data/manifest.json` now lists two covered areas, `default` (without Austria) and `full`.
+- **About** says that sources count different vehicles as heavy (Slovakia includes light vans up to 3.5 t).
+- **Preview, off by default:** `#heavy=common` rates Slovakia on an estimated truck-and-bus number (`HEAVY_COMMON` in `js/config.js`). It changes the rating only, is labelled on the map, and is not approved for production.
+
+## Tests
+
+- `python tools/check_data.py`: data files match the manifest checksums.
+- `python tools/check_geometry.py`: road lines match their official length. Needs `pip install shapely pyproj`.
+- `node tests/ratings_test.mjs`: every rating equals an independent copy of the approved V29.1 rules.
+- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes. Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tests/loading_test.py`: loading, links, errors and the security policy, with the same tools.
+
+The workflow `.github/workflows/test-map.yml` runs all of them for production and the candidate, and publishes the site only if they pass.
+
+## Adding or replacing a dataset
+
+1. Put the new GeoJSON with the same field names into the source folder and update the file name in `DATASETS` in `tools/prepare_data.py` (label, year, source text).
+2. Run `python tools/prepare_data.py --src <source folder> --out data`. It writes the slimmed file, the covered areas and the manifest, and verifies the result.
+3. If the new source uses different field names, add or adjust the adapter for that country in `js/data.js`.
+4. Run the tests, then review in the browser.
+
+After changing a file in `data/` directly, rebuild the covered areas with `python tools/prepare_data.py --out data --coverage-only`.
+
+## Run locally
+
+`python -m http.server` in this folder, then open http://localhost:8000.
