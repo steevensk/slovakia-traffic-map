@@ -9,8 +9,8 @@ A corrective release after the V29.3 audit: no new features, traffic values and 
 - **Visible messages.** "Location not available" and "Link copied" appear at the bottom of the map instead of inside the filter panel, which is closed on phones.
 - **Hungary: 205 wrongly drawn sections hidden** (1,230 km on 62 roads). Their lines zigzagged or were squashed into a short stub. The list is in `docs/hungary_hidden_sections.csv`; all other sections are unchanged. They return once their lines are redrawn.
 - **Austria is shaded as "No data" while it is switched off.** `data/manifest.json` now lists two covered areas, `default` (without Austria) and `full`.
-- **About** says that sources count different vehicles as heavy (Slovakia and Czechia include light vans).
-- **Preview, off by default:** `#heavy=common` rates Slovakia and Czechia on an estimated truck-and-bus number (`HEAVY_COMMON` in `js/config.js`). It changes the rating only, is labelled on the map, and is not approved for production.
+- **About** says that sources count different vehicles as heavy (Slovakia includes light vans up to 3.5 t).
+- **Preview, off by default:** `#heavy=common` rates Slovakia on an estimated truck-and-bus number (`HEAVY_COMMON` in `js/config.js`). It changes the rating only, is labelled on the map, and is not approved for production.
 
 ## Tests
 
