@@ -4,7 +4,7 @@ How a change gets from an idea to the live map.
 
 ## Rules
 
-- The live map is the repository root (production V29.3 since 22 Dec 2026; the previous V29.1 is kept in the project folder under `releases/prod_v29_1/`). It is not changed without Stefan's explicit go-ahead.
+- The live map is the repository root (production V29.5 since 23 Dec 2026; the previous V29.3 is kept in the project folder as `releases/prod_v29_3.zip`). It is not changed without Stefan's explicit go-ahead.
 - Every change is built as a test folder first, for example `V29.4-candidate/`, reachable at `https://steevensk.github.io/slovakia-traffic-map/V29.4-candidate/`.
 - The five traffic data files change only when a data change has been asked for.
 - Colour bands, colours and the heavy-vehicle adjustment change only with Stefan's approval.

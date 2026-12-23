@@ -1,10 +1,10 @@
 // Traffic values for the selected day and the cycling rating that follows from them.
-import { CYCLE_BANDS, heavyPenalty, HU_FACTORS, SK_PASS, SK_TRUCK, DAY_INDEX, DAY_GROUPS } from './config.js';
+import { CYCLE_BANDS, heavyPenalty, HEAVY_COMMON, HU_FACTORS, SK_PASS, SK_TRUCK, DAY_INDEX, DAY_GROUPS } from './config.js';
 
 export const state = {
   day: 'AVG', skProfile: 'AVG', truckRisk: true, maxRating: 7,
   countries: new Set(), cats: new Set(['I', 'II', 'III']),
-  coverageMask: true
+  coverageMask: true, commonHeavy: false
 };
 
 // Traffic split into heavy and other vehicles for one day of one section.
@@ -43,11 +43,18 @@ export function valuesFor(n, day) {
   return annual;
 }
 
+// Bands added for heavy vehicles, for the values v of section n.
+function penaltyFor(n, v, truckRisk) {
+  if (!truckRisk || v.heavy == null) return 0;
+  const factor = state.commonHeavy ? HEAVY_COMMON[n.country] ?? 1 : 1;
+  return heavyPenalty(v.heavy * factor, v.total);
+}
+
 export function bandIndexFor(n, day = state.day, truckRisk = state.truckRisk) {
   const v = valuesFor(n, day);
   let i = 0;
   while (i < CYCLE_BANDS.length - 1 && v.total > CYCLE_BANDS[i].max) i++;
-  return Math.min(CYCLE_BANDS.length - 1, i + (truckRisk ? heavyPenalty(v.heavy, v.total) : 0));
+  return Math.min(CYCLE_BANDS.length - 1, i + penaltyFor(n, v, truckRisk));
 }
 
 
@@ -57,7 +64,7 @@ export function recompute(features) {
     const n = f.n;
     n.v = valuesFor(n, state.day);
     n.band = bandIndexFor(n);
-    n.penalty = state.truckRisk ? heavyPenalty(n.v.heavy, n.v.total) : 0;
+    n.penalty = penaltyFor(n, n.v, state.truckRisk);
   }
 }
 

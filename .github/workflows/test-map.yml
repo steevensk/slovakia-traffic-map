@@ -14,13 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Tests production (the repository root) and the current candidates, each with its own tests.
+  # Tests production (the repository root) and the current candidate, each with its own tests.
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        folder: ['.', 'V29.4-candidate', 'V29.5-candidate']
+        folder: ['.', 'V29.5-candidate']
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -74,7 +74,7 @@ jobs:
         run: |
           site='index.html favicon.svg og-image.png css data js vendor'
           mkdir _site && cp -r $site _site/
-          for c in V29.4-candidate V29.5-candidate; do
+          for c in V29.5-candidate; do
             mkdir _site/$c && (cd $c && cp -r $site ../_site/$c/)
           done
       - uses: actions/upload-pages-artifact@v3

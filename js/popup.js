@@ -7,7 +7,7 @@ export function esc(s) {
 }
 const fmt = v => Math.round(v).toLocaleString('en');
 const compact = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v).toString();
-const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria', ATN: 'Austria', ATO: 'Austria', ATM: 'Austria' };
+const COUNTRY = { SK: 'Slovakia', HU: 'Hungary', PL: 'Poland', CZ: 'Czechia', AT: 'Austria', ATN: 'Austria', ATO: 'Austria', ATS: 'Austria', ATM: 'Austria' };
 export const countryName = c => COUNTRY[c] || c;
 
 const SHORT_CLASS = { I: 'Class I', II: 'Class II', III: 'Class III' };
@@ -36,7 +36,8 @@ function caveats(n) {
     const long = notes.match(/one value for (\d+) km/);
     if (long) out.push(`One value for ${long[1]} km of this road`);
   }
-  else if (n.model === 'ATN' && n.confidence === 'medium') out.push('Value from the nearest counter, up to 15 km away');
+  else if (n.model === 'ATN' && n.confidence === 'medium' && n.cls === 'I') out.push('Value from the nearest counter, up to 15 km away');
+  if (n.sampled) out.push('Yearly average from sample counts of 1 to 4 weeks');
   if (['PL', 'CZ', 'AT'].includes(n.model) && n.confidence !== 'high') out.push('Position on the map is approximate');
   if (n.model === 'CZ' && /Not counted in 2025/.test(notes)) out.push('Not counted in 2025: value of a neighbouring section');
   if ((n.model === 'AT' || n.model === 'ATN') && Number(n.valueYear) && Number(n.valueYear) < 2020) out.push(`Counted in ${n.valueYear}`);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Traffic map for cyclists · Slovakia, Hungary, Poland, Czechia, Austria</title>
-<meta name="app-version" content="V29.3-c2">
+<meta name="app-version" content="V29.5-c1">
 <meta name="description" content="How much motor traffic is on this road? Official traffic counts from Slovakia, Hungary, southern Poland, Czechia and Austria (work in progress), rated for cyclists.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Traffic map for cyclists · Central Europe">
@@ -69,7 +69,7 @@
       <label><input type="radio" name="day" value="WORK"><span>Workday</span></label>
       <label><input type="radio" name="day" value="WEEKEND"><span>Weekend</span></label>
     </div></fieldset>
-    <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and, on workdays, Upper Austria and part of Poland. Other roads stay on the annual average.</div>
+    <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and Salzburg and, on workdays, Upper Austria and part of Poland. Other roads stay on the annual average.</div>
     <fieldset><legend>Show roads up to</legend><div class="seg seg4" id="maxRating"></div></fieldset>
     <div class="filter-help" id="ratingHelp"></div>
   </section>
@@ -96,7 +96,6 @@
 
   <section class="card">
     <button id="copyLink" type="button" class="wide">Copy link to this view</button>
-    <div id="copyMsg" class="search-msg" aria-live="polite"></div>
   </section>
 </aside>
 
@@ -111,6 +110,7 @@
 </div>
 </div>
 
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="about" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="modal-box">
     <button id="aboutClose" class="close" type="button" aria-label="Close">×</button>

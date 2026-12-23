@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent / 'data'
 m = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
-entries = list(m['datasets']) + ([m['coverage']] if 'coverage' in m else [])
+entries = list(m['datasets']) + list(m.get('coverage', {}).values())
 bad = 0
 for e in entries:
     f = root / e['file']

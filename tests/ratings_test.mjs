@@ -1,7 +1,7 @@
 // Regression test: the rating of every section must equal the approved V29.1
 // production logic (annual average) and the V29.2 weekday logic. Lower Austria
 // (ATN, new in V29.3) uses its measured weekday columns with the same bands; Upper Austria (ATO)
-// its measured workday value; the noise-mapping roads (ATM) the annual value only.
+// its measured workday value; Salzburg (ATS) its measured workday and weekend values; the noise-mapping roads (ATM) the annual value only.
 // Usage: node tests/ratings_test.mjs [data folder]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +28,8 @@ function comps(c, p, day) {
     // Workday / weekend (V29.3): measured where the source has it, else the mean of the single days.
     if (c === 'ATN' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'ATN' && day === 'WEEKEND' && p.sat != null && p.sunhol != null) return { total: (n0(p.sat) + n0(p.sunhol)) / 2, truck: (n0(p.sat_heavy) + n0(p.sunhol_heavy)) / 2 };
+    if (c === 'ATS' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
+    if (c === 'ATS' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
     if (c === 'ATO' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'PL' && day === 'WORK' && p.workday_total != null) return { total: n0(p.workday_total), truck: n0(p.workday_heavy) };
     const v = GROUP[day].map(d => comps(c, p, d));
