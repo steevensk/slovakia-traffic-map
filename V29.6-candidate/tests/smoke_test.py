@@ -52,12 +52,21 @@ FIND_PIXEL = """() => {
 MASK_PATH = "() => { const e = [...document.querySelectorAll('.leaflet-mask-pane svg path')]; return e.length === 1 ? e[0].getAttribute('d') : e.length + ' paths' }"
 CANVAS_HASH = "() => [...document.querySelectorAll('.leaflet-overlay-pane canvas')].map(c=>c.toDataURL()).join('')"
 
+LOADED = "() => /loaded from/.test(document.getElementById('statusLine')?.textContent)"
+
+def wait_until(pg, condition, seconds):
+    # Not wait_for_function: some Playwright versions run it with eval, which the page's security policy refuses.
+    for _ in range(seconds * 10):
+        if pg.evaluate(condition): return
+        pg.wait_for_timeout(100)
+    raise TimeoutError(condition)
+
 def load(ctx, url=BASE):
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/*', route)
     pg.goto(url)
-    pg.wait_for_function("() => /loaded from/.test(document.getElementById('statusLine').textContent)", timeout=90000)
+    wait_until(pg, LOADED, 90)
     pg.wait_for_timeout(1200)
     return pg, errs
 

@@ -30,6 +30,17 @@ def check(name, ok, detail=''):
     results.append((name, bool(ok), str(detail)))
 
 
+def wait_until(pg, condition, seconds=60):
+    """Not wait_for_function: some Playwright versions run it with eval, which the page's security policy refuses."""
+    for _ in range(seconds * 10):
+        try:
+            if pg.evaluate(condition): return
+        except Exception as e:  # the page is reloading
+            if 'navigat' not in str(e) and 'context' not in str(e): raise
+        pg.wait_for_timeout(100)
+    raise TimeoutError(condition)
+
+
 class Page:
     """An open map. `fetched` lists the data files it asked for; `special` maps part of a URL to a handler."""
     def __init__(self, browser, address='', special=None, wait=LOADED, **context):
@@ -40,7 +51,7 @@ class Page:
         self.pg.on('console', lambda m: self.refused.append(m.text) if 'Content Security Policy' in m.text else None)
         self.pg.route('**/*', self.route)
         self.pg.goto(BASE + address)
-        if wait: self.pg.wait_for_function(wait, timeout=60000)
+        if wait: wait_until(self.pg, wait)
         self.pg.wait_for_timeout(300)
 
     def route(self, r):
@@ -79,17 +90,17 @@ with sync_playwright() as p:
     for _ in range(100):
         if held: break
         m.pg.wait_for_timeout(100)
-    m.pg.wait_for_function("() => (document.getElementById('statusList').textContent.match(/ sections/g) || []).length === 3", timeout=60000)
+    wait_until(m.pg, "() => (document.getElementById('statusList').textContent.match(/ sections/g) || []).length === 3")
     done = m.pg.evaluate("parseInt(document.querySelector('#notice .pct').textContent)")
     check('while loading, the map says so with the share that has arrived', 'Loading traffic data…' in m.notice and 45 < done < 60, m.notice)
     check('while loading, the legend and the filters are already there', m.pg.locator('#legendBody .lg-bar').count() == 1 and m.pg.locator('.country').count() == 5)
     held[0].continue_()
-    m.pg.wait_for_function(LOADED, timeout=60000)
+    wait_until(m.pg, LOADED)
     check('the loading message goes away', m.notice == '', m.notice)
     check('Austria is not downloaded at the start', not any('austria' in f for f in m.fetched) and 'coverage.geojson' not in m.fetched, ', '.join(m.fetched))
     before = m.sections
     m.pg.check(AUSTRIA, force=True)
-    m.pg.wait_for_function("n => document.getElementById('n').textContent !== n", arg=before, timeout=60000)
+    wait_until(m.pg, f"() => document.getElementById('n').textContent !== '{before}'")
     check('switching Austria on downloads and shows it', sum('austria' in f for f in m.fetched) == 5 and 'coverage.geojson' in m.fetched and '5 countries' in m.pg.inner_text('#statusLine'), m.pg.inner_text('#statusLine'))
     n = len(m.fetched)
     m.pg.uncheck(AUSTRIA, force=True); m.pg.check(AUSTRIA, force=True); m.pg.wait_for_timeout(500)
@@ -131,7 +142,7 @@ with sync_playwright() as p:
     m = Page(b, '#map=8/48/19.5&c=SK,HU', special=fail)
     check('one country fails: message, and the others are shown', 'Hungary could not be loaded (error 503)' in m.notice and m.sections == '2,608', m.notice)
     fail.clear()
-    m.pg.click('#notice button'); m.pg.wait_for_function("() => document.getElementById('n').textContent === '8,941'", timeout=60000)
+    m.pg.click('#notice button'); wait_until(m.pg, "() => document.getElementById('n').textContent === '8,941'")
     check('Try again loads it', m.notice == '', m.sections)
     m.close('failed country')
     for what, answer in (('damaged file', lambda r: r.fulfill(status=200, body='{"features": [')), ('no connection', lambda r: r.abort())):
@@ -142,7 +153,7 @@ with sync_playwright() as p:
     m = Page(b, SK, special=fail, wait=None)
     m.pg.wait_for_selector('#notice button', timeout=10000)
     check('the data list fails: message on the map', 'The map could not be loaded (error 404)' in m.notice, m.notice)
-    fail.clear(); m.pg.click('#notice button'); m.pg.wait_for_function(LOADED, timeout=60000)
+    fail.clear(); m.pg.click('#notice button'); wait_until(m.pg, LOADED)
     check('Try again starts the map', m.sections == '2,608', m.sections)
     m.close('failed data list')
     m = Page(b, SK, special={'js/model.js': lambda r: r.abort()}, wait=None)
