@@ -1,17 +1,29 @@
-name: Test map candidate
+name: Test and publish map
 
 on:
   push:
-    paths: ['V29.3-candidate/**', '.github/workflows/test-map.yml']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: map-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  # Tests production (the repository root) and the current candidate, each with its own tests.
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ['.', 'V29.4-candidate']
     defaults:
       run:
-        working-directory: V29.3-candidate
+        working-directory: ${{ matrix.folder }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,13 +32,52 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install test tools
+        run: |
+          pip install playwright==1.49.1 shapely==2.2.0 pyproj==3.8.0
+          python -m playwright install --with-deps chromium
       - name: Data files match the manifest checksums
         run: python tools/check_data.py
+      - name: Road lines match their official length
+        run: |
+          if [ -f tools/check_geometry.py ]; then python tools/check_geometry.py
+          else echo "::notice::No road-line check in this folder yet (added in V29.4)."; fi
       - name: Ratings match the approved V29.1 logic
         run: node tests/ratings_test.mjs
-      - name: Install browser
-        run: |
-          pip install playwright==1.49.1
-          python -m playwright install --with-deps chromium
       - name: Browser smoke test
         run: python tests/smoke_test.py .
+
+  # Publishes the site only when all tests passed. Works once Settings > Pages > Source is set to
+  # "GitHub Actions"; until then GitHub keeps publishing the branch and this job skips the upload.
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the Pages source
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          [ "$type" = workflow ] || echo "::notice::Not published from here yet: set Settings > Pages > Source to GitHub Actions."
+      - name: Collect the public files
+        if: steps.pages.outputs.type == 'workflow'
+        run: |
+          site='index.html favicon.svg og-image.png css data js vendor'
+          mkdir _site && cp -r $site _site/
+          mkdir _site/V29.4-candidate && (cd V29.4-candidate && cp -r $site ../_site/V29.4-candidate/)
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.type == 'workflow'
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.type == 'workflow'
