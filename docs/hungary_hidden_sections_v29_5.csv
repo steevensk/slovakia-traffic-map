@@ -1,0 +1,12 @@
+road,start_chainage_m,end_chainage_m,reason
+6,135824,137300,the redrawn line does not meet the next section
+7,82553,84395,the redrawn line does not meet the next section
+38,51,3134,too few points of known chainage
+47,199950,206669,the redrawn line does not meet the next section
+47,206669,211831,the redrawn line does not meet the next section
+57,0,23078,too few points of known chainage
+4138,0,9086,too few points of known chainage
+4625,0,5480,too few points of known chainage
+12126,0,2044,too few points of known chainage
+12126,2044,6655,too few points of known chainage
+21167,0,3039,too few points of known chainage

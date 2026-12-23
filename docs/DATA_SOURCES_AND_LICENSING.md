@@ -15,6 +15,7 @@ Items marked **To check** have not been confirmed against the publisher's own te
 | Austria (Lower Austria, busy roads without a counter) | EU Environmental Noise Directive data, major roads (Umweltbundesamt / BMK) | MajorRoadSource.gpkg, annual traffic flow | not stated | CC BY 4.0 via data.gv.at | Credit "Umweltbundesamt" (EU noise mapping) |
 | Austria (Lower Austria) | Amt der NÖ Landesregierung, Abteilung Landesstraßenplanung | Permanent counters JDTV 2025 (xlsx) and 2016–2025 PDFs | 2025 | CC BY 4.0 on data.gv.at (dataset 25be09e4…, 2019 edition there; 2025 files assumed same terms) | Credit "Land Niederösterreich" |
 | Austria (Burgenland) | Amt der Burgenländischen Landesregierung | Dauerzählstellen und Zählabschnitte, OGD list 2008–2023 (xlsx) | latest per section, mostly 2023 | CC BY 4.0 on data.gv.at (dataset 3869e9c2…) | Credit "Land Burgenland" |
+| Austria (Salzburg) | Land Salzburg, Landesbaudirektion | Verkehrsstärken 2025 (PDF, September 2026) | 2025 | Published openly; the PDF states no licence | Credit "Land Salzburg"; **to check**: reuse terms |
 
 The map credits each publisher by name in its attribution line and in the About panel. Keep that wording when data changes.
 
@@ -24,6 +25,7 @@ The map credits each publisher by name in its attribution line and in the About 
 |---|---|---|---|
 | OpenStreetMap contributors | Road lines in HU, PL (regional roads), CZ | ODbL 1.0 | Show "© OpenStreetMap contributors" with a link; derived databases stay under ODbL |
 | GIP.at (Graphenintegrations-Plattform) | Road lines in Austria | CC BY 4.0 | Credit "GIP.at" |
+| Land Salzburg, KM-Tafeln Landesstraßen (data.gv.at) | Positions of the Salzburg counters and road lines | Open data on data.gv.at; the catalogue record names no licence (**to check**) | Credit "Land Salzburg" |
 | SSC shapefile | Road lines in Slovakia | As SSC above | As SSC above |
 | GDDKiA DK shapefile `2025_DK_OdcPom_Web` | Road lines for Polish national roads | As GDDKiA above | As GDDKiA above |
 

@@ -19,13 +19,30 @@ from collections import defaultdict
 import networkx as nx
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString
-from shapely.ops import substring
+import numpy as np
+import shapely
 from pyproj import Transformer
 
 SKIP_HIGHWAY = {'footway', 'cycleway', 'path', 'track', 'service', 'steps', 'pedestrian', 'bridleway', 'construction', 'proposed'}
 # roads that may bridge short gaps in a numbered road (roundabouts, junctions, untagged town streets)
 CONNECTOR_HIGHWAY = {'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
                      'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'road'}
+
+
+def substring(line, start, end, normalized=False):
+    """Same result as shapely.ops.substring, but fast on lines with many points."""
+    c = shapely.get_coordinates(line)
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
+    total = d[-1]
+    if normalized:
+        start, end = start * total, end * total
+    a, b = (min(max(0, total + t if t < 0 else t), total) for t in (start, end))
+    lo, hi = min(a, b), max(a, b)
+    at = lambda t: (np.interp(t, d, c[:, 0]), np.interp(t, d, c[:, 1]))
+    if lo == hi:
+        return shapely.Point(at(lo))
+    pts = np.vstack([at(lo), c[(d > lo) & (d < hi)], at(hi)])
+    return LineString(pts if a <= b else pts[::-1])
 
 
 def split_refs(ref: str) -> list[str]:
@@ -42,25 +59,27 @@ def load_ref_ways(sources, epsg: int, normalise=lambda r: r, connectors=None):
     for src in sources:
         if src.endswith('.pbf'):
             import osmium
-
-            class H(osmium.SimpleHandler):
-                def way(s, w):
-                    hw, ref = w.tags.get('highway'), w.tags.get('ref')
-                    if not hw or hw in SKIP_HIGHWAY:
-                        return
-                    conn = connectors is not None and hw in CONNECTOR_HIGHWAY
-                    if not ref and not conn:
-                        return
-                    try:
-                        cs = [tf(n.lon, n.lat) for n in w.nodes]
-                    except osmium.InvalidLocationError:
-                        return
-                    if len(cs) >= 2:
-                        for r in split_refs(ref):
-                            ways[normalise(r)].append(cs)
-                        if conn:
-                            connectors.append(cs)
-            H().apply_file(src, locations=True)
+            found, lon, lat = [], [], []
+            fp = (osmium.FileProcessor(src, osmium.osm.NODE | osmium.osm.WAY).with_locations()
+                  .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+                  .with_filter(osmium.filter.KeyFilter('highway')))
+            for w in fp:
+                hw, ref = w.tags.get('highway'), w.tags.get('ref')
+                conn = connectors is not None and hw in CONNECTOR_HIGHWAY
+                if hw in SKIP_HIGHWAY or not (ref or conn) or not all(n.location.valid() for n in w.nodes):
+                    continue
+                first = len(lon)
+                for n in w.nodes:
+                    lon.append(n.lon); lat.append(n.lat)
+                if len(lon) - first >= 2:
+                    found.append((ref, conn, first, len(lon)))
+            x, y = tf(np.array(lon), np.array(lat))
+            for ref, conn, i, j in found:
+                cs = list(zip(x[i:j].tolist(), y[i:j].tolist()))
+                for r in split_refs(ref):
+                    ways[normalise(r)].append(cs)
+                if conn:
+                    connectors.append(cs)
         elif src.endswith('.zip'):
             import geopandas as gpd
             with zipfile.ZipFile(src) as z:

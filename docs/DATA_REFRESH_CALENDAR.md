@@ -11,6 +11,7 @@ These cadences are typical patterns, not promises from the publishers. Check the
 | Czechia | ŘSD CSD | About every 5 years | 2025 (V2, preliminary) | Final 2025 values; then ~2030 | `pipeline/build_czechia.py` |
 | Austria (Burgenland) | Counting sections list (data.gv.at) | Yearly | 2023 (some sections older) | List with 2024/2025 counts | `pipeline/build_burgenland.py` |
 | Austria (Lower Austria) | Permanent counters (JDTV) | Yearly | 2025 | 2026 figures | `pipeline/build_lower_austria.py` |
+| Austria (Salzburg) | ECE road census, Verkehrsstärken (PDF) | 2010, 2015, 2021, 2025 | 2025 | ~2030 census | `pipeline/build_salzburg.py` |
 | Austria geometry | GIP.at | About twice a year | — | Each GIP release, only if roads change | planned |
 
 ## How a refresh works

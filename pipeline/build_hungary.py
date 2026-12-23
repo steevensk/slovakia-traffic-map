@@ -20,13 +20,24 @@ Processing (reproduces production V29.1, plus the line repair)
 Line repair
   For some roads the decoded lines are scrambled: the points are out of order,
   so a 3 km section can be drawn with hundreds of km of zig-zag. A section is
-  treated as scrambled when its drawn length is more than 3x its chainage
-  length + 300 m. With --osm, the section is redrawn along the OpenStreetMap
-  ways tagged with the same road number (ref), between two anchors with known
-  chainage: points on correctly decoded lines, junction points (OKA codes from
-  the table located on other roads), or the road's end. The repaired line is
-  accepted only if its length is 85-120% of the chainage length. Sections
-  that cannot be repaired are reported and, with --drop-unrepaired, left out.
+  scrambled when it fails the rule of tools/check_geometry.py. With --osm, the
+  section is redrawn along the OpenStreetMap ways with the same road number,
+  between points of known chainage. Those points come from
+    1. correctly decoded lines outside the scrambled sections, and the first and
+       last point of scrambled lines (these two are in the right place: 57 of 66
+       starts matched, the others were roads whose direction was not known),
+    2. junctions: the table gives both roads of a junction the same OKA code,
+       so the place where the two roads meet in OpenStreetMap has a known chainage,
+    3. the two ends of the road, when the OpenStreetMap road is as long as the
+       official road (within 5%) and the direction is clear.
+  Points that disagree with the distances along the road are ignored (see
+  chain()). A redrawn line is accepted only if its length is 82-122% of the
+  official length. Sections that cannot be redrawn are reported and, with
+  --drop-unrepaired, left out. Sections cut from a line whose total length is
+  more than 10% off the official one are redrawn too when that is possible, and
+  otherwise keep their line. --self-test N redraws about N sections of roads
+  whose decoded lines are correct, using only the line ends and junctions, and
+  reports the distance between the two.
 
 Usage
   python pipeline/parse_hungary_pdf.py --input <PDF> --output hu_table.csv
@@ -34,12 +45,14 @@ Usage
       --osm hungary-latest.osm.pbf --output hungary_traffic_2025.geojson --year 2025 [--compare <previous file>] [--report repair.csv]
 Needs: pip install shapely pyproj networkx osmium
 """
-import argparse, csv, json, math, statistics, sys
-from collections import Counter
+import argparse, csv, json, math, random, statistics, sys
+from collections import Counter, defaultdict
 
 from shapely.geometry import shape, mapping, LineString, MultiLineString, Point
-from shapely.ops import substring, transform
+from shapely.ops import transform
 from pyproj import Transformer
+
+from osm_roads import LinearRoad, RoadNetwork, load_ref_ways, substring
 
 TO_M = Transformer.from_crs(4326, 23700, always_xy=True).transform     # EOV metres
 TO_DEG = Transformer.from_crs(23700, 4326, always_xy=True).transform
@@ -96,7 +109,7 @@ def load_geometry(path):
         if e <= s:
             continue
         line = transform(TO_M, shape(f['geometry']))
-        good = 0.8 * (e - s) <= line.length <= 1.3 * (e - s)
+        good = 0.9 * (e - s) - 30 <= line.length <= 1.1 * (e - s) + 30
         segs.setdefault(p['road'], []).append((s, e, line, good))
     return segs
 
@@ -126,113 +139,217 @@ def scrambled(parts, a, b):
     official = b - a
     if official <= 500:                          # too short for a reliable ratio
         return sum(p.length for p in parts) > 3 * official + 300
-    longest = max(p.length for p in parts)       # one line, so that dual carriageways are not flagged
-    ground = MultiLineString(parts).buffer(15, cap_style='flat').area / 30
-    return longest > 1.25 * official or ground < 0.6 * official      # same rule as tools/check_geometry.py
+    if max(p.length for p in parts) > 1.25 * official:      # one line, so that dual carriageways are not flagged
+        return True
+    return MultiLineString(parts).buffer(15, cap_style='flat').area / 30 < 0.6 * official    # same rule as tools/check_geometry.py
 
 
 # ---------------------------------------------------------------- OSM repair
-class Repairer:
-    def __init__(self, osm_path, segs, rows):
-        import networkx as nx, osmium
-        self.nx, self.segs, self.rows = nx, segs, rows
-        ways = {}
+def chainages(rows):
+    """(junction code, chainage) of every section end in rows."""
+    for r in rows:
+        for code, c in ((r['oka_start'], r['start_chainage_m']), (r['oka_end'], r['end_chainage_m'])):
+            if code and c != '':
+                yield code, int(c)
 
-        class H(osmium.SimpleHandler):
-            def way(s, w):
-                hw, ref = w.tags.get('highway'), w.tags.get('ref')
-                if not hw or not ref or hw in ('motorway', 'motorway_link', 'footway', 'cycleway', 'path', 'track', 'service'):
-                    return
-                try:
-                    cs = [TO_M(n.lon, n.lat) for n in w.nodes]
-                except osmium.InvalidLocationError:
-                    return
-                for r in ref.replace(',', ';').split(';'):
-                    ways.setdefault(r.strip(), []).append(cs)
-        H().apply_file(osm_path, locations=True)
-        self.ways, self.graphs, self.extra = ways, {}, {}
-        # junction points: OKA codes located on correctly decoded lines
-        pts = {}
+
+class Repairer:
+    SNAP_M = 150
+
+    def __init__(self, osm_path, segs, rows, sections):
+        connectors = []
+        ways = load_ref_ways([osm_path], 23700, connectors=connectors)
+        self.net, self.segs = RoadNetwork(ways, connectors), segs
+        self.rows, self.sections, self.codes = defaultdict(list), defaultdict(list), defaultdict(set)
         for r in rows:
-            for code, c in ((r['oka_start'], r['start_chainage_m']), (r['oka_end'], r['end_chainage_m'])):
-                if code and c != '':
-                    pt = self.point_at(r['road'], int(c))
-                    if pt: pts.setdefault(code, []).append(pt)
-        self.junction = {}
+            self.rows[r['road']].append(r)
+        for r in sections:
+            self.sections[r['road']].append((r['start_chainage_m'], r['end_chainage_m']))
+        pts = defaultdict(list)
+        for road, rs in self.rows.items():
+            for code, c in chainages(rs):
+                self.codes[code].add(road)
+                pt = self.point_at(road, c)
+                if pt:
+                    pts[code].append((pt.x, pt.y))
+        self.junction = {}          # OKA codes located on correctly decoded lines
         for code, ps in pts.items():
-            mx, my = statistics.median(p.x for p in ps), statistics.median(p.y for p in ps)
-            if all(math.dist((p.x, p.y), (mx, my)) < 250 for p in ps):
-                self.junction[code] = Point(mx, my)
+            m = statistics.median(p[0] for p in ps), statistics.median(p[1] for p in ps)
+            if all(math.dist(p, m) < 250 for p in ps):
+                self.junction[code] = m
 
     def point_at(self, road, c):
         for s, e, line, good in self.segs.get(road, []):
             if good and s <= c <= e:
                 return line.interpolate((c - s) / (e - s), normalized=True)
 
-    def anchors(self, road):
-        out = list(self.extra.get(road, []))
+    def range(self, road):
+        cs = [int(r[k]) for r in self.rows[road] for k in ('start_chainage_m', 'end_chainage_m') if r[k] != '']
+        return min(cs), max(cs)
+
+    def line_points(self, road):
+        out = []
         for s, e, line, good in self.segs.get(road, []):
             if good:
                 n = max(1, int((e - s) / 500))
-                out += [(s + (e - s) * i / n, line.interpolate(i / n, normalized=True)) for i in range(n + 1)]
-        for r in self.rows:
-            if r['road'] == road:
-                for code, c in ((r['oka_start'], r['start_chainage_m']), (r['oka_end'], r['end_chainage_m'])):
-                    if code in self.junction and c != '':
-                        out.append((int(c), self.junction[code]))
+                for i in range(n + 1):
+                    p = line.interpolate(i / n, normalized=True)
+                    out.append((s + (e - s) * i / n, (p.x, p.y)))
+        return out
+
+    def line_ends(self, road, blind=False):
+        return [(c, line.coords[i][:2]) for s, e, line, good in self.segs.get(road, []) if blind or not good
+                for c, i in ((s, 0), (e, -1))]
+
+    def junction_points(self, road, blind=False):
+        out = self.line_ends(road, blind)
+        for code, c in chainages(self.rows[road]):
+            if code in self.junction and not blind:
+                out.append((c, self.junction[code]))
+            for other in self.codes[code] - {road}:
+                pts = self.net.junctions(road, other) or self.net.crossings(road, other)
+                if pts and all(math.dist(p, pts[0]) < 200 for p in pts):       # the two roads meet in one place only
+                    out.append((c, pts[0]))
+        return out
+
+    def chain(self, road, anchors, jumps=False):
+        """The run of points whose spacing along the OSM road agrees best with their chainage:
+        each point adds up to 1, less when the distance to the one before it is off. With jumps,
+        the run may skip over places where the road splits and rejoins and the distances from
+        its end change suddenly."""
+        snapped = {(c, self.net.snap(road, p, self.SNAP_M)[0]) for c, p in anchors}
+        snapped = sorted(x for x in snapped if x[1] is not None)
+        if len(snapped) < 2:
+            return snapped
+        d = self.net.along(road, snapped[0][1])
+        d = self.net.along(road, max(d, key=d.get))
+        best, top = [], 0
+        for sign in (1, -1):
+            pts = [(c, n, sign * d[n]) for c, n in snapped if n in d]
+            score, prev = [1.0] * len(pts), [-1] * len(pts)
+            for j in range(len(pts)):
+                for i in range(max(0, j - 120), j):
+                    dc, ds = pts[j][0] - pts[i][0], pts[j][2] - pts[i][2]
+                    if dc >= 1 and 0.82 * dc - 60 <= ds <= 1.22 * dc + 60:
+                        gain = score[i] + max(0.05, 1 - 6 * max(0, abs(ds - dc) - 30) / max(dc, 300))
+                    elif jumps and dc > 200 and 0.4 * dc <= math.dist(pts[i][1], pts[j][1]) <= dc + 60:
+                        gain = score[i] - 2
+                    else:
+                        continue
+                    if gain > score[j]:
+                        score[j], prev[j] = gain, i
+            j, run = max(range(len(pts)), key=score.__getitem__, default=-1), []
+            while j >= 0:
+                run.append(pts[j][:2]); j = prev[j]
+            if len(run) and max(score) > top:
+                best, top = run[::-1], max(score)
+        return best
+
+    def ends(self, road, known):
+        """[(first chainage, node), (last chainage, node)] when the OSM road is as long as the official one."""
+        G, nodes, _ = self.net.graph(road)
+        if not nodes:
+            return None
+        far = lambda n: max((d[m], m) for m in nodes if m in d) if (d := self.net.along(road, n)) else None
+        u = far(nodes[0])[1]
+        length, v = far(u)
+        lo, hi = self.range(road)
+        if abs(length - (hi - lo)) <= 0.05 * (hi - lo) + 100 and known:
+            miss = []
+            for end in (u, v):
+                d = self.net.along(road, end)
+                miss.append(statistics.median_high(abs(d.get(n, 9e9) - (c - lo)) for c, n in known))
+            tol = 0.05 * (hi - lo) + 200
+            if min(miss) < tol and max(miss) > 3 * tol:
+                return [(lo, u), (hi, v)] if miss[0] < miss[1] else [(lo, v), (hi, u)]
+        if len(set(self.sections[road])) == 1 and 0.9 * (hi - lo) <= length <= 1.1 * (hi - lo) + 100:
+            return [(lo, u), (hi, v)]       # one section is the whole road: direction does not matter
+        return None
+
+    def with_road_ends(self, road, known):
+        """Add the first or last point of the OSM road when it lies about where the official road starts or ends."""
+        if len(known) < 2:
+            return known            # direction unknown
+        lo, hi = self.range(road)
+        out = list(known)
+        for (c, n), other, end_c in ((known[0], known[-1][1], lo), (known[-1], known[0][1], hi)):
+            rest = abs(end_c - c)
+            d, back = self.net.along(road, n), self.net.along(road, other)
+            beyond = [m for m in self.net.graph(road)[1] if m in d and m in back and back[m] >= back[n] + 0.95 * d[m]]
+            if beyond and rest > 1:
+                m = max(beyond, key=d.get)
+                if 0.82 * rest - 60 <= d[m] <= 1.22 * rest + 60:
+                    out.append((end_c, m))
         return sorted(out, key=lambda x: x[0])
 
-    def graph(self, road):
-        if road not in self.graphs:
-            G = self.nx.Graph()
-            for cs in self.ways.get(road, []):
-                for p, q in zip(cs, cs[1:]):
-                    G.add_edge(p, q, weight=math.dist(p, q))
-            self.graphs[road] = G
-        return self.graphs[road]
+    def meets(self, road, a, b, parts, blind):
+        """False when the new line ends over 500 m from where correctly decoded neighbours start.
+        Only lines up to 20 km are asked, because longer ones can drift in the middle."""
+        if blind:
+            return True
+        def off(c, end):
+            pts = [line.interpolate((c - s) / (e - s), normalized=True) for s, e, line, good in self.segs.get(road, [])
+                   if good and s <= c <= e <= s + 20000]
+            return min((math.dist((p.x, p.y), end) for p in pts), default=0) > 500
+        first, last = parts[0].coords[0], parts[-1].coords[-1]
+        if len(set(self.sections[road])) == 1 and not (off(a, last) or off(b, first)):
+            return True             # one section is the whole road: direction does not matter
+        return not (off(a, first) or off(b, last))
 
-    @staticmethod
-    def nearest(G, pt, maxd=300):
-        n = min(G.nodes, key=lambda n: (n[0] - pt.x) ** 2 + (n[1] - pt.y) ** 2)
-        return n if math.dist(n, (pt.x, pt.y)) <= maxd else None
+    def repair(self, road, wanted, blind=False):
+        """{(a, b): [lines]} for the scrambled sections `wanted` of one road.
+        blind: do not use any decoded line of this road (for the self-test)."""
+        lo, hi = self.range(road)
+        lines, junctions = [] if blind else self.line_points(road), self.junction_points(road, blind)
+        clean = [(c, p) for c, p in lines if not any(a < c < b for a, b in wanted)]
+        done = {}
 
-    def far(self, G, n):
-        d = self.nx.single_source_dijkstra_path_length(G, n, weight='weight')
-        return max(d, key=d.get)
+        def draw(anchors):
+            directed = len(anchors) > 1         # with one point only, the way to extend the road would be a guess
+            lr = LinearRoad(self.net, road, anchors, snap_m=self.SNAP_M,
+                            start_m=lo if directed else None, end_m=hi if directed else None)
+            for a, b in wanted:
+                if (a, b) in done:
+                    continue
+                parts, covered, _, _ = lr.cut(a, b)
+                L = sum(p.length for p in parts)
+                if covered > 0.95 and 0.82 * (b - a) - 60 <= L <= 1.22 * (b - a) + 100 \
+                        and not scrambled(parts, a, b) and self.meets(road, a, b, parts, blind):
+                    done[a, b] = parts
+            return len(done) == len(wanted)
 
-    def repair(self, road, a, b, rmin, rmax):
-        G = self.graph(road)
-        if not G.number_of_nodes():
-            return None, 'no OpenStreetMap ways with this road number'
-        anc = self.anchors(road)
-        na = nb = None
-        for ca, pa in reversed([x for x in anc if x[0] <= a + 1][-6:]):
-            na = self.nearest(G, pa)
-            if na: break
-        for cb, pb in [x for x in anc if x[0] >= b - 1][:6]:
-            nb = self.nearest(G, pb)
-            if nb: break
-        if na is None and nb is None:
-            if a <= rmin + 50 and b >= rmax - 50:      # one section is the whole road: direction does not matter
-                na = self.far(G, next(iter(G.nodes))); nb = self.far(G, na); ca, cb = a, b
-            else:
-                return None, 'no point of known chainage on this road'
-        elif na is None:
-            if b - rmin > 30000: return None, 'road start too far from a known point'
-            na, ca = self.far(G, nb), rmin
-        elif nb is None:
-            if rmax - a > 30000: return None, 'road end too far from a known point'
-            nb, cb = self.far(G, na), rmax
-        if cb <= ca:
-            return None, 'known points out of order'
-        try:
-            path = self.nx.shortest_path(G, na, nb, weight='weight')
-        except self.nx.NetworkXNoPath:
-            return None, 'OpenStreetMap road not connected'
-        line = LineString(path); P = line.length
-        if not (0.85 * (cb - ca) <= P <= 1.2 * (cb - ca) + 150):
-            return None, f'OpenStreetMap path {P:.0f} m for {cb - ca:.0f} m of chainage'
-        return substring(line, (a - ca) / (cb - ca) * P, (b - ca) / (cb - ca) * P), 'repaired'
+        for points in (clean + junctions, lines + junctions):
+            for jumps in (False, True):
+                known = self.chain(road, points, jumps)
+                if draw(self.with_road_ends(road, known)):
+                    return done
+        ends = self.ends(road, known)
+        if ends and (draw(self.chain(road, ends + known)) or draw(ends)):
+            return done
+        for a, b in wanted:                     # last try: only the points around the section
+            if (a, b) not in done:
+                draw(self.chain(road, [(c, p) for c, p in lines + junctions if a - 4000 <= c <= b + 4000]))
+        return done
+
+
+def self_test(rep, n, skip):
+    """Redraw whole roads whose decoded line is correct, using only junctions and road ends, and compare."""
+    roads = [r for r in sorted(rep.sections) if r not in skip and r in rep.segs]
+    dist, failed = [], 0
+    for road in random.Random(1).sample(roads, len(roads)):
+        ss = [s for s in rep.sections[road] if s[1] - s[0] > 500]
+        got = rep.repair(road, ss, blind=True)
+        for s in ss:
+            if s not in got:
+                failed += 1; continue
+            old = MultiLineString(cut(rep.segs, road, *s)[0])
+            dist.append(max(old.distance(p.interpolate(t / 10, normalized=True)) for p in got[s] for t in range(11)))
+        if len(dist) + failed >= n:
+            break
+    dist.sort()
+    print(f'self-test: {len(dist)} redrawn, {failed} not possible; largest distance to the known line: '
+          f'median {dist[len(dist) // 2]:.0f} m, 90% {dist[int(.9 * len(dist))]:.0f} m, 95% {dist[int(.95 * len(dist))]:.0f} m, '
+          f'over 300 m: {sum(d > 300 for d in dist)}')
 
 
 # ---------------------------------------------------------------- output
@@ -278,16 +395,12 @@ def main():
     ap.add_argument('--compare')
     ap.add_argument('--report')
     ap.add_argument('--drop-unrepaired', action='store_true')
+    ap.add_argument('--self-test', type=int, default=0, metavar='N')
     ap.add_argument('--year', type=int, default=2024, help='data year of the table (source_year)')
     a = ap.parse_args()
     rows, sections = load_sections(a.table)
     segs = load_geometry(a.geometry)
-    rep = Repairer(a.osm, segs, rows) if a.osm else None
-    ranges = {}
-    for r in rows:
-        if r['start_chainage_m'] != '':
-            lo, hi = ranges.get(r['road'], (10**9, -1))
-            ranges[r['road']] = (min(lo, int(r['start_chainage_m'])), max(hi, int(r['end_chainage_m'])))
+    rep = Repairer(a.osm, segs, rows, sections) if a.osm else None
     feats, pending, report = [], [], []
     for r in sections:
         a_, b_ = r['start_chainage_m'], r['end_chainage_m']
@@ -296,30 +409,47 @@ def main():
             report.append((r['road'], a_, b_, 'no road line for this section', 'left out')); continue
         f = {'type': 'Feature', 'properties': properties(r, cov, a.year), 'geometry': None, '_parts': parts}
         feats.append(f)
-        if scrambled(parts, a_, b_):
+        f['_scrambled'] = scrambled(parts, a_, b_)
+        if f['_scrambled'] or any(not good and s < b_ and e > a_ for s, e, _, good in segs[r['road']]):
             pending.append(f)
-    # repair scrambled lines; repaired ends become anchors for neighbours, so repeat while it helps
-    left = pending
-    while rep and left:
-        nxt = []
-        for f in left:
-            p = f['properties']
-            g, why = rep.repair(p['road'], p['start_chainage_m'], p['end_chainage_m'], *ranges[p['road']])
-            if g is None:
-                f['_why'] = why; nxt.append(f); continue
-            f['_parts'] = [g]; f['properties']['_repaired'] = True
-            rep.extra.setdefault(p['road'], []).extend([(p['start_chainage_m'], Point(g.coords[0])), (p['end_chainage_m'], Point(g.coords[-1]))])
-        if len(nxt) == len(left):
-            break
-        left = nxt
+    by_road = defaultdict(list)
+    for f in pending:
+        by_road[f['properties']['road']].append(f)
+    for road, fs in by_road.items() if rep else ():
+        key = lambda f: (f['properties']['start_chainage_m'], f['properties']['end_chainage_m'])
+        done = rep.repair(road, [key(f) for f in fs])
+        for f in fs:
+            if key(f) in done:
+                f['_parts'], f['properties']['_repaired'] = done[key(f)], True
+            else:
+                f['_why'] = 'too few points of known chainage' if rep.net.ways.get(road) else 'no OpenStreetMap ways with this road number'
+    # neighbours must meet: where they are over 500 m apart, the redrawn one is not trusted
+    ends_at = {}
+    for f in feats:
+        p = f['properties']
+        ends_at.setdefault((p['road'], p['start_chainage_m']), f)
+    apart = []
+    for f in feats:
+        nxt = ends_at.get((f['properties']['road'], f['properties']['end_chainage_m']))
+        if nxt and MultiLineString(f['_parts']).distance(MultiLineString(nxt['_parts'])) > 500:
+            apart += [x for x in (f, nxt) if x['properties'].get('_repaired')]
+    for f in apart:
+        p = f['properties']
+        p.pop('_repaired', None)
+        f['_parts'] = cut(segs, p['road'], p['start_chainage_m'], p['end_chainage_m'])[0]
+        f['_why'] = 'the redrawn line does not meet the next section'
+    if rep and a.self_test:
+        self_test(rep, a.self_test, set(by_road))
     out = []
     for f in feats:
         p = f['properties']
-        if f in pending:
+        if p.get('_repaired') or f['_scrambled']:
+            left_out = a.drop_unrepaired and not p.get('_repaired')
             report.append((p['road'], p['start_chainage_m'], p['end_chainage_m'],
-                           'scrambled line', 'repaired from OpenStreetMap' if p.get('_repaired') else
-                           ('left out: ' if a.drop_unrepaired else 'kept as is: ') + f.get('_why', 'no OpenStreetMap file given')))
-            if not p.get('_repaired') and a.drop_unrepaired:
+                           'scrambled line' if f['_scrambled'] else 'line length more than 10% off',
+                           'repaired from OpenStreetMap' if p.get('_repaired') else
+                           ('left out: ' if left_out else 'kept as is: ') + f.get('_why', 'no OpenStreetMap file given')))
+            if left_out:
                 continue
         f['geometry'] = to_geojson_geom(f.pop('_parts'))
         f.pop('_why', None)
@@ -329,7 +459,8 @@ def main():
          'geometry': f['geometry']} for f in out]}
     json.dump(fc, open(a.output, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     n_rep = sum(1 for f in out if f['properties'].get('_repaired'))
-    print(f'wrote {len(out)} sections to {a.output}; scrambled lines found {len(pending)}, repaired {n_rep}')
+    n_bad = sum(f['_scrambled'] for f in feats)
+    print(f'wrote {len(out)} sections to {a.output}; scrambled lines found {n_bad}, sections redrawn {n_rep}')
     if a.report:
         with open(a.report, 'w', newline='', encoding='utf-8') as fh:
             w = csv.writer(fh); w.writerow(['road', 'start_chainage_m', 'end_chainage_m', 'problem', 'outcome']); w.writerows(report)
