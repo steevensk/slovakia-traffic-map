@@ -5,7 +5,7 @@ How a change gets from an idea to the live map.
 ## Rules
 
 - The live map is the repository root (production V29.5 since 23 Dec 2026; the previous V29.3 is kept in the project folder as `releases/prod_v29_3.zip`). It is not changed without Stefan's explicit go-ahead.
-- Every change is built as a test folder first, for example `V29.4-candidate/`, reachable at `https://steevensk.github.io/slovakia-traffic-map/V29.4-candidate/`.
+- Every change is built as a test folder first, for example `V29.6-candidate/`, reachable at `https://steevensk.github.io/slovakia-traffic-map/V29.6-candidate/`.
 - The five traffic data files change only when a data change has been asked for.
 - Colour bands, colours and the heavy-vehicle adjustment change only with Stefan's approval.
 - The changelog records a version only after Stefan accepts it.
@@ -18,6 +18,7 @@ How a change gets from an idea to the live map.
    - `python3 tools/check_geometry.py` (road lines match their official length)
    - `node tests/ratings_test.mjs` (ratings agree with production logic)
    - `python3 tests/smoke_test.py` (browser checks)
+   - `python3 tests/loading_test.py` (loading, links, errors, security policy; since V29.6)
    The GitHub workflow "Test and publish map" runs the same for production and the candidate on every pull request and every push to `main`. It publishes the site only if all tests pass. This needs Settings > Pages > Source set to "GitHub Actions"; with "Deploy from a branch" GitHub publishes without waiting for the tests.
    For a new candidate, change the folder name in the workflow (test list and public files).
 3. **Push** the folder to the repository (only with Stefan's approval).
