@@ -1,8 +1,10 @@
 // Loading the datasets listed in data/manifest.json and turning each country's
-export const DATA = 'data/';
 // own property names into one common shape (feature.n). Adding a new year or
 // country means: prepare the GeoJSON, list it in the manifest, and (only for a
-// new source format) add an adapter below.
+// new source format) add an adapter below. Texts are kept as later(), so
+// they follow a change of language.
+import { t, later, joined, dataNote } from './i18n.js';
+export const DATA = 'data/';
 
 const num = v => {
   if (v === null || v === undefined || String(v).trim() === '') return null;
@@ -11,6 +13,14 @@ const num = v => {
   return Number.isFinite(n) ? n : null;
 };
 const str = v => (v === null || v === undefined) ? '' : String(v);
+const notesOf = (...list) => list.filter(x => x && String(x).trim()).map(x => dataNote(String(x)));
+const regionName = r => later('region.' + r);
+const noiseSource = later('src.noise', { name: 'Umweltbundesamt / BMK' }), noiseSource2025 = later('src.noise2025', { name: 'Umweltbundesamt / BMIMI' });
+const gip = later('src.geometry', { name: 'GIP' });
+const counterOf = p => later('src.counter', { id: str(p.station), name: str(p.stationName) });
+const counterNote = (p, isB) => later(isB ? 'conf.counterB' : 'conf.counterL', { id: str(p.station), name: str(p.stationName) });
+const COUNT_TYPE = { 'short-term count scaled to a year': 'src.shortCount', 'permanent counter': 'src.permanent', 'Side radar (SDR)': 'src.sideRadar', 'Permanent counter (AUT)': 'src.permanentAut' };
+const countType = v => COUNT_TYPE[v] ? later(COUNT_TYPE[v]) : str(v); // Upper Austria's are in German, as published
 
 function lengthKm(geom) {
   if (!geom) return 0;
@@ -25,7 +35,7 @@ function lengthKm(geom) {
   return m / 1000;
 }
 
-const HU_SOURCE = { 'mért': 'Measured', 'felszorzott': 'Scaled from an earlier count', 'képzett': 'Derived', 'becsült': 'Estimated' };
+const HU_SOURCE = { 'mért': 'conf.measured', 'felszorzott': 'conf.scaled', 'képzett': 'conf.derived', 'becsült': 'conf.estimated' };
 
 // --- one adapter per source format -------------------------------------------
 export const ADAPTERS = {
@@ -34,8 +44,8 @@ export const ADAPTERS = {
     return {
       road: str(p.r).replace(/^0+(?=\d)/, ''), // SSC pads its numbers: 000075 is road 75
       cls, aadt: num(p.s), heavy: num(p.t), cars: num(p.o), moto: num(p.m),
-      model: 'SK', confidence: 'high', confidenceNote: 'Official SSC section geometry',
-      meta: [p.k, p.d, p.u ? `section ${p.u}` : '', 'SSC CSD 2022/2023'], valueYear: '2022/2023'
+      model: 'SK', confidence: 'high', confidenceNote: later('conf.sk'),
+      meta: [p.k, p.d, p.u ? later('src.section', { id: p.u }) : '', 'SSC CSD 2022/2023'], valueYear: '2022/2023'
     };
   },
   HU(p) {
@@ -52,13 +62,13 @@ export const ADAPTERS = {
     let confidence = 'low';
     if (src.includes('mért') && yr === dataYear && (acc === null || acc <= 5)) confidence = 'high';
     else if ((src.includes('mért') || src.includes('felszorzott')) && yr >= 2020 && (acc === null || acc <= 20)) confidence = 'medium';
-    const how = HU_SOURCE[src] || str(p.data_source) || 'Unknown';
+    const how = HU_SOURCE[src] ? later(HU_SOURCE[src]) : str(p.data_source) || later('conf.unknown');
     const km = v => (num(v) / 1000).toFixed(3);
     return {
       road: str(p.road_display || p.road), cls, aadt, heavy, model: 'HU', profile: str(p.profile || 'c1').charAt(0).toLowerCase(),
-      confidence,
-      confidenceNote: `${how}${p.last_count_year ? `, last counted ${p.last_count_year}` : ', count year not stated'}${acc !== null ? `, accuracy ±${acc}%` : ''}`,
-      meta: [p.county_display || p.county, `section ${km(p.start_chainage_m)}–${km(p.end_chainage_m)} km`, `station ${str(p.station)}`, `profile ${str(p.profile) || '—'}`, `Magyar Közút ${dataYear}`],
+      confidence, countYear: p.last_count_year ? str(p.last_count_year) : '',
+      confidenceNote: joined(', ', [how, p.last_count_year ? later('conf.lastCounted', { year: str(p.last_count_year) }) : later('conf.noYear'), acc !== null ? later('conf.accuracy', { pct: String(acc) }) : '']),
+      meta: [p.county_display || p.county, later('src.sectionKm', { from: km(p.start_chainage_m), to: km(p.end_chainage_m) }), later('src.station', { id: str(p.station) }), later('src.profile', { id: str(p.profile) || '—' }), `Magyar Közút ${dataYear}`],
       valueYear: String(dataYear)
     };
   },
@@ -67,12 +77,11 @@ export const ADAPTERS = {
     const cls = (/^A\d/.test(r) || /^S\d/.test(r)) ? 'ME' : (/^DK\d/.test(r) || p.network === 'NATIONAL' || p.network === 'DK') ? 'I' : 'II';
     const tier = str(p.confidenceTier);
     const confidence = tier.startsWith('A') ? 'high' : tier === 'B' ? 'medium' : 'low';
-    const notes = [p.historicalNote, p.note].filter(x => x && String(x).trim()).map(String);
     return {
       road: str(p.roadDisplay || p.road), cls, aadt: num(p.average), heavy: num(p.heavyCount),
       workday: num(p.workday_total), workdayHeavy: num(p.workday_heavy), summer: num(p.summer_total), summerHeavy: num(p.summer_heavy),
-      model: 'PL', confidence, confidenceNote: `Geometry tier ${tier || '—'} (OSM-snapped, automated QA)`, notes,
-      meta: [p.voivodeship, str(p.roadDisplay || p.road), p.name, p.gpr_id ? `GPR section ${p.gpr_id}` : '', p.source || 'GDDKiA GPR 2025'],
+      model: 'PL', confidence, confidenceNote: later('conf.pl', { tier: tier || '—' }), notes: notesOf(p.historicalNote, p.note),
+      meta: [p.voivodeship, str(p.roadDisplay || p.road), p.name, p.gpr_id ? later('src.gpr', { id: str(p.gpr_id) }) : '', p.source || 'GDDKiA GPR 2025'],
       valueYear: p.dataYear || '2025'
     };
   },
@@ -83,10 +92,12 @@ export const ADAPTERS = {
     const confidence = tier.startsWith('B') ? 'medium' : 'high';
     return {
       road: str(p.roadDisplay || p.road), cls, aadt: num(p.average), heavy: num(p.heavyCount), model: 'CZ',
-      confidence, confidenceNote: `Geometry ${tier.startsWith('B') ? 'recovered with looser checks' : 'matched with strict checks'} (${tier || '—'})`,
-      meta: [p.region, p.name, p.section_id ? `CSD section ${p.section_id}` : '', p.source || 'ŘSD CSD 2025 V2', 'OSM geometry'],
-      notes: [p.note].filter(x => x && String(x).trim()).map(String),
-      valueYear: '2025 (preliminary)'
+      // ŘSD's own workday (Mon–Fri) and weekend values (without public holidays): estimated from patterns, not counted.
+      estimated: { WORK: [num(p.workday), num(p.workday_heavy)], WEEKEND: [num(p.weekend), num(p.weekend_heavy)] },
+      confidence, confidenceNote: later(tier.startsWith('B') ? 'conf.czLoose' : 'conf.czStrict', { tier: tier || '—' }),
+      meta: [p.region, p.name, p.section_id ? later('src.csd', { id: str(p.section_id) }) : '', p.source || 'ŘSD CSD 2025 V2', later('src.geometry', { name: 'OSM' })],
+      notes: notesOf(p.note),
+      neighbour: /^Not counted in 2025/.test(p.note || ''), valueYear: later('src.preliminary', { year: '2025' })
     };
   },
   // Lower Austria: permanent counters; B roads drawn halfway to the next counter, L roads 1 km at the counter.
@@ -98,28 +109,27 @@ export const ADAPTERS = {
       return {
         road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: null, model: 'ATN', measured: {}, noDays: true,
         confidence: 'medium',
-        confidenceNote: 'Annual traffic from EU noise mapping (roads with more than 3 million vehicles a year); no counter on this stretch',
-        roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
-        notes: [p.note].filter(x => x && String(x).trim()).map(String),
-        meta: ['Lower Austria', str(p.name), 'EU noise mapping (Umweltbundesamt / BMK), CC BY 4.0', 'noise-mapping road line'],
-        valueYear: 'not stated'
+        confidenceNote: later('conf.noiseLower'),
+        region: 'Niederösterreich', roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+        notes: notesOf(p.note),
+        meta: [regionName('Niederösterreich'), str(p.name), noiseSource, later('src.noiseLine')],
+        valueYear: later('src.yearUnknown')
       };
     }
     const day = k => num(p[k]);
     const mean = (a, b) => a === null || b === null ? null : (a + b) / 2;
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Niederösterreich',
       measured: { WORK: [day('workday'), day('workday_heavy')], Mon: [day('mon'), day('mon_heavy')], Tue: [day('tuethu'), day('tuethu_heavy')],
         Wed: [day('tuethu'), day('tuethu_heavy')], Thu: [day('tuethu'), day('tuethu_heavy')], Fri: [day('fri'), day('fri_heavy')],
         Sat: [day('sat'), day('sat_heavy')], Sun: [day('sunhol'), day('sunhol_heavy')],
         WEEKEND: [mean(day('sat'), day('sunhol')), mean(day('sat_heavy'), day('sunhol_heavy'))] },
       confidence: isB ? 'medium' : 'high',
-      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
-        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
-      notes: [p.note].filter(x => x && String(x).trim()).map(String),
-      meta: ['Lower Austria', `counter ${str(p.station)} ${str(p.stationName)}`, num(p.stationKm) !== null ? `km ${num(p.stationKm).toFixed(3)}` : '', str(p.directions),
-        str(p.municipality), 'Land Niederösterreich, CC BY 4.0', 'GIP geometry'],
+      notes: notesOf(p.note),
+      meta: [regionName('Niederösterreich'), counterOf(p), num(p.stationKm) !== null ? `km ${num(p.stationKm).toFixed(3)}` : '', str(p.directions),
+        str(p.municipality), 'Land Niederösterreich, CC BY 4.0', gip],
       valueYear: '2025'
     };
   },
@@ -129,15 +139,14 @@ export const ADAPTERS = {
     const isB = str(p.network).toUpperCase() === 'B';
     const yr = num(p.trafficYear);
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Oberösterreich',
       measured: { WORK: [num(p.workday), num(p.workday_heavy)] }, noWeek: true,
       confidence: isB ? 'medium' : 'high',
-      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
-        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
-      notes: ['Heavy vehicles: published heavy-traffic share applied to the vehicle count.'],
-      meta: ['Upper Austria', `counter ${str(p.station)} ${str(p.stationName)}`, p.stationKm ? `km ${str(p.stationKm)}` : '', str(p.municipality),
-        str(p.countType), 'Land Oberösterreich, CC BY 4.0', 'road lines: Land Oberösterreich'],
+      notes: [later('note.shareApplied')],
+      meta: [regionName('Oberösterreich'), counterOf(p), p.stationKm ? `km ${str(p.stationKm)}` : '', str(p.municipality),
+        countType(p.countType), 'Land Oberösterreich, CC BY 4.0', later('src.lines', { name: 'Land Oberösterreich' })],
       valueYear: yr !== null ? String(yr) : '—'
     };
   },
@@ -148,14 +157,13 @@ export const ADAPTERS = {
     const isB = str(p.network).toUpperCase() === 'B';
     const sample = str(p.countType).includes('SDR');
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Salzburg',
       measured: { WORK: [num(p.workday), num(p.workday_heavy)], WEEKEND: [num(p.weekend), num(p.weekend_heavy)] }, noWeek: true, sampled: sample,
       confidence: isB || sample ? 'medium' : 'high',
-      confidenceNote: isB ? `Value measured at counter ${str(p.station)} (${str(p.stationName)}), drawn along the road to halfway to the next counter (at most 15 km)`
-        : `Value measured at counter ${str(p.station)} (${str(p.stationName)}); the line marks 1 km of road at the counter`,
+      confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
-      notes: sample ? ['The yearly average was calculated by the state from sample counts of one to four weeks in 2025.'] : [],
-      meta: ['Salzburg', `counter ${str(p.station)} ${str(p.stationName)}`, `km ${str(p.stationKm)}`, str(p.countType), 'Land Salzburg, Verkehrsstärken 2025', 'GIP geometry'],
+      notes: sample ? [later('note.sampled')] : [],
+      meta: [regionName('Salzburg'), counterOf(p), `km ${str(p.stationKm)}`, countType(p.countType), 'Land Salzburg, Verkehrsstärken 2025', gip],
       valueYear: '2025'
     };
   },
@@ -165,11 +173,12 @@ export const ADAPTERS = {
     return {
       road: str(p.roadDisplay || p.road), cls: n === 'L' ? 'II' : 'I', aadt: num(p.average), heavy: null, model: 'ATN', measured: {}, noDays: true,
       confidence: str(p.confidence) === 'low' ? 'low' : 'medium',
-      confidenceNote: 'Annual traffic from EU noise mapping (roads with more than 3 million vehicles a year); no counter data available',
+      confidenceNote: later('conf.noise'),
       roadType: n === 'B' ? 'Landesstraße B' : n === 'L' ? 'Landesstraße L' : 'Privatstraße des Bundes',
-      notes: [p.note].filter(x => x && String(x).trim()).map(String),
-      meta: [str(p.region), str(p.name), str(p.noiseId), 'EU noise mapping 2025 (Umweltbundesamt / BMIMI), CC BY 4.0', 'noise-mapping road line'],
-      valueYear: 'not stated'
+      notes: notesOf(p.note),
+      region: str(p.region), oneValueKm: (str(p.note).match(/one value for (\d+) km/) || [])[1],
+      meta: [regionName(str(p.region)), str(p.name), str(p.noiseId), noiseSource2025, later('src.noiseLine')],
+      valueYear: later('src.yearUnknown')
     };
   },
   // Burgenland: official counting sections (latest count 2008–2023 per section) placed on GIP roads.
@@ -178,13 +187,13 @@ export const ADAPTERS = {
     const tier = str(p.confidenceTier);
     const yr = num(p.trafficYear);
     return {
-      road: str(p.roadDisplay || p.road), cls: n === 'B' ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'AT',
+      road: str(p.roadDisplay || p.road), cls: n === 'B' ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'AT', region: 'Burgenland',
       confidence: tier === 'B' ? 'medium' : 'high',
-      confidenceNote: `Official section km placed on GIP roads ${tier === 'B' ? 'with looser checks' : 'between the junctions named in the list'} (${tier || '—'})`,
+      confidenceNote: later(tier === 'B' ? 'conf.gipLoose' : 'conf.gip', { tier: tier || '—' }),
       roadType: n === 'B' ? 'Landesstraße B' : 'Landesstraße L',
-      notes: [p.note].filter(x => x && String(x).trim()).map(String),
-      meta: ['Burgenland', str(p.name), p.section_id ? `section ${str(p.section_id)}` : '', str(p.countType),
-        p.stationName ? `counter ${str(p.station)} ${str(p.stationName)}` : '', 'Land Burgenland, CC BY 4.0', 'GIP geometry'],
+      notes: notesOf(p.note),
+      meta: [regionName('Burgenland'), str(p.name), p.section_id ? later('src.section', { id: str(p.section_id) }) : '', countType(p.countType),
+        p.stationName ? counterOf(p) : '', 'Land Burgenland, CC BY 4.0', gip],
       valueYear: yr !== null ? String(yr) : '—'
     };
   }
@@ -193,28 +202,31 @@ export const ADAPTERS = {
 // A download that receives nothing for this long counts as failed, so it can be retried.
 const STALL_MS = 30000;
 
+// An error whose message is shown on the map: text follows the language, message stays in the one of the moment.
+class LoadError extends Error { constructor(key, p) { super(t(key, p)); this.text = later(key, p); } }
+
 export async function fetchJson(url, onBytes = () => {}, cache = 'default') {
   const abort = new AbortController();
   let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => abort.abort(), STALL_MS); };
   alive();
   try {
     const r = await fetch(url, { cache, signal: abort.signal });
-    if (!r.ok) throw new Error('error ' + r.status);
+    if (!r.ok) throw new LoadError('error.http', { code: String(r.status) });
     const reader = r.body.getReader(), chunks = []; let got = 0;
     for (;;) { const { done, value } = await reader.read(); if (done) break; alive(); chunks.push(value); got += value.length; onBytes(got); }
     const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
     return JSON.parse(new TextDecoder().decode(buf));
   } catch (e) {
-    if (abort.signal.aborted) throw new Error('no answer from the server');
-    if (e instanceof SyntaxError) throw new Error('the file is damaged');
-    if (e instanceof TypeError) throw new Error('no connection');
+    if (abort.signal.aborted) throw new LoadError('error.silent');
+    if (e instanceof SyntaxError) throw new LoadError('error.damaged');
+    if (e instanceof TypeError) throw new LoadError('error.offline');
     throw e;
   } finally { clearTimeout(timer); }
 }
 
 export async function loadManifest() {
   const m = await fetchJson(DATA + 'manifest.json', undefined, 'no-cache');
-  if (!Array.isArray(m?.datasets) || !m.datasets.length) throw new Error('the file is damaged');
+  if (!Array.isArray(m?.datasets) || !m.datasets.length) throw new LoadError('error.damaged');
   return m;
 }
 
@@ -233,7 +245,7 @@ export async function loadDataset(ds, onBytes) {
   const gj = await fetchJson(url, onBytes);
   const adapter = ADAPTERS[ds.adapter || ds.id];
   if (!adapter) throw new Error(`no adapter for ${ds.id}`);
-  if (!Array.isArray(gj?.features)) throw new Error('the file is damaged');
+  if (!Array.isArray(gj?.features)) throw new LoadError('error.damaged');
   const kept = [];
   let noCount = 0, broken = 0;
   for (const f of gj.features) {
@@ -243,7 +255,7 @@ export async function loadDataset(ds, onBytes) {
       if (!drawable(f.geometry)) throw new Error('unusable line');
     } catch (e) { broken++; console.warn(`${ds.id}: road ${n?.road || '?'} left out (${e.message})`); continue; }
     n.country = ds.id;
-    n.meta = n.meta.filter(x => x !== null && x !== undefined && String(x).trim() !== '').map(String);
+    n.meta = n.meta.filter(x => x !== null && x !== undefined && String(x).trim() !== ''); // texts, or later() texts
     if (n.cls === 'ME' || !n.cls) continue;
     if (n.aadt === null) { noCount++; continue; }   // missing count: hidden, never shown as quiet
     n.km = lengthKm(f.geometry);

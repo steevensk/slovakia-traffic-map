@@ -164,8 +164,8 @@ with sync_playwright() as p:
     pg.click('#modeBtn'); pg.wait_for_timeout(200)
     check('bicycle view and confidence dashing are removed', pg.evaluate("() => !document.getElementById('colourBy') && !document.getElementById('confStyle')"))
     h2 = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest(); pg.check('#cvdPalette'); pg.wait_for_timeout(500)
-    check('colour-blind toggle recolours map and legend', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h2 and '#313695' in pg.inner_html('#legend').lower().replace('rgb(49, 54, 149)', '#313695'))
-    check('colour-blind choice goes into the link', 'palette=cvd' in pg.url)
+    check('CVD toggle recolours map and legend', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() != h2 and pg.locator('.lg-bands li').count() == 8 and '#313695' in pg.inner_html('#legend').lower().replace('rgb(49, 54, 149)', '#313695'))
+    check('CVD choice goes into the link', 'palette=cvd' in pg.url)
     pg.uncheck('#cvdPalette'); pg.wait_for_timeout(500)
     check('turning it off restores the usual colours', hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest() == h2)
     check('area-without-data shading is drawn', pg.evaluate("() => !!document.querySelector('.leaflet-mask-pane svg path')"))
@@ -277,6 +277,19 @@ with sync_playwright() as p:
     txt = pg.text_content('#sheetc')
     check('Hungary: weekend estimate has its own heavy-vehicle value', '4,029' in txt and '182' in txt and 'estimate' in txt, txt[:200].replace('\n', ' '))
     check('Hungary: no uncaught script errors on the redrawn road', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- Czechia: ŘSD's workday and weekend values, shown as estimates (V29.9, II/150 near Havlíčkův Brod)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+    pg, errs = load(ctx, BASE + '#map=15/49.63309/15.4770&c=CZ')
+    tap_road(pg, 'Czech road II/150', touch=False)
+    for day, total, heavy, rating in (('AVG', '5,420', '401', 'Very heavy'), ('WORK', '5,890', '498', 'Very heavy'), ('WEEKEND', '4,085', '167', 'Busy')):
+        pg.click(f'#day input[value="{day}"] + span'); pg.wait_for_timeout(500)
+        txt = pg.text_content('#sheetc')
+        check(f'Czechia {day}: own value, heavy vehicles and rating, called an estimate except the yearly average',
+              total in txt and heavy + ' heavy' in txt and rating in txt and ('estimate' in txt) == (day != 'AVG') and 'measured' not in txt,
+              txt[:200].replace('\n', ' '))
+    check('Czechia: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- Austria elsewhere: busy road from EU noise mapping (Tyrol, B 171a)

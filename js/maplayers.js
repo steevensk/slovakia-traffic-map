@@ -1,7 +1,7 @@
 // Map layers. Each road is drawn in two layers that are built once: a halo and
 // the coloured line, which also takes hover and taps. Filter, day and zoom
 // changes only restyle them.
-import { CYCLE_BANDS } from './config.js';
+import { CYCLE_BANDS, contrast } from './config.js';
 import { state, isShown } from './model.js';
 
 let map, renderer, highlight = null;
@@ -12,10 +12,10 @@ const masks = {}; // grey shading per covered area: 'default' without Austria, '
 // widened by the renderer's tolerance (bigger for touch), so no invisible hit layer is drawn.
 const makeRenderer = () => L.canvas({ padding: .25, tolerance: matchMedia('(pointer:coarse)').matches ? 9 : 3 });
 // Colours that follow the page theme (canvas needs resolved values, so read them once per theme change).
-let HALO = '#fff', MASK = { line: '#4a5562', fill: '#6b7785', op: .28 };
+let HALO = '#fff', RIM = '#fff', MARK = '#111', MASK = { line: '#4a5562', fill: '#6b7785', op: .28 };
 function readTheme() {
   const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
-  HALO = v('--halo') || '#fff';
+  HALO = v('--halo') || '#fff'; RIM = v('--rim') || HALO; MARK = v('--mark') || '#111';
   MASK = { line: v('--mask-line') || '#4a5562', fill: v('--mask-fill') || '#6b7785', op: Number(v('--mask-op')) || .28 };
 }
 export function refreshTheme() {
@@ -48,10 +48,15 @@ const HIDDEN = { weight: 0, opacity: 0 };
 const CALM = [1, 1, 1, 1, .85, .6, .45, .4];
 function calm(n) { return map.getZoom() <= 8 ? CALM[n.band] : 1; }
 
+// In dark mode a very dark line would drown in the dark map: it gets a light rim instead of the dark outline.
+// The colours themselves stay the approved ones.
+const needsRim = n => RIM !== HALO && contrast(colourOf(n), HALO) < 2.5;
+
 function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
   const c = calm(f.n);
+  if (needsRim(f.n)) return { color: RIM, weight: lineStyle(f).weight + 2.4 * p.s, opacity: p.o * c, lineCap: 'round' };
   if (c < .7) return HIDDEN; // receded busy roads get no halo (weight 0 is not drawn at all)
   return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * c, lineCap: 'round' };
 }
@@ -102,11 +107,24 @@ export function highlightFeatures(fs) {
   if (!fs.length) return;
   highlight = L.geoJSON({ type: 'FeatureCollection', features: fs }, {
     interactive: false, renderer: L.canvas({ pane: 'hlPane' }),
-    style: { color: '#111', weight: 11, opacity: .55, lineCap: 'round' }
+    style: { color: MARK, weight: 11, opacity: .55, lineCap: 'round' }
   }).addTo(map);
   setTimeout(clearHighlight, 8000);
 }
 export function clearHighlight() { if (highlight) { map.removeLayer(highlight); highlight = null; } }
+
+// The visible road nearest to a point of the map, at most `reach` pixels away (for the keyboard).
+export function nearestRoad(point, reach = 60) {
+  const p = map.containerPointToLayerPoint(point);
+  const near = L.latLngBounds(map.containerPointToLatLng(point.subtract([reach, reach])), map.containerPointToLatLng(point.add([reach, reach])));
+  let best = null, distance = reach;
+  for (const { line } of layers) line.eachLayer(l => {
+    if (!isVisible(l.feature) || !near.intersects(l.getBounds())) return;
+    const c = l.closestLayerPoint(p);
+    if (c && c.distance < distance) { best = l.feature; distance = c.distance; }
+  });
+  return best;
+}
 
 export function boundsOf(fs) {
   const b = L.latLngBounds([]);

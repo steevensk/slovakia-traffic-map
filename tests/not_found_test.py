@@ -52,6 +52,11 @@ with sync_playwright() as p:
         check(f'{address}: the button opens the map', pg.evaluate("document.getElementById('open').href") == target, target)
         check(f'{address}: fits a narrow phone', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         pg.close()
+    for locale, words in (('en-US', 'No traffic here'), ('sk-SK', 'Žiadna premávka'), ('hu-HU', 'Itt nincs forgalom')):
+        ctx = b.new_context(viewport={'width': 360, 'height': 740}, locale=locale); pg = ctx.new_page()
+        pg.goto(BASE + 'nope'); pg.wait_for_timeout(300)
+        check(f'{locale}: the page is in that language and fits a narrow phone', words in pg.inner_text('h1') and pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), pg.inner_text('h1'))
+        ctx.close()
     b.close()
 
 srv.shutdown()

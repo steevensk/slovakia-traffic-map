@@ -1,19 +1,19 @@
 // Fixed settings of the map. The traffic bands, colours and heavy-vehicle rules
 // are the approved V29.1 values: change them only with an explicit decision.
 
+// Their names are in js/lang/*.js (band.0 to band.7, comfort.0 to comfort.7).
 export const CYCLE_BANDS = [
-  { max: 500, color: '#2c7bb6', label: 'Very quiet', comfort: 'Excellent', short: '≤500' },
-  { max: 1000, color: '#74add1', label: 'Quiet', comfort: 'Comfortable', short: '≤1k' },
-  { max: 2000, color: '#1a9850', label: 'Moderate', comfort: 'Generally suitable', short: '≤2k' },
-  { max: 3000, color: '#a6d96a', label: 'Noticeable', comfort: 'Usually acceptable', short: '≤3k' },
-  { max: 5000, color: '#fee08b', label: 'Busy', comfort: 'Caution advised', short: '≤5k' },
-  { max: 10000, color: '#fdae61', label: 'Heavy', comfort: 'Usually unattractive', short: '≤10k' },
-  { max: 20000, color: '#e34a33', label: 'Very heavy', comfort: 'Generally avoid', short: '≤20k' },
-  { max: Infinity, color: '#8b0000', label: 'Extremely heavy', comfort: 'Avoid', short: '>20k' }
+  { max: 500, color: '#2c7bb6' },
+  { max: 1000, color: '#74add1' },
+  { max: 2000, color: '#1a9850' },
+  { max: 3000, color: '#a6d96a' },
+  { max: 5000, color: '#fee08b' },
+  { max: 10000, color: '#fdae61' },
+  { max: 20000, color: '#e34a33' },
+  { max: Infinity, color: '#8b0000' }
 ];
 
-// Optional colour-blind friendly palette (Map settings toggle, or #palette=cvd): ColorBrewer RdYlBu,
-// readable with common colour-vision deficiencies. The default stays the approved palette.
+// Optional palette for colour vision deficiency, CVD (legend and Map settings, or #palette=cvd): ColorBrewer RdYlBu. The default stays the approved palette.
 export const PALETTES = {
   current: CYCLE_BANDS.map(b => b.color),
   cvd: ['#313695', '#4575b4', '#74add1', '#abd9e9', '#fee090', '#fdae61', '#f46d43', '#a50026']
@@ -24,6 +24,16 @@ export function applyPalette(name) {
   paletteName = name;
   PALETTES[name].forEach((c, i) => { CYCLE_BANDS[i].color = c; });
 }
+
+// Relative luminance and contrast of two #rrggbb colours (WCAG 2).
+const luminance = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)
+  .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((a, x, i) => a + x * [.2126, .7152, .0722][i], 0);
+export function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + .05) / (lo + .05);
+}
+// Black or white, whichever is easier to read on this colour: at least 4.5 to 1 on every band.
+export const inkOn = c => contrast(c, '#ffffff') >= 4.5 ? '#fff' : '#000';
 
 // Heavy-vehicle adjustment: absolute exposure first, share second, capped at +3 bands.
 export function heavyPenalty(heavy, total) {
@@ -40,8 +50,6 @@ export function heavyPenalty(heavy, total) {
 // It changes the rating only; the road details keep the official number.
 export const HEAVY_COMMON = { SK: 0.5 };
 
-export const CLASS_LABELS = { I: 'Primary road · Class I', II: 'Secondary road · Class II', III: 'Minor road · Class III' };
-
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const DAY_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 // The day choices on the map, and the weekdays each one averages.
@@ -49,7 +57,6 @@ export const DAY_CHOICES = ['AVG', 'WORK', 'WEEKEND'];
 export const DAY_GROUPS = { WORK: DAYS.slice(0, 5), WEEKEND: DAYS.slice(5) };
 // Links made before V29.3 can name a single day: map it to its group.
 export const OLD_DAY = { Mon: 'WORK', Tue: 'WORK', Wed: 'WORK', Thu: 'WORK', Fri: 'WORK', Sat: 'WEEKEND', Sun: 'WEEKEND', SUMMER: 'AVG' };
-export const DAY_NAMES = { AVG: 'Annual average', WORK: 'Workday average (Mon–Fri)', WEEKEND: 'Weekend average (Sat–Sun)', SUMMER: 'Summer holidays', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
 // Hungary: measured by Magyar Közút at 200 stations in 2025, relative to the yearly average of all days
 // (pipeline/hungary_weekly_factors.py). The source has one value for Monday to Friday; Saturday is derived.

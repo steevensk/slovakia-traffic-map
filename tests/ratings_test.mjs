@@ -4,6 +4,7 @@
 // its measured workday value; Salzburg (ATS) its measured workday and weekend values; the noise-mapping roads (ATM) the annual value only.
 // It also fails if js/data.js reads a property that tools/prepare_data.py doesn't keep in the data files.
 // Hungary (V29.8) uses the workday/Saturday/Sunday factors measured by Magyar Közút, heavy vehicles separately.
+// Czechia (V29.9) uses ŘSD's estimated workday and weekend values of each section.
 // Usage: node tests/ratings_test.mjs [data folder]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,6 +33,8 @@ function comps(c, p, day) {
     if (c === 'ATN' && day === 'WEEKEND' && p.sat != null && p.sunhol != null) return { total: (n0(p.sat) + n0(p.sunhol)) / 2, truck: (n0(p.sat_heavy) + n0(p.sunhol_heavy)) / 2 };
     if (c === 'ATS' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'ATS' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
+    if (c === 'CZ' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
+    if (c === 'CZ' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
     if (c === 'ATO' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'PL' && day === 'WORK' && p.workday_total != null) return { total: n0(p.workday_total), truck: n0(p.workday_heavy) };
     const v = GROUP[day].map(d => comps(c, p, d));
