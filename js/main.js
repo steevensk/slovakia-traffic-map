@@ -3,12 +3,12 @@ import { CYCLE_BANDS, DEFAULT_VIEW, DAY_NAMES, DAY_CHOICES, OLD_DAY, applyPalett
 import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible } from './maplayers.js';
-import { detailsHtml, tooltipHtml, esc, countryName } from './popup.js';
-import { roadSearchGroups, townSearch, roadResultHtml } from './search.js';
+import { detailsHtml, tooltipHtml, roadHtml, esc } from './popup.js';
+import { parseRoad, findRoads, townSearch, roadResultHtml, roadName } from './search.js';
 
 const $ = id => document.getElementById(id);
 const isMob = () => matchMedia('(max-width:768px)').matches;
-let map, manifest, FEATURES = [], searchMarker = null, selectedRoad = null, markRenderer = null;
+let map, manifest, FEATURES = [], searchMarker = null, selected = null, markRenderer = null;
 let groups = [];  // one per country switch: { key, ids, label, wip }; Austria's datasets share one
 const load = {};  // per dataset: { state: 'idle' | 'loading' | 'ok' | 'failed', bytes, n, noCount, broken, error, done }
 
@@ -51,13 +51,24 @@ function toastStatus(msg) {
 }
 
 // ---------- details panel
-function openSheet(f) {
-  selectedRoad = f;
+// Shows one section, or a whole road chosen in the search: { features, html }.
+function showSheet(choice) {
+  selected = choice;
   $('side').classList.remove('open');
-  $('sheetc').innerHTML = detailsHtml(f);
-  $('sheet').classList.add('open');
+  $('sheetc').innerHTML = choice.html();
+  $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
 }
-function closeSheet() { $('sheet').classList.remove('open'); selectedRoad = null; }
+const openSheet = f => showSheet({ features: [f], html: () => detailsHtml(f) });
+const openRoad = g => g.features.length === 1 ? openSheet(g.features[0]) : showSheet({ features: g.features, html: () => roadHtml(roadName(g), g.features) });
+function closeSheet() { $('sheet').classList.remove('open'); selected = null; }
+// Moves the map so that the area is not under the filter panel or the open details.
+function showArea(bounds, maxZoom) {
+  const free = $('map').getBoundingClientRect(), sheet = selected && $('sheet').getBoundingClientRect(), edge = 28;
+  let left = isMob() ? edge : $('side').getBoundingClientRect().right + edge, bottom = edge;
+  if (sheet && !isMob() && free.right - sheet.right > 450) left = sheet.right + edge;
+  else if (sheet) bottom = free.bottom - sheet.top + edge;
+  map.fitBounds(bounds, { paddingTopLeft: [left, 60], paddingBottomRight: [edge, bottom], maxZoom });
+}
 
 // ---------- filters & legend
 // Rating filter: four cumulative groups of the eight bands (value = highest band shown).
@@ -117,7 +128,7 @@ function update() {
   buildLegend();
   updateSummary();
   writeRating();
-  if (selectedRoad) { if (isVisible(selectedRoad)) $('sheetc').innerHTML = detailsHtml(selectedRoad); else closeSheet(); }
+  if (selected) { if (selected.features.some(isVisible)) $('sheetc').innerHTML = selected.html(); else closeSheet(); }
   updateFilterCount();
   renderActiveFilters();
   renderNotice();
@@ -241,44 +252,71 @@ function applyLink() {
 }
 
 // ---------- search
-function hiddenCountFor(g) { return g.features.filter(f => !isVisible(f)).length; }
+function chooseRoad(g) {
+  clearSearchMarker();
+  // Turn on what the road needs: its country and class(es); relax the rating filter.
+  let changed = false;
+  for (const { n } of g.features) {
+    if (!state.countries.has(n.country)) { state.countries.add(n.country); changed = true; }
+    if (!state.cats.has(n.cls)) { state.cats.add(n.cls); changed = true; }
+    if (n.band > state.maxRating) { state.maxRating = 7; changed = true; }
+  }
+  if (changed) { writeControls(); update(); loadRoads(); }
+  openRoad(g);
+  showArea(boundsOf(g.features), 13);
+  highlightFeatures(g.features);
+  $('searchMsg').textContent = `Showing ${roadName(g)}${changed ? ' (filters adjusted so it is visible)' : ''}.`;
+}
 
-function showRoadResults(groups) {
-  const box = $('searchResults'), msg = $('searchMsg'); box.innerHTML = '';
-  if (!groups.length) return false;
-  groups.slice(0, 12).forEach(g => {
+// Roads in the part of the map on screen come first, then the countries in the order of the switches.
+function sortRoads(roads) {
+  const view = map.getBounds(), order = groups.map(g => g.key);
+  const seen = new Map(roads.map(g => [g, view.intersects(boundsOf(g.features)) ? 0 : 1]));
+  return roads.sort((a, b) => seen.get(a) - seen.get(b) || order.indexOf(a.country) - order.indexOf(b.country) || a.name.localeCompare(b.name) || a.area.localeCompare(b.area));
+}
+const MAX_RESULTS = 12;
+function listRoads(roads) {
+  const box = $('searchResults'); box.innerHTML = '';
+  for (const g of sortRoads(roads).slice(0, MAX_RESULTS)) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'search-result';
-    b.innerHTML = roadResultHtml(g, hiddenCountFor(g));
-    b.onclick = () => {
-      clearSearchMarker();
-      // Turn on what the road needs: its country and class(es); relax the rating filter.
-      let changed = false;
-      if (!state.countries.has(g.country)) { state.countries.add(g.country); changed = true; }
-      for (const f of g.features) if (!state.cats.has(f.n.cls)) { state.cats.add(f.n.cls); changed = true; }
-      if (g.features.some(f => f.n.band > state.maxRating)) { state.maxRating = 7; changed = true; }
-      if (changed) { writeControls(); update(); loadRoads(); }
-      const bd = boundsOf(g.features);
-      if (bd) map.fitBounds(bd, { padding: [28, 28], maxZoom: 13 });
-      highlightFeatures(g.features);
-      msg.textContent = `Showing ${countryName(g.country)} road ${g.name}${changed ? ' (filters adjusted so it is visible)' : ''}.`;
-      if (isMob()) $('side').classList.remove('open');
-      setTimeout(() => map.invalidateSize(false), 120);
-    };
+    b.innerHTML = roadResultHtml(g, g.features.filter(f => !isShown(f.n)).length);
+    b.onclick = () => chooseRoad(g);
     box.appendChild(b);
-  });
-  msg.textContent = groups.length > 12 ? `Found ${groups.length} matching roads; showing the first 12.` : `Found ${groups.length} matching road${groups.length === 1 ? '' : 's'}.`;
-  return true;
+  }
+}
+function offerMore(text, action) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'search-more';
+  b.textContent = text; b.onclick = () => { b.disabled = true; action(); };
+  $('searchResults').appendChild(b);
 }
 function clearSearchMarker() { if (searchMarker) { map.removeLayer(searchMarker); searchMarker = null; } clearHighlight(); }
 
-// Countries that are switched off have no data here yet. A road number that is found nowhere is looked
-// up in them right away; if it was found, a button offers the same.
-const countriesWithoutData = () => groups.filter(g => g.ids.some(id => load[id].state !== 'ok'));
-async function searchOtherCountries(q) {
-  const missing = countriesWithoutData();
-  $('searchMsg').textContent = `Loading ${listNames(missing.map(g => g.label))} to search there too…`;
-  await loadRoads(missing.flatMap(g => g.ids), true);
-  return roadSearchGroups(q, FEATURES);
+// A road number is looked up in the data. "DK19" or "75 SK" means one country's road; others with the same
+// number are only offered. Countries that are switched off have no data here yet: they are loaded when
+// nothing is found without them, and offered otherwise.
+async function searchRoad(q, wanted, no, askedForMore) {
+  const msg = $('searchMsg');
+  const missing = () => wanted.motorway ? [] : groups.filter(g => (!wanted.countries || wanted.countries.includes(g.key)) && g.ids.some(id => load[id].state !== 'ok'));
+  let found = findRoads(wanted, FEATURES);
+  if (missing().length && (askedForMore || !found.exact.length)) {
+    if (!askedForMore) $('searchResults').innerHTML = '';
+    msg.textContent = `Loading ${listNames(missing().map(g => g.label))} to search there too…`;
+    await loadRoads(missing().flatMap(g => g.ids), true);
+    if (no !== searchNo) return; // a newer search has started
+    found = findRoads(wanted, FEATURES);
+  }
+  const { exact, sameNumber } = found, roads = exact.length ? exact : sameNumber, more = missing();
+  listRoads(roads);
+  if (exact.length) {
+    msg.textContent = `Found ${exact.length} matching road${exact.length === 1 ? '' : 's'}${exact.length > MAX_RESULTS ? `; showing the first ${MAX_RESULTS}` : ''}.`;
+    if (sameNumber.length) offerMore(`Show other roads numbered ${wanted.number}`, () => {
+      listRoads(exact.concat(sameNumber)); msg.textContent = `All roads numbered ${wanted.number}.`;
+    });
+  } else {
+    msg.textContent = (wanted.motorway ? 'Motorways, expressways and European routes are not on this map.' : `There is no road ${q} in the ${more.length ? 'countries loaded so far' : 'data'}.`)
+      + (roads.length ? ' These roads have the same number.' : '');
+  }
+  if (more.length) offerMore(`Search ${listNames(more.map(g => g.label))} too`, () => searchRoad(q, wanted, no, true));
 }
 
 let searchNo = 0;
@@ -287,36 +325,21 @@ async function runSearch(e) {
   const q = $('mapSearch').value.trim(), box = $('searchResults'), msg = $('searchMsg'), no = ++searchNo;
   if (!q) { box.innerHTML = ''; msg.textContent = 'Enter a road number or town name.'; return; }
   if (!manifest) { msg.textContent = 'The map is still loading. Please try again in a moment.'; return; }
-  let found = roadSearchGroups(q, FEATURES);
-  const roadNumber = /\d/.test(q);
-  if (!found.length && roadNumber && countriesWithoutData().length) {
-    box.innerHTML = '';
-    found = await searchOtherCountries(q);
-    if (no !== searchNo) return; // a newer search has started
-  }
-  if (showRoadResults(found)) {
-    const missing = countriesWithoutData();
-    if (roadNumber && missing.length) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'search-more';
-      b.textContent = `Search ${listNames(missing.map(g => g.label))} too`;
-      b.onclick = async () => { b.disabled = true; const all = await searchOtherCountries(q); if (no === searchNo) showRoadResults(all); };
-      box.appendChild(b);
-    }
-    return;
-  }
+  const wanted = parseRoad(q);
+  if (wanted) return searchRoad(q, wanted, no);
   box.innerHTML = '<div class="search-msg">Searching towns…</div>'; msg.textContent = '';
   try {
     const places = await townSearch(q);
     if (no !== searchNo) return;
     box.innerHTML = '';
-    if (!places.length) { msg.textContent = 'No matching road or town found in Slovakia, Hungary, Poland, Czechia or Austria.'; return; }
+    if (!places.length) { msg.textContent = 'No matching town found in Slovakia, Hungary, Poland, Czechia or Austria.'; return; }
     for (const x of places) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'search-result';
       b.innerHTML = `${esc(x.title)}<small>${esc(x.country)}${x.state ? ' · ' + esc(x.state) : ''}</small>`;
       b.onclick = () => {
-        clearSearchMarker();
+        clearSearchMarker(); closeSheet();
         searchMarker = L.circleMarker([x.lat, x.lon], { renderer: markRenderer, interactive: false, radius: 8, color: '#111', weight: 2, fillColor: '#ffe600', fillOpacity: 1 }).addTo(map);
-        if (x.bbox?.length === 4) map.fitBounds(L.latLngBounds([+x.bbox[0], +x.bbox[2]], [+x.bbox[1], +x.bbox[3]]), { padding: [32, 32], maxZoom: 14 });
+        if (x.bbox?.length === 4) showArea(L.latLngBounds([+x.bbox[0], +x.bbox[2]], [+x.bbox[1], +x.bbox[3]]), 14);
         else map.setView([x.lat, x.lon], 13);
         msg.textContent = `Showing ${x.title}.`;
         if (isMob()) $('side').classList.remove('open');
@@ -353,7 +376,7 @@ function buildAbout() {
   <p>This map has no accounts, no cookies, no advertising and no visitor statistics. Your light or dark mode and colour choice are remembered only in your browser.</p>
   <ul>
     <li><b>Map images</b> come from OpenStreetMap, so its servers see your IP address and which area you look at (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap privacy policy</a>).</li>
-    <li><b>Search:</b> road numbers are looked up in your browser. Anything not found there, such as a town name, is sent to OpenStreetMap's place search (Nominatim).</li>
+    <li><b>Search:</b> road numbers are looked up in your browser. Anything else, such as a town name, is sent to OpenStreetMap's place search (Nominatim).</li>
     <li><b>Show my location</b> is used in your browser only, to move the map. The map images for that area are then requested from OpenStreetMap.</li>
     <li><b>Hosting:</b> the page is served by GitHub Pages, which records visitors' IP addresses for security (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>).</li>
   </ul>

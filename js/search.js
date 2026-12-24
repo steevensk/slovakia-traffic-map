@@ -1,30 +1,54 @@
-// Road-number search (local) and town search (OpenStreetMap Nominatim).
-// The road-number normalisation is the V29.1 production logic: Slovak SSC
-// numbers are zero-padded (000075), so leading zeros are ignored when comparing.
+// Road-number search (in the loaded data) and town search (OpenStreetMap Nominatim).
 import { NOMINATIM_COUNTRIES } from './config.js';
 import { esc, countryName } from './popup.js';
 
-export function norm(s) { return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-export function roadKey(s) { return norm(s).replace(/\b(road|route|cesta|ut|út)\b/g, '').replace(/[.\s_-]+/g, '').replace(/^([ivx]+)\//, '$1').trim(); }
-export function roadNumberKey(s) {
-  const token = String(s).match(/\d+[a-z]?/i)?.[0]?.toLowerCase() || '';
-  return token.replace(/^0+(?=\d)/, '');
+const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// The countries a prefix belongs to. Hungarian roads have none; Slovak and Czech ones carry their class.
+const PREFIX = { dk: ['PL'], dw: ['PL'], b: ['AT'], l: ['AT'], p: ['AT'], i: ['SK', 'CZ'], ii: ['SK', 'CZ'], iii: ['SK', 'CZ'] };
+// Motorways, expressways and European routes: only a few stretches are in the data.
+const MOTORWAY = ['a', 'd', 'e', 'm', 'r', 's'];
+const COUNTRY_WORD = { sk: 'SK', slovakia: 'SK', slovensko: 'SK', hu: 'HU', hungary: 'HU', magyarorszag: 'HU', pl: 'PL', poland: 'PL', polska: 'PL',
+  cz: 'CZ', czechia: 'CZ', cesko: 'CZ', at: 'AT', austria: 'AT', osterreich: 'AT' };
+const ROAD_WORD = /\b(road|route|cesta|silnice|droga|strasse|ut)\b/g;
+const countryOf = n => n.country.startsWith('AT') ? 'AT' : n.country;
+
+// Reads "DK19", "I/75", "II/500", "B 50", "75 SK" or "road 8". Returns null if it is not a road number (then it is a town).
+export function parseRoad(text) {
+  let country = null;
+  const rest = norm(text).replace(ROAD_WORD, ' ').replace(/[a-z]+/g, w => COUNTRY_WORD[w] ? (country = COUNTRY_WORD[w], ' ') : w);
+  const m = rest.replace(/[.\s_/-]+/g, '').match(/^([a-z]*)(\d+[a-z]?)$/);
+  if (!m || (m[1] && !PREFIX[m[1]] && !MOTORWAY.includes(m[1]))) return null;
+  return { prefix: m[1], number: m[2], motorway: MOTORWAY.includes(m[1]), countries: country ? [country] : PREFIX[m[1]] || null };
 }
 
-export function roadSearchGroups(q, features) {
-  const k = roadKey(q); if (!k) return [];
-  const by = new Map();
-  const qdigits = roadNumberKey(q);
+// Prefix and number of a road in the data. Slovak and some Czech roads are listed without their class.
+function nameParts(n) {
+  const m = norm(n.road).replace(/[\s/]+/g, '').match(/^([a-z]*)(\d+[a-z]?)$/);
+  return m ? { prefix: m[1] || (n.country === 'SK' || n.country === 'CZ' ? n.cls.toLowerCase() : ''), number: m[2] } : {};
+}
+
+const STATE = { 'Kärnten': 'Carinthia', 'Steiermark': 'Styria', 'Tirol': 'Tyrol', 'Wien': 'Vienna', 'Oberösterreich': 'Upper Austria' };
+// Austrian B roads run through several states; L numbers are given out by each state for itself.
+function groupOf(n) {
+  const c = countryOf(n);
+  const area = c === 'AT' && /^L/.test(n.road) ? STATE[n.meta[0]] || n.meta[0] : '';
+  return { key: [c, area, n.road.toLowerCase()].join('|'), country: c, area, name: n.road, features: [] };
+}
+
+// Returns the roads that fit what was typed, and those that only share the number.
+export function findRoads(wanted, features) {
+  const exact = new Map(), sameNumber = new Map();
+  const unpadded = wanted.number.replace(/^0+(?=\d)/, '');
   for (const f of features) {
-    const name = f.n.road; if (!name) continue;
-    const nk = roadKey(name), digits = roadNumberKey(name);
-    const exact = nk === k || (qdigits && digits === qdigits && (k === qdigits || nk.endsWith(qdigits) || roadNumberKey(nk) === qdigits));
-    if (!exact) continue;
-    const id = f.n.country + '|' + name;
-    if (!by.has(id)) by.set(id, { country: f.n.country, name, features: [] });
-    by.get(id).features.push(f);
+    const { prefix, number } = nameParts(f.n), c = countryOf(f.n);
+    if (number !== wanted.number && !(c === 'SK' && number === unpadded)) continue;
+    const fits = (!wanted.prefix || prefix === wanted.prefix) && (!wanted.countries || wanted.countries.includes(c));
+    const list = fits ? exact : sameNumber, g = groupOf(f.n);
+    if (!list.has(g.key)) list.set(g.key, g);
+    list.get(g.key).features.push(f);
   }
-  return [...by.values()].sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+  return { exact: [...exact.values()], sameNumber: [...sameNumber.values()] };
 }
 
 export async function townSearch(q) {
@@ -41,8 +65,9 @@ export async function townSearch(q) {
   });
 }
 
+export const roadName = g => `${countryName(g.country)}${g.area ? ', ' + g.area : ''} · ${g.name}`;
 export function roadResultHtml(g, hiddenCount) {
   const total = g.features.length;
   const hid = hiddenCount ? `<small class="hid">${hiddenCount === total ? 'Hidden by your filters: selecting it turns them on' : `${hiddenCount} of ${total} hidden by your filters`}</small>` : '';
-  return `${esc(countryName(g.country))} · ${esc(g.name)}<small>${total.toLocaleString('en')} traffic section${total === 1 ? '' : 's'}</small>${hid}`;
+  return `${esc(roadName(g))}<small>${total.toLocaleString('en')} traffic section${total === 1 ? '' : 's'}</small>${hid}`;
 }

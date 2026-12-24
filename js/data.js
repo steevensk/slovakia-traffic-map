@@ -32,7 +32,8 @@ export const ADAPTERS = {
   SK(p) {
     const cls = ['I', 'II', 'III'].includes(p.c) ? p.c : null;
     return {
-      road: str(p.r), cls, aadt: num(p.s), heavy: num(p.t), cars: num(p.o), moto: num(p.m),
+      road: str(p.r).replace(/^0+(?=\d)/, ''), // SSC pads its numbers: 000075 is road 75
+      cls, aadt: num(p.s), heavy: num(p.t), cars: num(p.o), moto: num(p.m),
       model: 'SK', confidence: 'high', confidenceNote: 'Official SSC section geometry',
       meta: [p.k, p.d, p.u ? `section ${p.u}` : '', 'SSC CSD 2022/2023'], valueYear: '2022/2023'
     };
