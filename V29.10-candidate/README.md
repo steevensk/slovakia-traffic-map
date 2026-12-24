@@ -21,7 +21,7 @@ Readability and languages. Traffic values, ratings, bands, road lines and the ro
 - **Keyboard:** the first Tab stop leads to the map. Arrows move it, Enter opens the road nearest to a cross, Escape goes back. Tab stays inside About while it is open and no longer enters the closed filter panel on phones.
 - The subtitle under the title is gone; the language switch is there.
 
-New tests: `tests/languages_test.mjs` and `tests/readability_test.py`. **Before a pull request:** add both to `.github/workflows/test-map.yml` and put `V29.10-candidate` there in place of `V29.9-candidate`.
+New tests: `tests/languages_test.mjs` and `tests/readability_test.py`. The workflow runs both.
 
 ## What changed in V29.9 (since V29.8)
 
