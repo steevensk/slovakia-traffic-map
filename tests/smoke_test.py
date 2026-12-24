@@ -272,6 +272,10 @@ with sync_playwright() as p:
     tap_road(pg, 'redrawn Hungarian road 11', touch=False)
     txt = pg.text_content('#sheetc')
     check('Hungary: redrawn road 11 is on the map with its count', '3,810' in txt, txt[:200].replace('\n', ' '))
+    # its own weekend pattern for heavy vehicles (V29.8): 493 x 0.37 = 182, all traffic 3,810 x 1.0575 = 4,029
+    pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(500)
+    txt = pg.text_content('#sheetc')
+    check('Hungary: weekend estimate has its own heavy-vehicle value', '4,029' in txt and '182' in txt and 'estimate' in txt, txt[:200].replace('\n', ' '))
     check('Hungary: no uncaught script errors on the redrawn road', not errs, '; '.join(errs)[:200])
     ctx.close()
 

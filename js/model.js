@@ -1,5 +1,5 @@
 // Traffic values for the selected day and the cycling rating that follows from them.
-import { CYCLE_BANDS, heavyPenalty, HEAVY_COMMON, HU_FACTORS, SK_PASS, SK_TRUCK, DAY_INDEX, DAY_GROUPS } from './config.js';
+import { CYCLE_BANDS, heavyPenalty, HEAVY_COMMON, HU_TOTAL, HU_HEAVY, SK_PASS, SK_TRUCK, DAY_INDEX, DAY_GROUPS } from './config.js';
 
 export const state = {
   day: 'AVG', skProfile: 'AVG', truckRisk: true, maxRating: 7,
@@ -28,9 +28,9 @@ export function valuesFor(n, day) {
       const other = Math.max(0, total - (heavy || 0)) * pf, h = (heavy || 0) * tf;
       return { total: other + h, heavy: h, other, basis: 'modelled' };
     }
-    const fac = (HU_FACTORS[n.profile] || HU_FACTORS.c)[i];
-    const v = total * fac, share = total ? Math.max(0, Math.min(1, (heavy || 0) / total)) : 0;
-    return { total: v, heavy: v * share, other: v * (1 - share), basis: 'modelled' };
+    const v = total * (HU_TOTAL[n.profile] || HU_TOTAL.c)[i];
+    const h = heavy === null ? null : Math.min(v, heavy * HU_HEAVY[i]);
+    return { total: v, heavy: h, other: v - (h || 0), basis: 'modelled' };
   }
   if (n.model === 'PL') {
     if (day === 'WORK' && n.workday !== null) return { total: n.workday, heavy: n.workdayHeavy, other: n.workday - (n.workdayHeavy || 0), basis: 'measured' };

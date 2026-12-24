@@ -51,9 +51,15 @@ export const DAY_GROUPS = { WORK: DAYS.slice(0, 5), WEEKEND: DAYS.slice(5) };
 export const OLD_DAY = { Mon: 'WORK', Tue: 'WORK', Wed: 'WORK', Thu: 'WORK', Fri: 'WORK', Sat: 'WEEKEND', Sun: 'WEEKEND', SUMMER: 'AVG' };
 export const DAY_NAMES = { AVG: 'Annual average', WORK: 'Workday average (Mon–Fri)', WEEKEND: 'Weekend average (Sat–Sun)', SUMMER: 'Summer holidays', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 
-// Hungary comparative profile factors, normalised to a weekly mean of 1.0.
-const HU_RAW = { a: [1.10, 1.11, 1.11, 1.11, 1.14, .76, .67], b: [1.07, 1.09, 1.09, 1.09, 1.13, .82, .71], c: [1.02, 1.03, 1.03, 1.03, 1.07, .94, .88], d: [1.00, 1.01, 1.01, 1.01, 1.05, .99, .93], e: [.94, .96, .96, .96, 1.03, 1.08, 1.14], f: [.84, .87, .87, .87, .98, 1.23, 1.34] };
-export const HU_FACTORS = Object.fromEntries(Object.entries(HU_RAW).map(([k, a]) => { const m = a.reduce((x, y) => x + y, 0) / 7; return [k, a.map(v => v / m)]; }));
+// Hungary: measured by Magyar Közút at 200 stations in 2025, relative to the yearly average of all days
+// (pipeline/hungary_weekly_factors.py). The source has one value for Monday to Friday; Saturday is derived.
+// HU_TOTAL: all motor vehicles, by the section's traffic profile. HU_HEAVY: trucks and buses, all profiles.
+const huWeek = (work, sat, sun) => [work, work, work, work, work, sat, sun];
+export const HU_TOTAL = {
+  a: huWeek(1.075, .930, .695), b: huWeek(1.048, .985, .775), c: huWeek(1.037, .999, .816),
+  d: huWeek(1.042, .955, .835), e: huWeek(.977, 1.099, 1.016), f: huWeek(.956, 1.218, 1.002)
+};
+export const HU_HEAVY = huWeek(1.252, .488, .252);
 
 // Slovakia SSC weekly-variation factors (passenger/other and heavy vehicles).
 export const SK_PASS = { I: [1.00, .97, 1.00, 1.04, 1.15, .90, .89], H: [1.05, 1.02, 1.03, 1.06, 1.15, .88, .79], Z: [1.00, .96, .99, 1.02, 1.18, .98, .88], R: [.89, .88, .89, .93, 1.10, 1.18, 1.13] };

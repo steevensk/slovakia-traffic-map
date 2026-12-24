@@ -1,8 +1,18 @@
-# Traffic map for cyclists · V29.7 (production)
+# Traffic map for cyclists · V29.8 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.6 (kept in `V29.6-candidate/` and in the project folder as `releases/prod_v29_6.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.7-candidate/` is the same build).
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.7 (kept in `V29.7-candidate/` and in the project folder as `releases/prod_v29_7.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.8-candidate/` is the same build).
 
-## What changed since V29.6
+## What changed since V29.7
+
+Only Hungary's workday and weekend values. Yearly averages, data files, other countries, bands and colours are the same.
+
+- **Heavy vehicles have their own weekly pattern.** They used to rise and fall with all traffic, which made weekend trucks and buses about 2.3 times too high and workday ones too low. Now: workday 125%, weekend 37% of the yearly average.
+- **All traffic uses measured patterns** for the profiles a to f. The former factors had no documented source.
+- **Source:** Magyar Közút, "A közúti forgalom figyelemmel kísérése 2025", 200 stations outside motorways, read by `pipeline/hungary_weekly_factors.py`. Limits: Saturday is derived, only 20 stations are on four- or five-digit roads, and the holiday profiles e and f rest on 13 and 11 stations.
+- **Bars by day:** Monday to Friday are equal in Hungary, because the source has one workday average.
+- **Effect on 6,333 sections:** weekend ratings improve on 1,111 (5,613 km) and get worse on 402 (1,872 km); workday ratings improve on 128 (645 km) and get worse on 436 (2,314 km).
+
+## What changed in V29.7 (since V29.6)
 
 Only the search and the road names. Data files, traffic values, ratings and colours are the same.
 
