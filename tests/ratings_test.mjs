@@ -3,6 +3,7 @@
 // (ATN, new in V29.3) uses its measured weekday columns with the same bands; Upper Austria (ATO)
 // its measured workday value; Salzburg (ATS) its measured workday and weekend values; the noise-mapping roads (ATM) the annual value only.
 // It also fails if js/data.js reads a property that tools/prepare_data.py doesn't keep in the data files.
+// Hungary (V29.8) uses the workday/Saturday/Sunday factors measured by Magyar Közút, heavy vehicles separately.
 // Usage: node tests/ratings_test.mjs [data folder]
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,8 +16,8 @@ const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
 // ---- independent port of the V29.1/V29.2 production functions -------------
 const bands = [500, 1000, 2000, 3000, 5000, 10000, 20000, Infinity];
 const n0 = v => { if (v === null || v === undefined) return 0; if (typeof v === 'number') return v; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
-const huRaw = { a: [1.10, 1.11, 1.11, 1.11, 1.14, .76, .67], b: [1.07, 1.09, 1.09, 1.09, 1.13, .82, .71], c: [1.02, 1.03, 1.03, 1.03, 1.07, .94, .88], d: [1.00, 1.01, 1.01, 1.01, 1.05, .99, .93], e: [.94, .96, .96, .96, 1.03, 1.08, 1.14], f: [.84, .87, .87, .87, .98, 1.23, 1.34] };
-const huF = {}; for (const [k, a] of Object.entries(huRaw)) { const m = a.reduce((x, y) => x + y, 0) / 7; huF[k] = a.map(v => v / m); }
+// [workday, Saturday, Sunday]
+const huAll = { a: [1.075, .930, .695], b: [1.048, .985, .775], c: [1.037, .999, .816], d: [1.042, .955, .835], e: [.977, 1.099, 1.016], f: [.956, 1.218, 1.002] }, huHeavy = [1.252, .488, .252];
 const skPass = { I: [1.00, .97, 1.00, 1.04, 1.15, .90, .89], H: [1.05, 1.02, 1.03, 1.06, 1.15, .88, .79], Z: [1.00, .96, .99, 1.02, 1.18, .98, .88], R: [.89, .88, .89, .93, 1.10, 1.18, 1.13] };
 const skTruck = { I: [1.19, 1.20, 1.23, 1.20, 1.26, .55, .38], H: [1.18, 1.22, 1.27, 1.21, 1.28, .51, .34], Z: [1.17, 1.19, 1.21, 1.24, 1.31, .56, .32], R: [1.19, 1.16, 1.19, 1.14, 1.23, .65, .43] };
 const di = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
@@ -41,7 +42,8 @@ function comps(c, p, day) {
   if (day === 'AVG' || !(c === 'SK' || c === 'HU')) return { total, truck: t };
   const i = di[day];
   if (c === 'SK') { const prof = p.c === 'I' ? 'I' : 'AVG'; const pf = prof === 'AVG' ? (skPass.H[i] + skPass.Z[i] + skPass.R[i]) / 3 : skPass[prof][i]; const tf = prof === 'AVG' ? (skTruck.H[i] + skTruck.Z[i] + skTruck.R[i]) / 3 : skTruck[prof][i]; const non = Math.max(0, total - t); return { total: non * pf + t * tf, truck: t * tf }; }
-  const tp = Math.max(0, Math.min(1, (total ? 100 * t / total : 0) / 100)); const fac = (huF[String(p.profile || 'c1').charAt(0).toLowerCase()] || huF.c)[i]; const v = total * fac; return { total: v, truck: v * tp };
+  const k = Math.max(0, i - 4), v = total * (huAll[String(p.profile || 'c1').charAt(0).toLowerCase()] || huAll.c)[k];
+  return { total: v, truck: Math.min(v, t * huHeavy[k]) };
 }
 function prodBand(c, p, day) {
   const x = comps(c, p, day); let i = 0; while (x.total > bands[i]) i++;
@@ -64,6 +66,6 @@ for (const ds of manifest.datasets) {
     }
   }
 }
-console.log(`${checked} ratings checked against V29.1/V29.2 logic, ${bad} mismatches`);
+console.log(`${checked} ratings checked against the approved logic, ${bad} mismatches`);
 if (missing.size) console.log('Read by js/data.js but not kept in the data files:', [...missing].join(', '));
 process.exit(bad || missing.size ? 1 : 0);
