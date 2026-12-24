@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- GitHub Pages shows this page for every missing address, at any folder depth.
+     So every link here starts with /slovakia-traffic-map/ (change it if the site ever moves). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · Traffic map for cyclists</title>
+<link rel="icon" href="/slovakia-traffic-map/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/slovakia-traffic-map/css/fonts.css">
+<style>
+  /* Colours from the warm theme in css/app.css; road colours are the map's own ratings. */
+  :root { --bg: #e9e6dc; --text: #1f1e1d; --muted: #5f5b53; --casing: #fff; --jam: #8b0000; --quiet: #2c7bb6; --tyre: #1f1e1d; --spoke: #8a8372; color-scheme: light; }
+  [data-scheme=dark] { --bg: #1a1917; --text: #f3f1ea; --muted: #a9a59b; --casing: #45433e; --jam: #a01414; --quiet: #3b8cc8; --tyre: #f3f1ea; --spoke: #8a8577; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100svh; padding: 24px 20px 32px; overflow-x: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(20px, 4vh, 44px);
+    background: var(--bg); color: var(--text); font: 16px/1.55 Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  svg { display: block; width: min(100%, 900px); max-height: clamp(110px, 100vh - 330px, 50vh); overflow: visible; }
+  .casing, .road { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .casing { stroke: var(--casing); stroke-width: 58; }
+  .road { stroke-width: 48; }
+  .wheel { animation: roll 14s linear infinite; transform-origin: 500px 220px; }
+  /* In from the right, round the 4 and out again. Smaller windows get a shorter way in, so the rider is not out of view for long. */
+  .rider { offset-path: path('M2000 290H730Q690 290 713 257L842 73Q865 40 865 80V250Q865 290 905 290H2000'); offset-rotate: auto; offset-distance: 56%; animation: ride 26s -9.5s linear infinite; }
+  @media (max-width: 1700px) { .rider { offset-path: path('M1400 290H730Q690 290 713 257L842 73Q865 40 865 80V250Q865 290 905 290H1400'); offset-distance: 62%; animation-duration: 16s; animation-delay: -4s; } }
+  @media (max-width: 900px) { .rider { offset-path: path('M1100 290H730Q690 290 713 257L842 73Q865 40 865 80V250Q865 290 905 290H1100'); offset-distance: 68%; animation-duration: 11s; animation-delay: -2s; } }
+  @keyframes roll { to { transform: rotate(360deg); } }
+  @keyframes ride { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .wheel, .rider { animation: none; } }
+  main { max-width: 34em; text-align: center; }
+  h1 { margin: 0 0 12px; font: 600 clamp(28px, 5vw, 42px)/1.1 "Source Serif 4", Georgia, "Times New Roman", serif; letter-spacing: -.01em; text-wrap: balance; }
+  p { margin: 0 0 22px; color: var(--muted); text-wrap: pretty; }
+  a { display: inline-block; padding: 12px 24px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
+  a:hover { opacity: .88; }
+  a:focus-visible { outline: 3px solid var(--quiet); outline-offset: 3px; }
+</style>
+<script src="/slovakia-traffic-map/js/boot.js"></script>
+<script src="/slovakia-traffic-map/js/404.js" defer></script>
+</head>
+<body>
+<svg viewBox="0 0 1000 440" role="img" aria-label="404 drawn as roads: the first 4 is jammed with cars, the 0 is a bicycle wheel, and the last 4 is an empty road with one cyclist.">
+  <defs>
+    <g id="car">
+      <rect x="-16" y="-8" width="32" height="16" rx="5"/>
+      <path d="M3-6.5q5 6.5 0 13l5 0q4-6.5 0-13zM-10-6h3v12h-3q-2-6 0-12z" fill="#1b2126" opacity=".8"/>
+      <path d="M-15.5-6v3M-15.5 3v3" stroke="#ff4b33" stroke-width="2.5"/>
+    </g>
+    <g id="lorry">
+      <rect x="-31" y="-9" width="44" height="18" rx="1.5" fill="#e6e0d2"/>
+      <path d="M-20-9V9M-9-9V9M2-9V9" stroke="#b9b2a1"/>
+      <rect x="15" y="-8.5" width="16" height="17" rx="3" fill="#d08a3e"/>
+      <path d="M24-7h4v14h-4z" fill="#1b2126" opacity=".8"/>
+      <path d="M-30.5-7v3M-30.5 4v3" stroke="#ff4b33" stroke-width="2.5"/>
+    </g>
+    <!-- 400 units of standing traffic, repeated to the left edge of the window -->
+    <g id="queue">
+        <use href="#car" transform="translate(-382 279) rotate(0)" fill="#cfd3d6"/>
+        <use href="#car" transform="translate(-344 279) rotate(0)" fill="#8f979d"/>
+        <use href="#car" transform="translate(-308 279) rotate(0)" fill="#f4f1ea"/>
+        <use href="#lorry" transform="translate(-256 279) rotate(0)"/>
+        <use href="#car" transform="translate(-204 279) rotate(0)" fill="#f4f1ea"/>
+        <use href="#car" transform="translate(-166 279) rotate(0)" fill="#2f3438"/>
+        <use href="#car" transform="translate(-130 279) rotate(0)" fill="#2f3438"/>
+        <use href="#car" transform="translate(-92 279) rotate(0)" fill="#cfd3d6"/>
+        <use href="#car" transform="translate(-56 279) rotate(0)" fill="#f4f1ea"/>
+        <use href="#car" transform="translate(-18 279) rotate(0)" fill="#f4f1ea"/>
+        <use href="#car" transform="translate(-382 301) rotate(0)" fill="#f4f1ea"/>
+        <use href="#car" transform="translate(-344 301) rotate(0)" fill="#2f3438"/>
+        <use href="#car" transform="translate(-308 301) rotate(0)" fill="#e8c15a"/>
+        <use href="#car" transform="translate(-270 301) rotate(0)" fill="#8f979d"/>
+        <use href="#car" transform="translate(-234 301) rotate(0)" fill="#7fa3b8"/>
+        <use href="#car" transform="translate(-196 301) rotate(0)" fill="#7fa3b8"/>
+        <use href="#car" transform="translate(-160 301) rotate(0)" fill="#f4f1ea"/>
+        <use href="#lorry" transform="translate(-108 301) rotate(0)"/>
+        <use href="#car" transform="translate(-56 301) rotate(0)" fill="#cfd3d6"/>
+        <use href="#car" transform="translate(-18 301) rotate(0)" fill="#e8c15a"/>
+    </g>
+  </defs>
+
+  <!-- First 4: traffic -->
+  <path class="casing" d="M-2400 290H315M60 290L235 40V400"/>
+  <path class="road" stroke="var(--jam)" d="M-2400 290H315M60 290L235 40V400"/>
+  <g>
+      <use href="#queue"/><use href="#queue" x="-400"/><use href="#queue" x="-800"/><use href="#queue" x="-1200"/><use href="#queue" x="-1600"/><use href="#queue" x="-2000"/>
+      <use href="#car" transform="translate(21 279) rotate(0)" fill="#e8c15a"/>
+      <use href="#car" transform="translate(64 279) rotate(0)" fill="#8f979d"/>
+      <use href="#car" transform="translate(106 279) rotate(0)" fill="#8f979d"/>
+      <use href="#car" transform="translate(148 279) rotate(0)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(191 279) rotate(0)" fill="#cfd3d6"/>
+      <use href="#car" transform="translate(21 301) rotate(0)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(64 301) rotate(0)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(106 301) rotate(0)" fill="#8f979d"/>
+      <use href="#car" transform="translate(148 301) rotate(0)" fill="#cfd3d6"/>
+      <use href="#car" transform="translate(191 301) rotate(0)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(290 279) rotate(0)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(290 301) rotate(0)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(87 232) rotate(-55)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(109 200) rotate(-55)" fill="#8f979d"/>
+      <use href="#lorry" transform="translate(140 156) rotate(-55)"/>
+      <use href="#car" transform="translate(171 112) rotate(-55)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(193 81) rotate(-55)" fill="#8f979d"/>
+      <use href="#car" transform="translate(106 243) rotate(-55)" fill="#cfd3d6"/>
+      <use href="#car" transform="translate(131 208) rotate(-55)" fill="#cfd3d6"/>
+      <use href="#car" transform="translate(155 174) rotate(-55)" fill="#8f979d"/>
+      <use href="#car" transform="translate(179 139) rotate(-55)" fill="#8f979d"/>
+      <use href="#car" transform="translate(203 105) rotate(-55)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(246 81) rotate(90)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(246 122) rotate(90)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(246 163) rotate(90)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(246 204) rotate(90)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(246 245) rotate(90)" fill="#8f979d"/>
+      <use href="#car" transform="translate(224 124) rotate(90)" fill="#f4f1ea"/>
+      <use href="#lorry" transform="translate(224 184) rotate(90)"/>
+      <use href="#car" transform="translate(224 244) rotate(90)" fill="#7fa3b8"/>
+      <use href="#car" transform="translate(246 336) rotate(90)" fill="#e8c15a"/>
+      <use href="#car" transform="translate(246 382) rotate(90)" fill="#8f979d"/>
+      <use href="#car" transform="translate(224 339) rotate(90)" fill="#f4f1ea"/>
+      <use href="#car" transform="translate(224 382) rotate(90)" fill="#2f3438"/>
+  </g>
+
+  <!-- 0: bicycle wheel -->
+  <g class="wheel" fill="none">
+    <circle cx="500" cy="220" r="145" stroke="var(--tyre)" stroke-width="20"/>
+    <circle cx="500" cy="220" r="129" stroke="var(--spoke)" stroke-width="7"/>
+    <g stroke="var(--spoke)" stroke-width="2">
+        <path d="M500 220V95" transform="rotate(0 500 220)"/>
+        <path d="M500 220V95" transform="rotate(22.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(45 500 220)"/>
+        <path d="M500 220V95" transform="rotate(67.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(90 500 220)"/>
+        <path d="M500 220V95" transform="rotate(112.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(135 500 220)"/>
+        <path d="M500 220V95" transform="rotate(157.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(180 500 220)"/>
+        <path d="M500 220V95" transform="rotate(202.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(225 500 220)"/>
+        <path d="M500 220V95" transform="rotate(247.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(270 500 220)"/>
+        <path d="M500 220V95" transform="rotate(292.5 500 220)"/>
+        <path d="M500 220V95" transform="rotate(315 500 220)"/>
+        <path d="M500 220V95" transform="rotate(337.5 500 220)"/>
+    </g>
+    <path d="M500 98v14" stroke="var(--tyre)" stroke-width="5"/>
+    <circle cx="500" cy="220" r="13" fill="var(--tyre)"/>
+    <circle cx="500" cy="220" r="5" fill="var(--bg)"/>
+  </g>
+
+  <!-- Last 4: cycling -->
+  <path class="casing" d="M3400 290H690L865 40V400"/>
+  <path class="road" stroke="var(--quiet)" d="M3400 290H690L865 40V400"/>
+  <g class="rider">
+    <path d="M-30 0H-8M10 0H32" stroke="#14181b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-10 0H14" stroke="#f4f1ea" stroke-width="4"/>
+    <path d="M15-13q5 13 0 26" fill="none" stroke="#14181b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-3-9L14-11M-3 9L14 11" stroke="#e9b893" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="-6" rx="10" ry="13" fill="#ffd23f"/>
+    <ellipse cx="4" rx="9" ry="7" fill="#fff"/>
+    <path d="M-3-2.5H11M-3 2.5H11" stroke="#c96442" stroke-width="2"/>
+  </g>
+</svg>
+<main>
+  <h1>No traffic here. No road either.</h1>
+  <p>This page does not exist (error 404). If you followed a link to an older test version of the map, that version has been taken down.</p>
+  <a id="open" href="/slovakia-traffic-map/">Open the traffic map</a>
+</main>
+</body>
+</html>
