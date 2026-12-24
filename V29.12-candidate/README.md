@@ -1,18 +1,18 @@
 # Traffic map for cyclists · V29.12 candidate
 
-Test version of 24 December 2026, for review. It builds on V29.11 (production).
+Test version of 24 December 2026, second build, for review. It builds on V29.11 (production).
 
 ## What changed since V29.11
 
-Prague's city streets, 663 sections (391 km). Everything else is the same: values, ratings, bands, colours and lines of the other roads (`tests/ratings_test.mjs`).
+Prague's busier streets outside the inner districts, 168 sections (155 km). Everything else is the same: values, ratings, bands, colours and lines of the other roads (`tests/ratings_test.mjs`).
 
 - **Source:** the city's traffic table for 2025 (TSK), a new dataset `CZP` in `data/prague_traffic_2025.geojson`. It belongs to the Czechia switch; older links with `c=CZ` show it too.
+- **Inner city left out:** the first build showed all 663 sections that could be placed. Stefan found little value in it, because nearly every street is red and cyclists use cycle paths there. Sections with at least half of their length in the districts Praha 1 to 10 (495 sections) are therefore left out (his choice, 24 December 2026).
 - **Values:** the table has an average **workday** only, shown as published. The **annual average** (86% of a workday) and the **weekend** (63%) are estimates with the same factors for every street, from TSK's yearbook for 2024. Trucks follow the pattern of ŘSD's census (78% and 25%), city buses follow all vehicles. The details mark both as "estimate".
 - **Heavy vehicles:** trucks and all buses, including city buses. The table does not say from which weight a truck counts.
 - **Lines:** the table names streets and junctions without positions. `pipeline/build_prague.py` finds each section by street name, crossing streets and length on OpenStreetMap. After the first round, all section ends agreed within 200 m at 424 of 429 junctions shared by several sections.
-- **Not shown:** 223 sections (188 km) that could not be placed with confidence, and 68 (87 km) that are motorways, expressways, the ring road, tunnels or ramps. The full list is `docs/prague_sections_v29_12.csv`.
+- **Also not shown:** 223 sections (188 km, anywhere in the city) that could not be placed with confidence, and 68 (87 km) that are motorways, expressways, the ring road, tunnels or ramps. The full list is `docs/prague_sections_v29_12.csv`.
 - **Road details** say "city street" instead of a road class. The road-class filter uses the class of the street in OpenStreetMap (trunk and primary: I, secondary: II, others: III).
-- The table covers the busier streets: 97% of the length shown has over 5,000 vehicles on a workday. A quiet street usually has no line.
 
 ## What changed in V29.11 (since V29.10)
 

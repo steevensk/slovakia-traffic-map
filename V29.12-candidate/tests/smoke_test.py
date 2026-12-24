@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '18,642'  # Austria is off by default; 663 Prague sections more than V29.11
+EXPECTED_SECTIONS = '18,147'  # Austria is off by default; 168 Prague sections more than V29.11
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
