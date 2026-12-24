@@ -1,8 +1,21 @@
-# Traffic map for cyclists · V29.10 (production)
+# Traffic map for cyclists · V29.11 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.8 (kept in `V29.8-candidate/` and in the project folder as `releases/prod_v29_8.zip`). It includes V29.9, which was only a test version. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.10-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.10 (kept in `V29.10-candidate/` and in the project folder as `releases/prod_v29_10.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.11-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.9
+## What changed since V29.10
+
+Only Czech roads. Traffic values, ratings, bands, colours and the other countries are the same.
+
+- **445 more Czech sections** (1,029 km), so 7,838 instead of 7,397. Most are roads renumbered since, such as the old I/3 beside the D3 motorway.
+- **99 sections moved** (166 km). 88 were drawn more than 300 m from the place ŘSD's census map shows, some of them 70 to 90 km away (I/35 through Olomouc). 11 neighbours that covered their place were redrawn with them.
+- **4 sections removed** (4 km): two are a motorway now, two could not be placed with confidence.
+- **183 counted sections (435 km) are still missing**, including 12 that are a motorway now. The full list is `docs/czech_added_moved_sections_v29_11.csv`.
+- **New line in the road details** where the number changed: "Counted as I/3 in the data sheet; now II/603." Today's number comes from OpenStreetMap (`roadNow` in the data).
+- **Method:** `pipeline/fill_czech_gaps.py` draws a section along the OpenStreetMap road that follows ŘSD's 2020 section line, whatever its number.
+- **Checks:** of 1,000 well-placed sections redrawn without using road numbers, 977 lie on the same road for over 70% of their length. Among the moved sections, 97 of 109 ends that name another road now lie within 300 m of it; before, 49 did.
+- **Limit:** where a motorway opened after the count, the old road may be quieter than shown.
+
+## What changed in V29.10 (since V29.9)
 
 Readability and languages. Traffic values, ratings, bands, road lines and the road colours are the same (`tests/ratings_test.mjs`).
 

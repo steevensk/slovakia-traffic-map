@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '17,538'  # Austria is off by default; 237 more Hungarian sections than V29.4, redrawn along OpenStreetMap
+EXPECTED_SECTIONS = '17,979'  # Austria is off by default; 441 more Czech sections than V29.10
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -291,6 +291,17 @@ with sync_playwright() as p:
               txt[:200].replace('\n', ' '))
     check('Czechia: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
+
+    # ---------------- Czechia: sections added or moved in V29.11, with today's road number
+    for place, what, count, note in (('49.02145/14.49924', 'added road I/3 at Borek', '5,849', 'Counted as I/3 in the data sheet; now II/603'),
+                                     ('49.58986/17.23795', 'road I/35 moved back to Olomouc', '28,590', 'Counted as I/35 in the data sheet; now II/635')):
+        ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+        pg, errs = load(ctx, BASE + f'#map=17/{place}&c=CZ')
+        tap_road(pg, what, touch=False)
+        txt = pg.text_content('#sheetc')
+        check(f'Czechia: {what} is on the map with its count and new number', count in txt and note in txt, txt[:300].replace('\n', ' '))
+        check(f'Czechia: no uncaught script errors on {what}', not errs, '; '.join(errs)[:200])
+        ctx.close()
 
     # ---------------- Austria elsewhere: busy road from EU noise mapping (Tyrol, B 171a)
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})

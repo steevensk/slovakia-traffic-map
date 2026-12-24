@@ -36,6 +36,7 @@ function caveats(n) {
   else if (n.model === 'ATN' && n.confidence === 'medium' && n.cls === 'I') out.push(t('caveat.nearest'));
   if (n.sampled) out.push(t('caveat.sampled'));
   if (['PL', 'CZ', 'AT'].includes(n.model) && n.confidence !== 'high') out.push(t('caveat.position'));
+  if (n.renumbered) out.push(t('note.renumbered', n.renumbered));
   if (n.neighbour) out.push(t('caveat.neighbour'));
   if ((n.model === 'AT' || n.model === 'ATN') && Number(n.valueYear) && Number(n.valueYear) < 2020) out.push(t('caveat.counted', { year: n.valueYear }));
   if (n.model === 'PL' && n.notes.length) out.push(t('caveat.sourceNote'));
