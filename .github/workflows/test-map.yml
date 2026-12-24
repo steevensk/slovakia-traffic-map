@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: ['.', 'V29.11-candidate']
+        folder: ['.', 'V29.12-candidate']
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -91,7 +91,7 @@ jobs:
           site='index.html favicon.svg og-image.png css data js vendor'
           mkdir _site && cp -r $site _site/
           cp 404.html _site/  # GitHub Pages shows it for every missing address
-          for c in V29.11-candidate; do
+          for c in V29.12-candidate; do
             mkdir _site/$c && (cd $c && cp -r $site ../_site/$c/)
           done
       - uses: actions/upload-pages-artifact@v3
