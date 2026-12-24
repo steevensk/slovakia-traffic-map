@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: ['.', 'V29.7-candidate']
+        folder: ['.', 'V29.8-candidate']
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -42,7 +42,7 @@ jobs:
         run: |
           if [ -f tools/check_geometry.py ]; then python tools/check_geometry.py
           else echo "::notice::No road-line check in this folder yet (added in V29.4)."; fi
-      - name: Ratings match the approved V29.1 logic
+      - name: Ratings match the approved logic
         run: node tests/ratings_test.mjs
       - name: Browser smoke test
         run: python tests/smoke_test.py .
@@ -78,7 +78,7 @@ jobs:
         run: |
           site='index.html favicon.svg og-image.png css data js vendor'
           mkdir _site && cp -r $site _site/
-          for c in V29.7-candidate; do
+          for c in V29.8-candidate; do
             mkdir _site/$c && (cd $c && cp -r $site ../_site/$c/)
           done
       - uses: actions/upload-pages-artifact@v3
