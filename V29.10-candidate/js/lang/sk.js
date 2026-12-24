@@ -41,7 +41,7 @@ export default {
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
   'settings.shade': 'Zatieniť oblasti bez údajov',
   'settings.cvd': 'Farby pri poruche farbocitu',
-  'settings.cvd.help': 'Ľahšie rozlíšiteľné pri poruche farbocitu (farbosleposti).',
+  'settings.cvd.help': 'Ľahšie rozlíšiteľné pri poruche farbocitu.',
   'chip.noHeavy': 'Hodnotenie bez vplyvu ťažkých vozidiel',
   'chip.preview': 'Ukážka: porovnateľné ťažké vozidlá',
   'chip.change': 'Zmeniť toto nastavenie',
@@ -192,7 +192,7 @@ export default {
   <p>Mapa ukazuje, koľko motorovej dopravy uvádzajú oficiálne sčítania na jednotlivých úsekoch ciest, a hodnotí ju z pohľadu cyklistu. Zahŕňa verejné cesty použiteľné na bicykli; diaľnice a rýchlostné cesty sú vynechané.</p>
   <h3>Čo znamenajú farby</h3>
   <p>Každá cesta má jeden z ôsmich stupňov od <b>veľmi pokojnej</b> premávky (do 500 vozidiel denne) po <b>extrémne silnú</b> (nad 20 000). Všetky hodnoty zahŕňajú oba smery spolu. Ťažké vozidlá hodnotenie zvyšujú: 250 až 999 ťažkých vozidiel denne o jeden stupeň, 1 000 a viac o dva a podiel ťažkých vozidiel 30 % a viac o ďalší (spolu najviac o tri stupne). Túto úpravu môžete vypnúť.</p>
-  <p>Pri <b>poruche farbocitu</b>, často nazývanej farbosleposť, môžu niektoré štandardné farby vyzerať rovnako, najmä „citeľná“ a „silná“. Zapnite si „Farby pri poruche farbocitu“ v legende alebo v nastaveniach mapy.</p>
+  <p>Pri <b>poruche farbocitu</b> môžu niektoré štandardné farby vyzerať rovnako, najmä „citeľná“ a „silná“. Zapnite si „Farby pri poruche farbocitu“ v legende alebo v nastaveniach mapy.</p>
   <p><b>Chýbajúca línia neznamená, že na ceste nie je premávka.</b> Znamená, že pre ňu nie je zverejnené sčítanie. Sivé zatienenie (v legende „Bez údajov“) označuje oblasti mimo zdrojových údajov. Ak v nezatienenej oblasti cesta nemá líniu, nemá zverejnené sčítanie. Kým je Rakúsko vypnuté, je zatienené tiež; jeho údaje sa stiahnu po zapnutí. Vypnutie inej krajiny skryje jej cesty, ale oblasť nezatieni.</p>
   <h3>Detail cesty</h3>
   <p>Kliknutím alebo ťuknutím na cestu zobrazíte jej hodnotenie, dennú premávku (motorové vozidlá, oba smery spolu) a počet <b>ťažkých vozidiel</b>, teda nákladných áut a autobusov. Zdroje pod týmto názvom počítajú rôzne vozidlá: Slovensko aj dodávky do 3,5 t a traktory, Dolné Rakúsko a Salzbursko aj osobné autá s prívesom. Počty ťažkých vozidiel a hodnotenia, ktoré zvyšujú, preto nie sú medzi krajinami úplne porovnateľné. Uvádza sa počet aj podiel, lebo 30 % môže znamenať 50 aj 2 500 nákladných áut. Ak ťažké vozidlá hodnotenie zvyšujú, v detaile je uvedené, o koľko stupňov. Označenie za číslami hovorí, o aký druh hodnoty ide: <b>odhad</b> (vypočítaný z týždenného priebehu), <b>namerané</b> alebo <b>ročný priemer</b>, ak zdroj nemá hodnotu pre zvolený deň.</p>

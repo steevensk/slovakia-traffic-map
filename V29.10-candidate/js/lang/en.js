@@ -41,7 +41,7 @@ export default {
   'settings.heavy': 'Heavy-vehicle impact on rating',
   'settings.shade': 'Shade areas without data',
   'settings.cvd': 'CVD-friendly colours',
-  'settings.cvd.help': 'Easier to tell apart with colour vision deficiency (colour blindness).',
+  'settings.cvd.help': 'Easier to tell apart with colour vision deficiency.',
   'chip.noHeavy': 'Rating without heavy-vehicle impact',
   'chip.preview': 'Preview: comparable heavy vehicles',
   'chip.change': 'Change this setting',
@@ -182,7 +182,7 @@ export default {
   <p>This map shows how much motor traffic official counts report on each road section, and rates it for cycling. It covers cycling-relevant public roads; motorways and expressways are left out.</p>
   <h3>What the colours mean</h3>
   <p>Each road gets one of eight bands from <b>very quiet</b> (up to 500 vehicles a day) to <b>extremely heavy</b> (over 20,000). All values count both directions together. Heavy vehicles push the rating up: 250–999 heavy vehicles a day add one band, 1,000 or more add two, and a heavy share of 30% or more adds one more (at most three bands in total). You can switch this adjustment off.</p>
-  <p>If you have <b>colour vision deficiency (CVD)</b>, often called colour blindness, some of the standard colours can look alike, above all "noticeable" and "heavy". Switch on "CVD-friendly colours" in the legend or under Map settings.</p>
+  <p>If you have <b>colour vision deficiency (CVD)</b>, some of the standard colours can look alike, above all "noticeable" and "heavy". Switch on "CVD-friendly colours" in the legend or under Map settings.</p>
   <p><b>No line does not mean no traffic.</b> It means there is no published count for that road. The grey shading ("No data" in the legend) marks areas outside the datasets; inside the clear area, a road without a line has no published count. While Austria is switched off, it is shaded too; its data is downloaded when you switch it on. Turning another country off hides its roads but not its clear area.</p>
   <h3>A road's details</h3>
   <p>Click or tap a road to see its rating, the traffic per day (motor vehicles, both directions together) and how many of them are <b>heavy vehicles</b>: trucks and buses. What the sources count under this name differs: Slovakia also includes light vans up to 3.5 t and tractors, and Lower Austria and Salzburg cars with trailers. Heavy-vehicle numbers, and the ratings they raise, are therefore not fully comparable between countries. Both the number and the share of heavy vehicles are shown, because 30% can mean 50 or 2,500 trucks. When heavy vehicles push the rating up, the details say by how many bands. The tag after the numbers says what kind of value it is: <b>estimate</b> (modelled from a weekly pattern), <b>measured</b>, or <b>annual average</b> when the source has no value for the chosen day.</p>

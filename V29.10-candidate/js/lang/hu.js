@@ -42,7 +42,7 @@ export default {
   'settings.heavy': 'Nehézgépjárművek hatása az értékelésre',
   'settings.shade': 'Adat nélküli területek árnyékolása',
   'settings.cvd': 'Színtévesztőbarát színek',
-  'settings.cvd.help': 'Színtévesztés (színvakság) esetén könnyebben megkülönböztethetők.',
+  'settings.cvd.help': 'Színtévesztés esetén könnyebben megkülönböztethetők.',
   'chip.noHeavy': 'Értékelés a nehézgépjárművek hatása nélkül',
   'chip.preview': 'Előnézet: összehasonlítható nehézgépjárművek',
   'chip.change': 'Beállítás módosítása',
@@ -116,7 +116,7 @@ export default {
   'error.http': 'hibakód: {code}', 'error.silent': 'a kiszolgáló nem válaszol', 'error.damaged': 'a fájl sérült', 'error.offline': 'nincs kapcsolat',
 
   'country.SK': 'Szlovákia', 'country.HU': 'Magyarország', 'country.PL': 'Lengyelország', 'country.CZ': 'Csehország', 'country.AT': 'Ausztria',
-  'switch.PL': 'Dél-Lengyelország',
+  'switch.PL': 'Lengyelország', // "Dél-Lengyelország" does not fit its button; the sources table says it is the south
   'beta.tag': 'béta',
   'beta.label': 'Ausztriáról: készülőben',
   'beta.tip': 'Készülőben. Számlálóállomások Alsó-Ausztriában, Burgenlandban, Felső-Ausztriában és Salzburgban; máshol csak a legforgalmasabb utak, az uniós zajtérképezésből. Alapból kikapcsolva.',
@@ -193,7 +193,7 @@ export default {
   <p>A térkép azt mutatja, hogy a hivatalos forgalomszámlálások szerint mekkora a gépjárműforgalom az egyes útszakaszokon, és ezt a kerékpárosok szempontjából értékeli. A kerékpározás szempontjából fontos közutakat tartalmazza; az autópályák és autóutak kimaradtak.</p>
   <h3>Mit jelentenek a színek?</h3>
   <p>Minden út nyolc fokozat egyikébe kerül a <b>nagyon csendes</b> forgalomtól (legfeljebb napi 500 jármű) a <b>rendkívül erősig</b> (20 000 felett). Minden érték a két irányt együtt tartalmazza. A nehézgépjárművek rontják az értékelést: napi 250–999 nehézgépjármű egy, 1000 vagy több két fokozattal, a 30%-os vagy nagyobb arány pedig további eggyel (összesen legfeljebb hárommal). Ez a módosítás kikapcsolható.</p>
-  <p><b>Színtévesztés</b> (köznapi nevén színvakság) esetén egyes alapszínek hasonlónak látszhatnak, főleg az „érezhető” és az „erős”. Kapcsolja be a „Színtévesztőbarát színek” beállítást a jelmagyarázatban vagy a térképbeállításoknál.</p>
+  <p><b>Színtévesztés</b> esetén egyes alapszínek hasonlónak látszhatnak, főleg az „érezhető” és az „erős”. Kapcsolja be a „Színtévesztőbarát színek” beállítást a jelmagyarázatban vagy a térképbeállításoknál.</p>
   <p><b>Ha egy úton nincs vonal, az nem azt jelenti, hogy nincs rajta forgalom.</b> Azt jelenti, hogy az útról nincs közzétett számlálás. A szürke árnyékolás (a jelmagyarázatban „Nincs adat”) az adatkészleteken kívüli területeket jelöli; az árnyékolatlan területen a vonal nélküli útról nincs közzétett számlálás. Ausztria kikapcsolt állapotban szintén árnyékolt; adatai bekapcsoláskor töltődnek le. Más ország kikapcsolása elrejti az utakat, de a területet nem árnyékolja.</p>
   <h3>Egy út adatai</h3>
   <p>Kattintson vagy koppintson egy útra: megjelenik az értékelése, a napi forgalma (gépjárművek, a két irány együtt), és az, hogy ebből mennyi a <b>nehézgépjármű</b>, vagyis a teherautó és az autóbusz. A források ezen nem ugyanazt értik: Szlovákia a 3,5 tonnáig terjedő kisteherautókat és a traktorokat, Alsó-Ausztria és Salzburg az utánfutós személyautókat is ide számítja. A nehézgépjárművek száma és az általuk rontott értékelés ezért országok között nem teljesen összehasonlítható. A szám és az arány is látható, mert a 30% jelenthet 50 vagy 2500 teherautót is. Ha a nehézgépjárművek rontják az értékelést, az adatlap megmutatja, hány fokozattal. A számok utáni jelölés az érték fajtáját adja meg: <b>becslés</b> (heti lefutásból számított), <b>mért</b>, vagy <b>éves átlag</b>, ha a forrásnak nincs értéke a kiválasztott napra.</p>

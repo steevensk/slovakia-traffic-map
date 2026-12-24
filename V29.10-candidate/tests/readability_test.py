@@ -33,6 +33,11 @@ AUDIT = r"""() => {
   const lum = c => c.slice(0, 3).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((a, x, i) => a + x * [.2126, .7152, .0722][i], 0);
   const back = e => { const layers = []; for (; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; } return layers.reverse().reduce((a, c) => over(c, a), [255, 255, 255, 1]); };
   const bad = [];
+  for (const l of document.querySelectorAll('.chips label')) {
+    const box = l.getBoundingClientRect(); if (!box.width || !l.checkVisibility({ visibilityProperty: true })) continue;
+    const r = document.createRange(); r.selectNodeContents(l); const end = Math.max(...[...l.children].filter(e => e.tagName === 'SPAN' && !e.hidden).map(e => { r.selectNodeContents(e); return r.getBoundingClientRect().right; }));
+    if (end > box.right - 6) bad.push(`too long for its button "${l.textContent.trim().slice(0, 30)}"`);
+  }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const text = walk.currentNode.textContent.trim(), e = walk.currentNode.parentElement, s = getComputedStyle(e);
@@ -86,6 +91,8 @@ with sync_playwright() as p:
             for size, context in (('desktop', {}), ('phone 360', PHONE)):
                 ctx, pg = open_map(b, f'{SK}&lang={code}&mode={mode}', **context)
                 name, bad, seen = f'{code}, {mode}, {size}', [], ''
+                # every button switched on: the dot in front takes room (styles only, so nothing is downloaded)
+                pg.evaluate("document.querySelectorAll('.chips input').forEach(x => { x.checked = true; })")
                 def look():
                     global bad, seen
                     bad += pg.evaluate(AUDIT); seen += '\n' + pg.inner_text('body')

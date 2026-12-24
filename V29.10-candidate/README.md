@@ -11,7 +11,7 @@ Readability and languages. Traffic values, ratings, bands, road lines and the ro
 - **Start language** (`js/boot.js`): `#lang=sk` in the link, else the last choice, else the browser's language, else English. A link with `lang=` keeps it; the normal "Copy link" leaves it out, so each visitor sees their own language.
 - Switching keeps the view, the filters and the open road. Numbers, plural forms and road details follow the language. Polish source notes, official names of sources and Upper Austrian counter types stay in the original.
 - **To add a language:** copy `js/lang/en.js`, translate it, add `ds.*` texts for the sources table (see `sk.js`), and add the code to `LANGS`, `js/boot.js` and the two switches in `index.html`.
-- The Slovak and Hungarian texts still need a check by a native reader.
+- Stefan read the Slovak and Hungarian texts on 24 December 2026: not perfect, but acceptable.
 
 **Readability**
 - **Dark mode:** very dark lines (extremely heavy roads, contrast 1.7 to 1) get a light rim from zoom 9 up, and faintly below that. The colour itself is the approved one.
