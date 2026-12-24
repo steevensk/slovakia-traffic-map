@@ -97,6 +97,8 @@ export const ADAPTERS = {
       confidence, confidenceNote: later(tier.startsWith('B') ? 'conf.czLoose' : 'conf.czStrict', { tier: tier || '—' }),
       meta: [p.region, p.name, p.section_id ? later('src.csd', { id: str(p.section_id) }) : '', p.source || 'ŘSD CSD 2025 V2', later('src.geometry', { name: 'OSM' })],
       notes: notesOf(p.note),
+      // ŘSD's number at the census and today's number in OpenStreetMap, where they differ (I/3 beside the D3 is now II/603).
+      renumbered: p.roadNow ? { old: str(p.roadDisplay || p.road), now: str(p.roadNow) } : null,
       neighbour: /^Not counted in 2025/.test(p.note || ''), valueYear: later('src.preliminary', { year: '2025' })
     };
   },

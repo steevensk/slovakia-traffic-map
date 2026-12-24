@@ -134,7 +134,7 @@ with sync_playwright() as p:
     for x in ('I', 'II', 'III'): m.pg.uncheck(f'.cat[value="{x}"]', force=True)
     check('no matching roads: a message with a reset', 'No roads match these filters.' in m.notice and m.sections == '0', m.notice)
     m.pg.click('#notice button'); m.pg.wait_for_timeout(500)
-    check('the reset brings the roads back', m.notice == '' and m.sections == '17,538', m.sections)
+    check('the reset brings the roads back', m.notice == '' and m.sections == '17,979', m.sections)
     m.close('nothing matches')
 
     # ---------------- failed downloads

@@ -96,10 +96,10 @@
    "year": "2025",
    "source": "ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)",
    "file": "czech_traffic_2025.geojson",
-   "sha256": "49bce9e12df95e1b517bff33dd9893c20681817325230a1015a9ea411ab1de35",
-   "features": 7397,
+   "sha256": "2ad87b184a1a20795c0189f1e5ba18b63858d9f70550350a2a12b751e1f8a47c",
+   "features": 7838,
    "source_sha256": "49641e646d55ef99364ac9a572814d9748974931fca67b3b88615aec003d5fb5",
-   "bytes": 8952390,
+   "bytes": 9367060,
    "fields": [
     "road",
     "roadDisplay",
@@ -116,7 +116,8 @@
     "confidenceTier",
     "note",
     "source",
-    "officialLengthKm"
+    "officialLengthKm",
+    "roadNow"
    ]
   },
   {
@@ -267,11 +268,11 @@
  "coverage": {
   "default": {
    "file": "coverage_default.geojson",
-   "sha256": "8c1b3dd312e0f8232b6d4c3ea6f7a4bebb67916006e86e35b76d252268c1edcf"
+   "sha256": "c2bfe955eda18a86fd2ee7bbcc927b18a8cb43939d4f110e01c434f2f333653d"
   },
   "full": {
    "file": "coverage.geojson",
-   "sha256": "2382d7445dea05a7f3de047c293142dcbdafc30c383a6a5b2080f0de4c92d26f"
+   "sha256": "4fdd567f2e9c6d85f59cee4f77adc7037a664274db02e3abb48b5b740a82302d"
   }
  }
 }

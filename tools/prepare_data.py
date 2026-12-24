@@ -72,7 +72,7 @@ FIELDS = {
     "PL": "road roadDisplay name voivodeship network gpr_id average heavyCount workday_total workday_heavy "
           "summer_total summer_heavy confidenceTier note historicalNote source dataYear officialLengthKm",
     "CZ": "road roadDisplay name region network section_id average heavyCount workday workday_heavy weekend weekend_heavy "
-          "confidenceTier note source officialLengthKm",
+          "confidenceTier note source officialLengthKm roadNow",
     "AT": "road roadDisplay name network section_id station stationName average heavyCount trafficYear countType confidenceTier note",
     "ATN": "road roadDisplay name network kind station stationName stationKm directions municipality average heavyCount note "
            "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy",

@@ -31,7 +31,7 @@ OFFICIAL_M = {
     'CZ': lambda p: 1000 * (p.get('officialLengthKm') or 0),
 }
 # Wrong lines that are known and accepted for now. Lower these numbers when lines are fixed, never raise them.
-ALLOWED = {'HU': 0, 'PL': 6, 'CZ': 27}
+ALLOWED = {'HU': 0, 'PL': 6, 'CZ': 25}
 
 
 def problem(geometry, official_m):
