@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site's own scripts run. Map images may come from OpenStreetMap, town search from its Nominatim service. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Traffic map for cyclists · Slovakia, Hungary, Poland, Czechia, Austria</title>
+<meta name="app-version" content="V29.9-c1">
+<meta name="description" content="How much motor traffic is on this road? Official traffic counts from Slovakia, Hungary, southern Poland, Czechia and Austria (work in progress), rated for cyclists.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Traffic map for cyclists · Central Europe">
+<meta property="og:description" content="Official road traffic counts rated for cyclists: Slovakia, Hungary, southern Poland, Czechia and Austria (work in progress).">
+<meta property="og:image" content="https://steevensk.github.io/slovakia-traffic-map/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<header>
+  <div class="head-text">
+    <h1>Traffic map for cyclists</h1>
+    <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia · Austria (work in progress)</div>
+  </div>
+  <div class="head-actions">
+    <button id="modeBtn" class="icon-btn" type="button" aria-label="Switch to dark mode" title="Light or dark mode">
+      <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button id="aboutBtn" class="head-btn" type="button">About</button>
+    <button id="menu" class="menu" type="button" aria-controls="side" aria-expanded="false">Filters</button>
+  </div>
+</header>
+<div class="app">
+<aside id="side" aria-label="Search and filters">
+  <section class="card">
+    <h2>Show roads up to</h2>
+    <div class="seg seg4" id="maxRating" role="radiogroup" aria-label="Show roads up to"></div>
+    <div class="filter-help" id="ratingHelp"></div>
+  </section>
+
+  <section class="card">
+    <h2>Find road or town</h2>
+    <form id="searchForm" class="search-row" role="search">
+      <input id="mapSearch" type="search" placeholder="e.g. I/63, 75, DK19, DW835, B50, Brno" autocomplete="off" enterkeyhint="search" aria-label="Road number or town">
+      <button id="searchBtn" type="submit">Search</button>
+    </form>
+    <div id="searchResults" class="search-results"></div>
+    <div id="searchMsg" class="search-msg">Road numbers are searched in the map data. Town names use OpenStreetMap place search.</div>
+  </section>
+
+  <section class="card">
+    <h2>Filters</h2>
+    <fieldset><legend>Country</legend><div class="checks chips" id="countries"></div></fieldset>
+    <fieldset><legend>Road category</legend><div class="checks chips" id="cats">
+      <label title="Primary road"><input class="cat" type="checkbox" value="I" checked> Class I</label>
+      <label title="Secondary road"><input class="cat" type="checkbox" value="II" checked> Class II</label>
+      <label title="Minor road"><input class="cat" type="checkbox" value="III" checked> Class III</label>
+    </div></fieldset>
+    <fieldset><legend>Traffic on</legend>
+    <div class="seg" id="day">
+      <label><input type="radio" name="day" value="AVG" checked><span>Annual avg</span></label>
+      <label><input type="radio" name="day" value="WORK"><span>Workday</span></label>
+      <label><input type="radio" name="day" value="WEEKEND"><span>Weekend</span></label>
+    </div></fieldset>
+    <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and Salzburg and, on workdays, Upper Austria and part of Poland. Other roads stay on the annual average.</div>
+  </section>
+
+  <section class="card">
+    <h2>Map settings</h2>
+    <div class="checks switches">
+      <label><input id="truckRisk" type="checkbox" checked> Heavy-vehicle impact on rating</label>
+      <label><input id="coverageMask" type="checkbox" checked> Shade areas without data</label>
+      <label><input id="cvdPalette" type="checkbox"> Colour-blind friendly colours</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Visible roads</h2>
+    <div class="statgrid">
+      <div class="stat"><b id="n">—</b><span>sections</span></div>
+      <div class="stat"><b id="km">—</b><span>km of road</span></div>
+      <div class="stat"><b id="avg">—</b><span>average veh/day (per km)</span></div>
+      <div class="stat"><b id="share">—</b><span>heavy-vehicle share</span></div>
+    </div>
+    <div class="filter-help">Averages are weighted by road length.</div>
+    <details id="status" class="status"><summary id="statusLine">Loading traffic data…</summary><div id="statusList"></div></details>
+  </section>
+
+  <section class="card">
+    <button id="copyLink" type="button" class="wide">Copy link to this view</button>
+  </section>
+</aside>
+
+<div class="map-wrap">
+  <div id="activeFilters" class="active-filters" role="status" aria-label="Active filters and settings"></div>
+  <div id="map" role="region" aria-label="Map"></div>
+  <div id="notice" class="notice" role="status">Loading the map…<noscript>This map needs JavaScript. Please switch it on and reload the page.</noscript></div>
+  <div id="sheet" class="sheet" role="dialog" aria-label="Road details"><button id="close" class="close" type="button" aria-label="Close">×</button><div id="sheetc"></div></div>
+  <details class="legend" id="legend" open>
+    <summary id="legendTitle">Traffic rating for cycling</summary>
+    <div id="legendBody"></div>
+  </details>
+</div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="about" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="modal-box">
+    <button id="aboutClose" class="close" type="button" aria-label="Close">×</button>
+    <h2 id="aboutTitle">About the data</h2>
+    <div id="aboutBody"></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
