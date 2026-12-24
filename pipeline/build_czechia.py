@@ -11,6 +11,7 @@ Inputs
   --osm    OSM extracts covering the regions (.osm.pbf)
 
 Traffic: average = SV, heavyCount = TV, heavyPct = TV / SV (copied, never estimated).
+Workday and weekend values (IPD_*, IVD_*) are copied too; ŘSD estimates them from patterns.
 
 Geometry (CZ_PIPELINE_SPEC rules: right road first, boundary error tolerated)
   CSD gives no coordinates. Sections of one road are listed in order, each ending where the
@@ -61,6 +62,8 @@ REGIONS = {'CZ064': 'Jihomoravský', 'CZ072': 'Zlínský', 'CZ080': 'Moravskosle
            'CZ051': 'Liberecký', 'CZ052': 'Královéhradecký', 'CZ053': 'Pardubický', 'CZ063': 'Vysočina'}
 # Prague (CZ010) has no rows: its roads are city roads, outside the CSD workbook.
 SOURCE = 'ŘSD CSD 2025 V2'
+# ŘSD's estimates for workdays (Mon-Fri) and weekends without public holidays, all and heavy vehicles
+DAY_COLUMNS = {'workday': 'IPD_SV', 'workday_heavy': 'IPD_TV', 'weekend': 'IVD_SV', 'weekend_heavy': 'IVD_TV'}
 END_TOL_M = 400                                # a section end may be this far from its named junction
 
 
@@ -103,7 +106,8 @@ def read_csd(path, regions):
         out.append(dict(order=r[col['PČ']], region=regions[r[col['KK']]], road=sil, section_id=str(r[col['ÚSEK']]).strip(),
                         takes_from=r[col['ÚSEK_N']], start=clean(r[col['ZAČÁTEK ÚSEKU']]),
                         end=clean(r[col['KONEC ÚSEKU']]), length_km=r[col['DÉLKA']],
-                        sv=sv if isinstance(sv, (int, float)) else None, tv=tv if isinstance(tv, (int, float)) else None))
+                        sv=sv if isinstance(sv, (int, float)) else None, tv=tv if isinstance(tv, (int, float)) else None,
+                        days={k: r[col[c]] if isinstance(r[col[c]], (int, float)) else None for k, c in DAY_COLUMNS.items()}))
     return out
 
 
@@ -390,6 +394,7 @@ def build(a):
                  'name': f"{r['start']} – {r['end']}", 'start': r['start'], 'end': r['end'],
                  'average': int(r['sv']), 'heavyCount': int(r['tv']) if r['tv'] is not None else None,
                  'heavyPct': round(100 * r['tv'] / r['sv'], 1) if r['tv'] is not None and r['sv'] else None,
+                 **{k: int(v) if v is not None else None for k, v in r['days'].items()},
                  'source': SOURCE, 'geometrySource': 'OpenStreetMap',
                  'geometryMethod': method,
                  'confidenceTier': tier, 'geometryQA': qa, '__country': 'CZ'}
