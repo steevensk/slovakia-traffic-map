@@ -45,7 +45,7 @@ DATASETS = [
          scope="all 13 regions in the census (Prague's city roads are not in it), class I–III roads", year="2025",
          source="ŘSD, Celostátní sčítání dopravy 2025 (V2, preliminary)"),
     dict(id="CZP", file="prague_traffic_2025.geojson", label="Czechia · Prague",
-         scope="city streets, 663 of 954 counted sections (tunnels and expressways left out)", year="2025 (workday)",
+         scope="168 street sections outside the districts Praha 1–10 (tunnels and expressways left out)", year="2025 (workday)",
          source="Technická správa komunikací hl. m. Prahy (TSK), Intenzity automobilové dopravy na sledované síti 2025"),
     dict(id="AT", file="austria_burgenland_traffic_2023.geojson", label="Austria · Burgenland",
          scope="B and L roads, 263 of 327 official counting sections", year="2008–2023 (latest count per section, mostly 2023)",

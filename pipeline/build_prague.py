@@ -25,7 +25,8 @@ Lines
   Where two sections run along the same stretch, their common junction is moved until they no longer do;
   if no place fits both lengths, both are left out.
   Tier A: both ends are street crossings or confirmed by a second section, length within 10% or 40 m.
-  Left out by scope: motorways, the city ring road, expressways (OSM motorroad=yes), tunnels and ramps.
+  Left out by scope: motorways, the city ring road, expressways (OSM motorroad=yes), tunnels and ramps,
+  and sections with more than half of their length in the inner districts Praha 1 to 10 (Stefan, 24 Dec 2026).
 
 Usage
   python pipeline/build_prague.py --table prague_tsk_intensities_2025.xlsx --osm stredocesky.osm.pbf \
@@ -70,15 +71,17 @@ def read_table(path):
 
 
 def read_osm(path):
-    """Ways (names, highway, tunnel, xy), stops {name: [xy]} and the city border as a line."""
+    """Ways (names, highway, tunnel, xy), stops {name: [xy]}, the city border as a line and the inner districts as an area."""
     import osmium
     inside = lambda lon, lat: BBOX[0] < lon < BBOX[2] and BBOX[1] < lat < BBOX[3]
-    ways, stops, parts = [], defaultdict(list), []
+    ways, stops, parts, inner_ways = [], defaultdict(list), [], {}
     for r in osmium.FileProcessor(path, osmium.osm.RELATION).with_filter(osmium.filter.KeyFilter('boundary')):
         if r.tags.get('admin_level') == '5' and re.fullmatch(r'obvod Praha \d+', r.tags.get('name', '')):
             parts += [m.ref for m in r.members if m.type == 'w']
+        if r.tags.get('admin_level') == '9' and re.fullmatch(r'Praha ([1-9]|10)', r.tags.get('name', '')):
+            inner_ways[r.id] = [m.ref for m in r.members if m.type == 'w']
     outer = {i for i, n in Counter(parts).items() if n == 1}     # an edge of one district only is the city border
-    border = []
+    border, inner, inner_ids = [], {}, {i for ids in inner_ways.values() for i in ids}
     for o in (osmium.FileProcessor(path, osmium.osm.NODE | osmium.osm.WAY).with_locations()
               .with_filter(osmium.filter.KeyFilter('highway', 'public_transport', 'railway', 'boundary'))):
         if o.is_node():
@@ -87,7 +90,7 @@ def read_osm(path):
             continue
         hw = o.tags.get('highway')
         wanted = hw in CONNECTOR_HIGHWAY or hw in ('motorway', 'motorway_link')
-        if not wanted and o.id not in outer:
+        if not wanted and o.id not in outer and o.id not in inner_ids:
             continue
         ll = [(n.lon, n.lat) for n in o.nodes if n.location.valid()]
         if len(ll) < 2 or not any(inside(*p) for p in ll):
@@ -96,10 +99,13 @@ def read_osm(path):
         xy = [(round(a, 1), round(b, 1)) for a, b in zip(x, y)]
         if o.id in outer:
             border.append(LineString(xy))
+        if o.id in inner_ids:
+            inner[o.id] = LineString(xy)
         if wanted:
             names = {n.strip() for t in NAME_TAGS for n in o.tags.get(t, '').split(';') if n.strip()}
             ways.append((names, 'motorway' if o.tags.get('motorroad') == 'yes' else hw, o.tags.get('tunnel') not in (None, 'no'), xy))
-    return ways, dict(stops), shapely.unary_union(border)
+    area = shapely.unary_union([shapely.polygonize([inner[i] for i in ids if i in inner]) for ids in inner_ways.values()])
+    return ways, dict(stops), shapely.unary_union(border), area
 
 
 def words(name):
@@ -125,7 +131,7 @@ def match(short, names):
 
 
 class City:
-    def __init__(self, rows, ways, stops, border):
+    def __init__(self, rows, ways, stops, border, inner):
         self.G, self.points = nx.Graph(), defaultdict(set)
         for names, hw, tunnel, xy in ways:
             pts = []
@@ -142,7 +148,7 @@ class City:
         street_words, stop_words = {n: words(n) for n in self.points}, {n: words(n) for n in stops}
         self.osm = {t: match(t, street_words) for t in table}
         self.stop = {t: [p for n in match(t, stop_words) for p in stops[n]] for t in table}
-        self.border = border
+        self.border, self.inner = border, inner
         self.at = defaultdict(set)             # junction number -> table names of its streets
         for r in rows:
             self.at[r['u']] |= {r['street'], r['start']}
@@ -330,6 +336,9 @@ def main():
         kind = kinds.most_common(1)[0][0]
         if kind in ('motorway', 'tunnel') or not r['total']:
             why[i] = 'motorway, expressway, tunnel or ramp' if r['total'] else 'closed to traffic'; continue
+        line = LineString(path)
+        if line.intersection(CITY.inner).length >= 0.5 * line.length:
+            why[i] = 'in the inner districts Praha 1-10'; continue
         names = Counter()
         for e in edges:
             for n in e['names'] & CITY.osm[r['street']]:
