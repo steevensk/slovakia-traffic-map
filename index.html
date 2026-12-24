@@ -5,8 +5,8 @@
 <!-- Only this site's own scripts run. Map images may come from OpenStreetMap, town search from its Nominatim service. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Traffic map for cyclists · Slovakia, Hungary, Poland, Czechia, Austria</title>
-<meta name="app-version" content="V29.8-c1">
+<title data-i18n="page.title">Traffic map for cyclists · Slovakia, Hungary, Poland, Czechia, Austria</title>
+<meta name="app-version" content="V29.10-c1">
 <meta name="description" content="How much motor traffic is on this road? Official traffic counts from Slovakia, Hungary, southern Poland, Czechia and Austria (work in progress), rated for cyclists.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Traffic map for cyclists · Central Europe">
@@ -20,88 +20,95 @@
 <script src="js/boot.js"></script>
 </head>
 <body>
+<a class="skip" href="#map" id="skip" data-i18n="page.skip">Skip to the map</a>
 <header>
-  <div class="head-text">
-    <h1>Traffic map for cyclists</h1>
-    <div class="sub">Official traffic counts rated for cyclists · Slovakia · Hungary · Poland South · Czechia · Austria (work in progress)</div>
+  <h1 data-i18n="head.title">Traffic map for cyclists</h1>
+  <!-- Two forms of one switch: buttons where there is room, a list on phones. Each language is named in itself. -->
+  <div id="langs" class="seg langs" role="radiogroup" aria-label="Language" data-i18n-attr="aria-label:head.language">
+    <label title="English"><input type="radio" name="lang" value="en" aria-label="English" lang="en"><span>EN</span></label><label title="Slovenčina"><input type="radio" name="lang" value="sk" aria-label="Slovenčina" lang="sk"><span>SK</span></label><label title="Magyar"><input type="radio" name="lang" value="hu" aria-label="Magyar" lang="hu"><span>HU</span></label>
+  </div>
+  <div class="lang-list"><span id="langCode" aria-hidden="true">EN</span>
+    <select id="langList" aria-label="Language" data-i18n-attr="aria-label:head.language"><option value="en" lang="en">English</option><option value="sk" lang="sk">Slovenčina</option><option value="hu" lang="hu">Magyar</option></select>
   </div>
   <div class="head-actions">
-    <button id="modeBtn" class="icon-btn" type="button" aria-label="Switch to dark mode" title="Light or dark mode">
+    <button id="modeBtn" class="icon-btn" type="button" aria-label="Switch to dark mode">
       <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <button id="aboutBtn" class="head-btn" type="button">About</button>
+    <button id="aboutBtn" class="head-btn" type="button"><span class="long" data-i18n="head.about">About</span><span class="short" aria-hidden="true">i</span></button>
     <button id="menu" class="menu" type="button" aria-controls="side" aria-expanded="false">Filters</button>
   </div>
 </header>
 <div class="app">
-<aside id="side" aria-label="Search and filters">
+<aside id="side" aria-label="Search and filters" data-i18n-attr="aria-label:filters.panel">
   <section class="card">
-    <h2>Show roads up to</h2>
-    <div class="seg seg4" id="maxRating" role="radiogroup" aria-label="Show roads up to"></div>
+    <h2 data-i18n="rating.heading">Show roads up to</h2>
+    <div class="seg seg4" id="maxRating" role="radiogroup" aria-label="Show roads up to" data-i18n-attr="aria-label:rating.heading"></div>
     <div class="filter-help" id="ratingHelp"></div>
   </section>
 
   <section class="card">
-    <h2>Find road or town</h2>
+    <h2 data-i18n="search.heading">Find road or town</h2>
     <form id="searchForm" class="search-row" role="search">
-      <input id="mapSearch" type="search" placeholder="e.g. I/63, 75, DK19, DW835, B50, Brno" autocomplete="off" enterkeyhint="search" aria-label="Road number or town">
-      <button id="searchBtn" type="submit">Search</button>
+      <input id="mapSearch" type="search" placeholder="e.g. I/63, DK19, B50, Brno" autocomplete="off" enterkeyhint="search" aria-label="Road number or town" data-i18n-attr="placeholder:search.placeholder;aria-label:search.label">
+      <button id="searchBtn" type="submit" data-i18n="search.button">Search</button>
     </form>
     <div id="searchResults" class="search-results"></div>
-    <div id="searchMsg" class="search-msg">Road numbers are searched in the map data. Town names use OpenStreetMap place search.</div>
+    <div id="searchMsg" class="search-msg" role="status">Road numbers are searched in the map data. Town names use OpenStreetMap place search.</div>
   </section>
 
   <section class="card">
-    <h2>Filters</h2>
-    <fieldset><legend>Country</legend><div class="checks chips" id="countries"></div></fieldset>
-    <fieldset><legend>Road category</legend><div class="checks chips" id="cats">
-      <label title="Primary road"><input class="cat" type="checkbox" value="I" checked> Class I</label>
-      <label title="Secondary road"><input class="cat" type="checkbox" value="II" checked> Class II</label>
-      <label title="Minor road"><input class="cat" type="checkbox" value="III" checked> Class III</label>
+    <h2 data-i18n="head.filters">Filters</h2>
+    <fieldset><legend data-i18n="filters.country">Country</legend><div class="checks chips" id="countries"></div></fieldset>
+    <fieldset><legend data-i18n="filters.category">Road category</legend><div class="checks chips" id="cats">
+      <label title="Primary road" data-i18n-attr="title:cls.I.tip"><input class="cat" type="checkbox" value="I" checked> <span data-i18n="cls.I">Class I</span></label>
+      <label title="Secondary road" data-i18n-attr="title:cls.II.tip"><input class="cat" type="checkbox" value="II" checked> <span data-i18n="cls.II">Class II</span></label>
+      <label title="Minor road" data-i18n-attr="title:cls.III.tip"><input class="cat" type="checkbox" value="III" checked> <span data-i18n="cls.III">Class III</span></label>
     </div></fieldset>
-    <fieldset><legend>Traffic on</legend>
+    <fieldset><legend data-i18n="filters.day">Traffic on</legend>
     <div class="seg" id="day">
-      <label><input type="radio" name="day" value="AVG" checked><span>Annual avg</span></label>
-      <label><input type="radio" name="day" value="WORK"><span>Workday</span></label>
-      <label><input type="radio" name="day" value="WEEKEND"><span>Weekend</span></label>
+      <label><input type="radio" name="day" value="AVG" checked><span data-i18n="day.AVG">Annual avg</span></label>
+      <label><input type="radio" name="day" value="WORK"><span data-i18n="day.WORK">Workday</span></label>
+      <label><input type="radio" name="day" value="WEEKEND"><span data-i18n="day.WEEKEND">Weekend</span></label>
     </div></fieldset>
-    <div class="filter-help" id="dayHelp">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and Salzburg and, on workdays, Upper Austria and part of Poland. Other roads stay on the annual average.</div>
+    <div class="filter-help" id="dayHelp" data-i18n="day.help">Workday is the Monday–Friday average, weekend the Saturday–Sunday average. Modelled for Slovakia and Hungary, measured for Lower Austria and Salzburg and, on workdays, Upper Austria and part of Poland. Other roads stay on the annual average.</div>
   </section>
 
   <section class="card">
-    <h2>Map settings</h2>
+    <h2 data-i18n="settings.heading">Map settings</h2>
     <div class="checks switches">
-      <label><input id="truckRisk" type="checkbox" checked> Heavy-vehicle impact on rating</label>
-      <label><input id="coverageMask" type="checkbox" checked> Shade areas without data</label>
-      <label><input id="cvdPalette" type="checkbox"> Colour-blind friendly colours</label>
+      <label><input id="truckRisk" type="checkbox" checked> <span data-i18n="settings.heavy">Heavy-vehicle impact on rating</span></label>
+      <label><input id="coverageMask" type="checkbox" checked> <span data-i18n="settings.shade">Shade areas without data</span></label>
+      <label><input id="cvdPalette" type="checkbox" aria-describedby="cvdHelp"> <span><span data-i18n="settings.cvd">CVD-friendly colours</span><small id="cvdHelp" data-i18n="settings.cvd.help">Easier to tell apart with colour vision deficiency.</small></span></label>
     </div>
   </section>
 
   <section class="card">
-    <h2>Visible roads</h2>
+    <h2 data-i18n="summary.heading">Visible roads</h2>
     <div class="statgrid">
-      <div class="stat"><b id="n">—</b><span>sections</span></div>
-      <div class="stat"><b id="km">—</b><span>km of road</span></div>
-      <div class="stat"><b id="avg">—</b><span>average veh/day (per km)</span></div>
-      <div class="stat"><b id="share">—</b><span>heavy-vehicle share</span></div>
+      <div class="stat"><b id="n">—</b><span data-i18n="summary.sections">sections</span></div>
+      <div class="stat"><b id="km">—</b><span data-i18n="summary.km">km of road</span></div>
+      <div class="stat"><b id="avg">—</b><span data-i18n="summary.average">average veh/day (per km)</span></div>
+      <div class="stat"><b id="share">—</b><span data-i18n="summary.share">heavy-vehicle share</span></div>
     </div>
-    <div class="filter-help">Averages are weighted by road length.</div>
+    <div class="filter-help" data-i18n="summary.help">Averages are weighted by road length.</div>
     <details id="status" class="status"><summary id="statusLine">Loading traffic data…</summary><div id="statusList"></div></details>
   </section>
 
   <section class="card">
-    <button id="copyLink" type="button" class="wide">Copy link to this view</button>
+    <button id="copyLink" type="button" class="wide" data-i18n="link.copy">Copy link to this view</button>
   </section>
 </aside>
 
 <div class="map-wrap">
-  <div id="activeFilters" class="active-filters" role="status" aria-label="Active filters and settings"></div>
-  <div id="map" role="region" aria-label="Map"></div>
-  <div id="notice" class="notice" role="status">Loading the map…<noscript>This map needs JavaScript. Please switch it on and reload the page.</noscript></div>
-  <div id="sheet" class="sheet" role="dialog" aria-label="Road details"><button id="close" class="close" type="button" aria-label="Close">×</button><div id="sheetc"></div></div>
+  <div id="activeFilters" class="active-filters" role="group" aria-label="Active filters and settings" data-i18n-attr="aria-label:chip.all"></div>
+  <div id="map" role="application" aria-label="Map" data-i18n-attr="aria-label:map.keys"></div>
+  <!-- Shown while the map has the keyboard: Enter opens the road nearest to the cross. -->
+  <div id="cross" class="cross" aria-hidden="true"><span data-i18n="map.keysShort"></span></div>
+  <div id="notice" class="notice" role="status">Loading the map…<noscript>This map needs JavaScript. Mapa potrebuje JavaScript. A térképhez JavaScript szükséges.</noscript></div>
+  <div id="sheet" class="sheet" role="dialog" aria-label="Road details" data-i18n-attr="aria-label:road.details"><button id="close" class="close" type="button" aria-label="Close" data-i18n-attr="aria-label:close">×</button><div id="sheetc"></div></div>
   <details class="legend" id="legend" open>
-    <summary id="legendTitle">Traffic rating for cycling</summary>
+    <summary id="legendTitle" data-i18n="legend.heading">Traffic rating for cycling</summary>
     <div id="legendBody"></div>
   </details>
 </div>
@@ -110,8 +117,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="about" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <div class="modal-box">
-    <button id="aboutClose" class="close" type="button" aria-label="Close">×</button>
-    <h2 id="aboutTitle">About the data</h2>
+    <button id="aboutClose" class="close" type="button" aria-label="Close" data-i18n-attr="aria-label:close">×</button>
+    <h2 id="aboutTitle" data-i18n="about.heading">About the data</h2>
     <div id="aboutBody"></div>
   </div>
 </div>

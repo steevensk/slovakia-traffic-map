@@ -40,6 +40,10 @@ export function valuesFor(n, day) {
     const [t, h] = n.measured[day];
     return { total: t, heavy: h, other: h === null ? null : Math.max(0, t - h), basis: 'measured' };
   }
+  if (n.model === 'CZ' && n.estimated[day] && n.estimated[day][0] !== null) {
+    const [t, h] = n.estimated[day];
+    return { total: t, heavy: h, other: h === null ? null : Math.max(0, t - h), basis: 'modelled' };
+  }
   return annual;
 }
 

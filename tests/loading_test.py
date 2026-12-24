@@ -93,7 +93,7 @@ with sync_playwright() as p:
     wait_until(m.pg, "() => (document.getElementById('statusList').textContent.match(/ sections/g) || []).length === 3")
     done = m.pg.evaluate("parseInt(document.querySelector('#notice .pct').textContent)")
     check('while loading, the map says so with the share that has arrived', 'Loading traffic data…' in m.notice and 45 < done < 60, m.notice)
-    check('while loading, the legend and the filters are already there', m.pg.locator('#legendBody .lg-bar').count() == 1 and m.pg.locator('.country').count() == 5)
+    check('while loading, the legend and the filters are already there', m.pg.locator('#legendBody .lg-bands').count() == 1 and m.pg.locator('.country').count() == 5)
     held[0].continue_()
     wait_until(m.pg, LOADED)
     check('the loading message goes away', m.notice == '', m.notice)

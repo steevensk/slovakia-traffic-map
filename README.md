@@ -1,8 +1,38 @@
-# Traffic map for cyclists · V29.8 (production)
+# Traffic map for cyclists · V29.10 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.7 (kept in `V29.7-candidate/` and in the project folder as `releases/prod_v29_7.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.8-candidate/` is the same build).
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.8 (kept in `V29.8-candidate/` and in the project folder as `releases/prod_v29_8.zip`). It includes V29.9, which was only a test version. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.10-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.7
+## What changed since V29.9
+
+Readability and languages. Traffic values, ratings, bands, road lines and the road colours are the same (`tests/ratings_test.mjs`).
+
+**Languages: English, Slovak, Hungarian**
+- All texts are in `js/lang/en.js`, `sk.js` and `hu.js`, looked up by key through `js/i18n.js`. A visitor downloads only the chosen one, plus English. `tests/languages_test.mjs` fails if a language lacks a text.
+- **Start language** (`js/boot.js`): `#lang=sk` in the link, else the last choice, else the browser's language, else English. A link with `lang=` keeps it; the normal "Copy link" leaves it out, so each visitor sees their own language.
+- Switching keeps the view, the filters and the open road. Numbers, plural forms and road details follow the language. Polish source notes, official names of sources and Upper Austrian counter types stay in the original.
+- **To add a language:** copy `js/lang/en.js`, translate it, add `ds.*` texts for the sources table (see `sk.js`), and add the code to `LANGS`, `js/boot.js` and the two switches in `index.html`.
+- Stefan read the Slovak and Hungarian texts on 24 December 2026: not perfect, but acceptable.
+
+**Readability**
+- **Dark mode:** very dark lines (extremely heavy roads, contrast 1.7 to 1) get a light rim from zoom 9 up, and faintly below that. The colour itself is the approved one.
+- **Text:** nothing under 12 px (the legend had 9.5 px). The legend is a list with full numbers.
+- **Contrast:** text at least 4.5 to 1, edges of switches and fields at least 3 to 1. For this the orange accent is slightly darker in light mode.
+- **Colour vision deficiency (CVD):** the setting is called "CVD-friendly colours", with an explanation, and can also be switched on in the legend. The palettes are unchanged.
+- **Keyboard:** the first Tab stop leads to the map. Arrows move it, Enter opens the road nearest to a cross, Escape goes back. Tab stays inside About while it is open and no longer enters the closed filter panel on phones.
+- The subtitle under the title is gone; the language switch is there.
+
+New tests: `tests/languages_test.mjs` and `tests/readability_test.py`. The workflow runs both.
+
+## What changed in V29.9 (since V29.8)
+
+Only the Czech workday and weekend values. Yearly averages, road lines, other countries, bands and colours are the same.
+
+- **Czech roads now have workday and weekend values**, with heavy vehicles separate, on all 7,397 sections. They used to stay on the yearly average.
+- **They are estimates**, and the map says so. ŘSD publishes them per section in the 2025 census (columns `IPD_*` and `IVD_*`), but derives them from four-hour counts and patterns of automatic counters. Weekend values leave out public holidays. There are no values for single days, so there are no bars by day.
+- **Effect:** weekend ratings improve on 4,246 sections (13,203 km) and get worse on 1 (8 km); workday ratings improve on 2 (8 km) and get worse on 1,252 (4,154 km).
+- The Czech data file grows from 8.4 to 9.0 MB (2.0 to 2.1 MB compressed). `pipeline/add_czech_day_values.py` adds the values.
+
+## What changed in V29.8 (since V29.7)
 
 Only Hungary's workday and weekend values. Yearly averages, data files, other countries, bands and colours are the same.
 
@@ -48,72 +78,25 @@ Traffic values, ratings, colours and road lines are the same. `tests/ratings_tes
 - **About** says that sources count different vehicles as heavy (Slovakia includes light vans up to 3.5 t).
 - **Preview, off by default:** `#heavy=common` rates Slovakia on an estimated truck-and-bus number (`HEAVY_COMMON` in `js/config.js`). It changes the rating only, is labelled on the map, and is not approved for production.
 
-## What changed in V29.3 (since V29.1)
-
-Lower Austria added from 128 permanent counters (B roads drawn halfway to the next counter, L roads 1 km at the counter, measured weekday values), plus 115 km of busy roads without a counter from the EU noise-mapping data (annual value only).
-
-Hungary updated to the 2025 counts (Magyar Közút, published October 2026). Czechia extended from 4 to all 13 regions in the census and re-placed using the section ends from ŘSD's census map: 7,268 of 8,025 sections placed (91%), 129 V29.1 lines carried over, 7,397 in total (was 2,401).
-
-Upper Austria added from 134 permanent counters (Land Oberösterreich, latest full-year count, mostly 2025): B roads drawn halfway to the next counter (1,299 km), L roads 1 km at the counter, with heavy vehicles and a measured workday value. All other states (Vienna, Carinthia, Salzburg, Styria, Tyrol, Vorarlberg, and gaps in Burgenland and Upper Austria) get their busy B, L and P roads from the 2025 EU noise-mapping file: 2,371 km, annual value only. Roads that are not busy stay uncoloured where no counter exists (no Austria-wide source has them). At 77 of 80 Upper Austria counters below 8,200 vehicles/day the road is indeed missing from the noise file, and all 37 above 12,000 are in it.
-
-Burgenland pilot replaced by the official counting-section list: 263 of 327 sections (1,093 km) with the latest count per section, including heavy vehicles. The cycling-infrastructure block from the pilot is gone.
-
-V29.2 fixes (no-count sections hidden, tap/click details on every device, weekday recolouring, mobile header and legend, credits independent of the base map, readable rating text, Polish source notes, summary basis, legend labels, Austria in titles, escaping) plus:
-
-**Code**
-- "Show my location" and the town-search pin no longer block hover and click on roads (they now sit in their own non-clickable layer).
-- Optional colour-blind friendly colours (Map settings toggle); the choice is remembered on that device and kept in shared links. The usual colours stay the default.
-- Split into `index.html`, `css/app.css` and small modules in `js/` (config, data loading, rating model, map layers, popup, search, main).
-- Leaflet 1.9.4 is hosted in `vendor/leaflet/` instead of three outside CDNs.
-- Each country's own field names are converted on load into one common shape (`js/data.js`, one adapter per source). The rest of the code no longer branches by country.
-- Road layers are built once (halo and line; the line also takes clicks, so there is no invisible hit layer). Filter, day and zoom changes only restyle them. The road canvas extends 25% beyond the screen, and the no-data shading is a single SVG shape that is moved, not repainted, while panning. In tests a map move or zoom redraws in about 33 ms instead of about 205 ms.
-- Datasets are listed in `data/manifest.json` with SHA-256 checksums, which also serve as cache-busting keys.
-
-**Data files** (`tools/prepare_data.py`)
-- Coordinates rounded to 5 decimals and redundant points removed (max. deviation about 2 m). Every feature and every property was identical to V29.1 (since V29.6 only the properties in use are kept). The script verifies this on each run.
-- Download: 26.9 MB → 15.2 MB raw, **7.4 MB → 3.0 MB gzipped**.
-- `data/coverage.geojson`: area covered by the datasets, used for the grey "no data" shading.
-
-**Map**
-- Calmer overview: up to zoom 8, busy roads (over 3,000 vehicles/day) are drawn thinner and fainter so quiet roads stand out. Class I roads are thinner at zoom 6–7, quiet class III roads already show (thin) at zoom 7, and quieter roads are drawn on top of busier ones. The same rule applies in every country.
-- Grey shading outside the covered areas, explained in the legend.
-- Day choice is a three-way switch: Annual average, Workday (Mon–Fri average) and Weekend (Sat–Sun average). Single days and the Polish summer option were dropped; old links with a single day open the matching workday or weekend view. Workday uses measured GPR 2025 values on the 440 Polish national-road sections that have them, and Lower Austria uses its measured workday and Saturday/Sunday values.
-- Austria (counters in Lower Austria, Burgenland and Upper Austria; busy roads from EU noise mapping elsewhere) has one country switch and one loading line, tagged "Work in progress" and switched off by default.
-- The Slovak class II/III weekday-profile setting was removed; Slovak weekday estimates always use the average of the H, Z and R profiles.
-- "Show roads up to" is a four-way switch: Calm (very quiet to moderate, up to 2,000/day), Busy (adds noticeable and busy, up to 5,000), Heavy (adds heavy and very heavy, up to 20,000) and All. Old links with a single band open the smallest group that contains it.
-- Warm design: full-screen map with a floating panel, chips for countries and road classes, switches for on/off settings ("Heavy-vehicle impact on rating", shading and colour-blind colours together under "Map settings"), light and dark mode (follows the system until the sun/moon button is used; `#mode=light|dark|auto`). Basemap tiles are toned to the theme and darkened in dark mode; road outlines turn dark in dark mode. Fonts (Source Serif 4, Inter; SIL Open Font License) are self-hosted in `vendor/fonts/`. One type scale (15–16 px titles, 13 px text, 12 px notes).
-- Road card: road and class, a coloured rating badge, one key line (vehicles/day · heavy vehicles as number and share, with an estimate/measured/annual-average tag), how many bands heavy vehicles add, the 7-day chart (heavy vehicles in dark grey, chosen days in the accent colour), a short note only for less exact sections, and folded "Source details" (section, station, source, geometry, confidence). Everything moved out of the card is explained in About.
-- Legend: colour bar with short labels, "Vehicles per day, both directions" and a "No data" swatch; heavy-vehicle thresholds and day notes moved to About.
-- Chips at the top of the map always show what is applied: roads shown (Calm / up to busy / up to heavy / all) and the day, plus road classes and "Rating without heavy-vehicle impact" when they differ from the default. Tapping a chip opens its setting; × resets it. One scrolling line on phones.
-
-**Interface**
-- The view, day and filters are kept in the address (`#map=zoom/lat/lng&day=Sat…`), with a "Copy link to this view" button.
-- "Show my location" button and a metric scale bar. An embedding page must allow geolocation for the button to work inside an iframe.
-- "Show roads rated up to" filters by the rating shown on the map. The old raw-count filter is replaced.
-- "About the data" panel with plain-language methodology, sources, reliability and credits. Shorter header.
-- On phones the Filters button shows how many filters differ from the default.
-- Favicon, page description and link-preview tags (`og-image.png`; on promotion it must sit in the root next to `index.html`).
-- Visible keyboard focus, labelled controls, Escape closes panels.
-- Search marks roads hidden by filters, turns the needed filters on when chosen, and outlines the road for 8 seconds.
-
-**Unchanged:** traffic bands, colours, heavy-vehicle thresholds, Slovak zero-padded road search, motorway exclusion.
-
-## Adding or replacing a dataset (for example a new year)
-
-1. Put the new GeoJSON with the same field names into the source folder and update the file name in `DATASETS` in `tools/prepare_data.py` (label, year, source text).
-2. Run `python tools/prepare_data.py --src <source folder> --out data`. It writes the slimmed file, the coverage area and the manifest, and verifies the result.
-3. If the new source uses different field names, add or adjust the adapter for that country in `js/data.js`.
-4. Run the tests (below), then review in the browser.
-
 ## Tests
 
-- `node tests/ratings_test.mjs`: checks all 62,620 ratings (5 days × every section) against an independent copy of the V29.1/V29.2 rules.
-- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes (43 checks). Needs `pip install playwright` and `python -m playwright install chromium`.
-- `python tests/loading_test.py`: loading, links, errors and the security policy, with the same tools.
 - `python tools/check_data.py`: data files match the manifest checksums.
+- `python tools/check_geometry.py`: road lines match their official length. Needs `pip install shapely pyproj`.
+- `node tests/ratings_test.mjs`: every rating equals an independent copy of the approved V29.1 rules.
+- `python tests/smoke_test.py`: real-browser test at desktop, tablet and phone sizes. Needs `pip install playwright` and `python -m playwright install chromium`.
+- `python tests/loading_test.py`: loading, links, errors and the security policy, with the same tools.
 
-The workflow `.github/workflows/test-map.yml` in the repository runs all three on GitHub after each push that touches this folder.
+The workflow `.github/workflows/test-map.yml` runs all of them for production and the candidate, and publishes the site only if they pass.
+
+## Adding or replacing a dataset
+
+1. Put the new GeoJSON with the same field names into the source folder and update the file name in `DATASETS` in `tools/prepare_data.py` (label, year, source text).
+2. Run `python tools/prepare_data.py --src <source folder> --out data`. It writes the slimmed file, the covered areas and the manifest, and verifies the result.
+3. If the new source uses different field names, add or adjust the adapter for that country in `js/data.js`.
+4. Run the tests, then review in the browser.
+
+After changing a file in `data/` directly, rebuild the covered areas with `python tools/prepare_data.py --out data --coverage-only`.
 
 ## Run locally
 
-`python -m http.server` in this folder, then open http://localhost:8000. Opening `index.html` directly from disk does not work, because browsers block loading the data files that way.
+`python -m http.server` in this folder, then open http://localhost:8000.
