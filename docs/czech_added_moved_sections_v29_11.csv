@@ -1,0 +1,732 @@
+group,section_id,road,start,end,length_km,vehicles_per_day,result,detail
+missing,1-0195,11818,zaús. 0049 v Milíně,"x s 66, Milín",0.762,2924,left out,no ŘSD line of about the 2025 length
+missing,1-0196,604H,"vyús. ze 118, Háje","zaús do 66, Milín",4.551,1035,left out,no ŘSD line of about the 2025 length
+missing,1-0197,604H,vyús. z 0049 za Milínem,zaús. do 4,1.154,1407,left out,no ŘSD line of about the 2025 length
+missing,1-0261,605,Králův Dvůr z.z.,"Králův Dvůr, vyús. 11547 k MÚK s D5",2.469,14171,left out,no ŘSD line of about the 2025 length
+missing,1-0276,605J,"vyús. z 11542, Králův Dvůr","zaús. do D5, Počáply",0.904,2486,left out,no ŘSD line of about the 2025 length
+missing,1-0400,6,Krušovice k.z.,x s 229 před Krupou,2.289,2650,left out,no ŘSD line of about the 2025 length
+missing,1-0420,6,zaús.227,zaús. 2275,6.694,1358,left out,no ŘSD line of about the 2025 length
+missing,1-0430,6,zaús. 2275,x s 27,4.415,1257,left out,no ŘSD line of about the 2025 length
+missing,1-0740,7,vyús.z D0,"vyús. 0071j, Přední Kopanina",2.069,65089,left out,no ŘSD line of about the 2025 length
+missing,1-0746,7,"vyús. 0071j, Přední Kopanina",hr.Prahy,0.61,44766,left out,no ŘSD line of about the 2025 length
+missing,1-1140,105,"vyús. 105H, OK Radlík","Jílové, zaús.104",1.283,5070,left out,no ŘSD line of about the 2025 length
+missing,1-1146,105,x s 00315,"vyús. 105H, OK Radlík",1.169,8910,left out,no ŘSD line of about the 2025 length
+missing,1-1147,105H,"vyús. ze 105, OK Radlík","zaús. do 104, OK Jílové u Prahy",1.634,2895,left out,no ŘSD line of about the 2025 length
+missing,1-1654,38,x s MK- tř.V.Klementa,zaús.do D10,1.514,25909,left out,no ŘSD line of about the 2025 length
+missing,1-2006,604H,vyús. ze 4 před MÚK Těchařovice,"OK s 0046, MÚK Těchařovice",0.453,1407,left out,no ŘSD line of about the 2025 length
+missing,1-2007,604H,"OK s 0046, MÚK Těchařovice",zaús. do 4 za MÚK Těchřovice,0.376,1720,left out,no ŘSD line of about the 2025 length
+missing,1-2008,604H,vyús. ze 4 za Zalužany,hr.kr. Středoč. a Jihoč.,0.328,1720,left out,no ŘSD line of about the 2025 length
+missing,1-2016,4,vyús. z 604H,zaús. do 604H před MÚK Těchařovice,1.172,1407,left out,no ŘSD line of about the 2025 length
+missing,1-2220,101,"vyús. 10161, OK Zápy",zaús. 10161,2.594,6842,left out,no ŘSD line of about the 2025 length
+missing,1-2226,10161,"vyús. ze 101, OK Zápy z.z.",zaús. do 101,1.93,1562,left out,no ŘSD line of about the 2025 length
+missing,1-2230,101,zaús.101J,x s 611,3.321,6764,left out,no ŘSD line of about the 2025 length
+missing,1-2237,101,x s D10,"vyús. 10161, OK Zápy",0.355,12319,left out,no ŘSD line of about the 2025 length
+missing,1-2341,245,Český Brod z.z.,"Český Brod, vyús. 1134",0.958,1542,left out,no ŘSD line of about the 2025 length
+missing,1-2348,245,hr.okr.Nymburk a Kolín,Český Brod z.z.,4.418,1403,left out,no ŘSD line of about the 2025 length
+missing,1-2630,104,"zaús.105H, OK Jílové u Prahy",zaús.do 105 v Jílovém u Prahy,1.23,2439,left out,no ŘSD line of about the 2025 length
+missing,1-2636,104,zač.na 102 v Davli,"zaús.105H, OK Jílové u Prahy",7.188,2503,left out,no ŘSD line of about the 2025 length
+missing,1-3016,331H,vyús. 331 nový obchvat,St.Boleslav z.z.,1.169,1422,left out,no ŘSD line of about the 2025 length
+missing,1-3033,9J,"Mělník, vyús. z 9","Mělník, zaús.ul.Legionářu",0.938,12654,left out,no ŘSD line of about the 2025 length
+missing,1-3976,38,x s 03321,vyús.339,2.764,16179,left out,no ŘSD line of about the 2025 length
+missing,1-7418,333M,hr.okr.Pha - vých.a Praha,konec sil.333M,1.459,18159,left out,no ŘSD line of about the 2025 length
+missing,2-0146,3,zaús.143,"OK, vyús. 143, Boršov n. Vlt.",0.947,16702,left out,no ŘSD line of about the 2025 length
+missing,2-0147,3,"OK, vyús. 143, Boršov n. Vlt.",vyús.39,4.817,14543,left out,no ŘSD line of about the 2025 length
+missing,2-0148,3,vyús.39,"MÚK s D3, Krasejovka",2.12,6691,left out,no ŘSD line of about the 2025 length
+missing,2-0158,3,"MÚK s D3, Krasejovka",hr.ok.Č.Bud.a Č.Krum.,2.626,6108,left out,no ŘSD line of about the 2025 length
+missing,2-0206,604J,"OK s 19, MÚK Lety",zaús. do 4,1.357,1584,left out,no ŘSD line of about the 2025 length
+missing,2-0210,4,vyús. z 604J,x s 1758 od Rakovic,4.207,1584,left out,no ŘSD line of about the 2025 length
+missing,2-0220,4,x s.1758 od Rakovic,zaús. do 121,2.866,1496,left out,no ŘSD line of about the 2025 length
+missing,2-0282,22H,"vyús. z 22, OK",okruž.x se 173,1.716,8974,left out,no ŘSD line of about the 2025 length
+missing,2-0426,34,"vyús.148, Lišov",MÚK Lišov s 34 budoucí,1.564,4099,left out,no ŘSD line of about the 2025 length
+missing,2-0427,34,MÚK s 34 budoucí,"zaús. do 34 budoucí, Vranín",4.353,881,left out,no ŘSD line of about the 2025 length
+missing,2-2070,160,Č. Krumlov x s MK ul. Pod Kaštany,Český Krumlov k.z.,0.934,6783,left out,no ŘSD line of about the 2025 length
+missing,2-2077,160,Český Krumlov k.z.,vyús.162,2.732,6783,left out,no ŘSD line of about the 2025 length
+missing,2-2126,157,"MÚK s D3, Kaplice -nádraží",zaús.do 3,0.722,10434,left out,no ŘSD line of about the 2025 length
+missing,2-2445,135,"vyús.135H, Soběslav","vyús. 13521, Soběslav k.z.",0.462,6087,left out,no ŘSD line of about the 2025 length
+missing,2-2520,13521,Soběslav k.z.,Kvasejovice,2.549,1790,left out,no ŘSD line of about the 2025 length
+missing,2-3196,143,"vyús. ze 3, Boršov n. Vlt.","OK s 00354, Včelná",1.075,6795,left out,no ŘSD line of about the 2025 length
+missing,2-3241,157H,"vyús.ze 156, Nové Hodějovice",MÚK s D3,0.896,6863,left out,no ŘSD line of about the 2025 length
+missing,2-3390,155,x s 3,"MÚK s D3, Dolní Třebonín",2.035,1933,left out,no ŘSD line of about the 2025 length
+missing,2-3396,155,"MÚK s D3, Dolní Třebonín",zaús.do 39,3.365,4915,left out,no ŘSD line of about the 2025 length
+missing,2-3546,128,vyús.136 a zaús.409,vyús.409,0.871,1233,left out,no ŘSD line of about the 2025 length
+missing,2-3606,13215,Počátky k.z.,zaús. do 639,5.21,923,left out,no ŘSD line of about the 2025 length
+missing,2-4625,19 J,"zaús.409, Chýnov","vyús. 409, Chýnov",0.332,2575,left out,no ŘSD line of about the 2025 length
+missing,2-4656,11255,"vyús. ze 112, Rynárec","vyús. 11256, za obcí Houserovka",4.211,1273,left out,no ŘSD line of about the 2025 length
+missing,2-4657,11255,"zaús. 11258, Janovice","zaús.do 639, Veselá",3.216,899,left out,no ŘSD line of about the 2025 length
+missing,3-0463,606,vyús.2143,Cheb k.z.,1.553,4027,left out,no ŘSD line of about the 2025 length
+missing,3-0470,606,Cheb k.z.,zaús.do 6,5.725,2759,left out,no ŘSD line of about the 2025 length
+missing,3-0610,27H,"OK s 27 a 18040, MÚK Chlumčany","OK s 27 a 18030, MÚK Dolní Lukavice",3.304,1621,left out,no ŘSD line of about the 2025 length
+missing,3-0616,27,x se 180,"MÚK se 18040, Chlumčany",3.37,19201,left out,no ŘSD line of about the 2025 length
+missing,3-0634,27K,vyús.z 22,Klatovy k.z.,2.168,7633,left out,no ŘSD line of about the 2025 length
+missing,3-0637,27K,Klatovy k.z.,zaús. do 27,1.233,4581,left out,no ŘSD line of about the 2025 length
+missing,3-0845,19346,vyús.z 26 před Staňkovem,"Staňkov, x s MK ul. Plzeňská",0.94,3576,left out,no ŘSD line of about the 2025 length
+missing,3-0894,20H,vyús z 20 a 27,zaús.do 231,1.779,19568,left out,no ŘSD line of about the 2025 length
+missing,3-1700,11724,"zaús. 18332, Nová Huť",vyús.11733,3.605,1864,left out,no ŘSD line of about the 2025 length
+missing,3-1706,11724,"Mirošov, vyús.ze 117","zaús. 18332, Nová Huť",3.027,5074,left out,no ŘSD line of about the 2025 length
+missing,3-2321,186,Jiráskova x Plánická,"OK s 27, Klatovy k.z.",1.378,1918,left out,no ŘSD line of about the 2025 length
+missing,3-3210,2201,vyús.z 220,K.Vary k.z.,0.845,5426,left out,no ŘSD line of about the 2025 length
+missing,3-5670,20811,"Kolová, vyús. z 2087",zaús. do 6,4.95,1917,left out,no ŘSD line of about the 2025 length
+missing,3-5698,21240,"Plesná, zaús. 21240h -ul. Celní",st.hr.ČR-SRN,0.322,468,left out,no ŘSD line of about the 2025 length
+missing,3-5710,18016,"vyús.18019a, OK - ul. K Fořtovně",zaús. do 233,2.254,3321,left out,no ŘSD line of about the 2025 length
+missing,4-0017,6,"Lubenec, x s 226","zaús.do 1944, před obcí Libkovice",3.183,1216,left out,no ŘSD line of about the 2025 length
+missing,4-0020,6,zaús.2063 od Blatna,vyús. D6,3.676,11212,left out,no ŘSD line of about the 2025 length
+missing,4-0035,6,vyús. D6,"Lubenec, x s 226",2.098,728,left out,no ŘSD line of about the 2025 length
+missing,4-0331,268,"N.Bor, ul.B.Ebermanna, býv.13",Nový Bor k.z.,0.723,3004,left out,no ŘSD line of about the 2025 length
+missing,4-0337,268,Nový Bor k.z.,zaús.do 9,1.1,3004,left out,no ŘSD line of about the 2025 length
+missing,4-0746,7,hr.kr.Středoč.a Ústeckého,"zaús. do D7, začátek D7",0.171,17793,left out,no ŘSD line of about the 2025 length
+missing,4-1339,29024,"OK s MK, ul.Belgická","Jablonec n.N., OK s 29029",0.873,5931,left out,no ŘSD line of about the 2025 length
+missing,4-1620,268,"Zákupy, vyús.262","zaús.268H, Zákupy k.z.",1.473,2180,left out,no ŘSD line of about the 2025 length
+missing,4-1626,268H,"Zákupy, vyús. z 262","zaús. do 268, Zákupy k.z.",1.137,2061,left out,no ŘSD line of about the 2025 length
+missing,4-1627,268,"zaús.268H, Zákupy k.z.",Sloup z.z.,7.455,1936,left out,no ŘSD line of about the 2025 length
+missing,4-2032,246H,"Roudnice n.L., vyús.z 240","zaús. do 246,Roudnice n.L k.z.",1.632,6673,left out,no ŘSD line of about the 2025 length
+missing,4-2655,251H,Chomutov z.z.,zaús. do 00732,0.871,5954,left out,no ŘSD line of about the 2025 length
+missing,4-2657,251H,vyús. z 00732,Chomutov z.z.,1.39,5954,left out,no ŘSD line of about the 2025 length
+missing,4-2850,25220,"Hora Sv.Kateřiny, vyús.25219",st.hr.ČR-SRN,8.253,784,left out,no ŘSD line of about the 2025 length
+missing,4-3084,00732,vyús.00728,zaús.251H,0.504,9177,left out,no ŘSD line of about the 2025 length
+missing,4-3870,2538,"Braňany, x s 256","Most, konec komunikace",5.756,1776,left out,no ŘSD line of about the 2025 length
+missing,4-5330,00732h,"vyús. z 00732h, OK u Otvic",konec u budoucí MÚK s 13,1.121,4845,left out,no ŘSD line of about the 2025 length
+missing,4-5335,00732,zaús.251H,ul.Čelakovského,0.334,4294,left out,no ŘSD line of about the 2025 length
+missing,5-0090,33H,Jaroměř k.z.,"zaús.do 3077h, Dolany",2.879,4081,left out,no ŘSD line of about the 2025 length
+missing,5-0175,32224,vyús. z 36,"OK, vyús. 36K",0.292,16106,left out,no ŘSD line of about the 2025 length
+missing,5-0186,36K,"OK, vyús. z 32224","OK, zaús.0362, ul. Bohdanečská",0.287,16106,left out,no ŘSD line of about the 2025 length
+missing,5-0187,36K,"OK, zaús.0362, ul. Bohdanečská","vyús. 32224, OK",0.135,12961,left out,no ŘSD line of about the 2025 length
+missing,5-0240,17,"sjezd z D35, OK před Ostrovem","zaús. D35, hr.okr.CR a UO",1.951,4357,left out,no ŘSD line of about the 2025 length
+missing,5-0430,11,"vyús. z D11, EXIT Plotiště","zaús.11L a vyús.33, OK",1.381,21541,left out,no ŘSD line of about the 2025 length
+missing,5-0458,35,Hradec Králové k.z.,hr.okr.Hradec Kr.a Pardubice,4.414,7977,left out,no ŘSD line of about the 2025 length
+missing,5-0476,35,"Býšť, vyús.298","Býšť, zaús.298",1.479,7410,left out,no ŘSD line of about the 2025 length
+missing,5-0480,35,"Býšť, zaús.298",vyús.36,6.378,6771,left out,no ŘSD line of about the 2025 length
+missing,5-1106,286,"OK s 16, Jičín k.z.","zaús. 5021, OK za Valdicemi",3.459,3496,left out,no ŘSD line of about the 2025 length
+missing,5-1195,16,"x s bud.16, obch. Nové Paky",Nová Paka z.z.,1.008,4516,left out,no ŘSD line of about the 2025 length
+missing,5-1196,16,"x se stávající 16, Kumburský Újezd","x s 284, Štikov",3.087,6253,left out,no ŘSD line of about the 2025 length
+missing,5-1197,16,"x s 284, Štikov","OK se stávající 16, Vidochov",4.316,5528,left out,no ŘSD line of about the 2025 length
+missing,5-1257,37,"OK s D11, EXIT Jaroměř-sever",Jaroměř z.z.,1.245,7403,left out,no ŘSD line of about the 2025 length
+missing,5-1258,37,hr.okr.Náchod a Trutnov,"OK s D11, EXIT Jaroměř-sever",3.511,15474,left out,no ŘSD line of about the 2025 length
+missing,5-2120,36,"zaús. 36J, Časy",vyús.36H do Hor. Ředic,1.906,9098,left out,no ŘSD line of about the 2025 length
+missing,5-2126,36,zaús.298,"zaús. 36J, Časy",4.932,5871,left out,no ŘSD line of about the 2025 length
+missing,5-2127,36J,"vyús. z D35, Časy",zaús. do 36,0.926,4154,left out,no ŘSD line of about the 2025 length
+missing,5-3250,322,"MÚK s D35, EXIT Dašice",Horní Roveň z.z.,4.566,3081,left out,no ŘSD line of about the 2025 length
+missing,5-3260,322K,"Dašice, vyús. z 322, zaús.340","zaús. do 322, OK, Dašice",2.201,1595,left out,no ŘSD line of about the 2025 length
+missing,5-3280,298K,"Rokytno, vyús. z D35",zaús.do 35,4.805,726,left out,no ŘSD line of about the 2025 length
+missing,5-3286,298,"Sezemice, vyús.z 36","Rokytno, x s D35",4.765,3788,left out,no ŘSD line of about the 2025 length
+missing,5-3287,298,"Rokytno, x s D35",zaús.do 35,4.313,4706,left out,no ŘSD line of about the 2025 length
+missing,5-5440,310,st.hr.ČR - Polsko,zaús.285,2.296,476,left out,no ŘSD line of about the 2025 length
+missing,5-5550,611,"Hřibsko, zaús.324","zaús. do D11, EXIT Kukleny",0.192,10180,left out,no ŘSD line of about the 2025 length
+missing,5-5556,11L,"vyús. z D11, EXIT Kukleny",vyús.324,0.807,14914,left out,no ŘSD line of about the 2025 length
+missing,5-5660,03811,"Havl.Brod k.z., x s ul.Průmyslová","x s 38, MÚK Skalka",0.579,2601,left out,no ŘSD line of about the 2025 length
+missing,5-6110,32246,"Dašice, vyús.z 322",OK s 322-nový obch. Dašic,0.726,911,left out,no ŘSD line of about the 2025 length
+missing,5-6380,32246,OK s 322-nový obch. Dašic,x s 32248,3.164,1883,left out,no ŘSD line of about the 2025 length
+missing,5-6470,32438,"vyús. z 324, Stěžery","zaús. do 11L, OK",1.844,6492,left out,no ŘSD line of about the 2025 length
+missing,6-0057,602H,"vyús. ze 405, OK (obch. Jihlavy - jih)","zaús. do 38, OK (obch. Jihlavy - jih)",2.313,2105,left out,no ŘSD line of about the 2025 length
+missing,6-0750,55,Otrokovice k.z.,"vyús.D55 a 49724, OK",0.754,11210,left out,no ŘSD line of about the 2025 length
+missing,6-0751,55,"Otrokovice, vyús.49 do Zlína",Otrokovice k.z.,0.691,11210,left out,no ŘSD line of about the 2025 length
+missing,6-0770,55,"zaús.43220, OK Babice","zaús.42824, OK s D55",4.654,8846,left out,no ŘSD line of about the 2025 length
+missing,6-1585,37,"vyús. z 353, Žďár n.Sáz.","OK s 19, Žďár n.Sáz.",0.731,5391,left out,no ŘSD line of about the 2025 length
+missing,6-2456,374H,"vyús. z 374, OK","zaús. do 377, OK v Rájci-Jestřebí",1.601,4179,left out,no ŘSD line of about the 2025 length
+missing,6-3280,351,vyús.352 do Hrbova,zaús.do 348 v Polné,0.304,2741,left out,no ŘSD line of about the 2025 length
+missing,6-3506,34819,"vyús. z 348, Dobronín",zaús. do 3525 Střítež,3.032,2184,left out,no ŘSD line of about the 2025 length
+missing,6-3507,3525,vyús. z 38,"zaús. 34819, Střítež",1.657,3752,left out,no ŘSD line of about the 2025 length
+missing,6-4040,37433,"vyús. z 377, OK v Rájeci- Jestřebí","zaús. 374H, OK v Rájci - Jestřebí",0.519,2228,left out,no ŘSD line of about the 2025 length
+missing,6-4827,427,"MÚK s D55, Nedakonice",hr.okr.Uherské Hradiště - Hodonín,2.787,5208,left out,no ŘSD line of about the 2025 length
+missing,6-5685,385J,vyús. z 385 před Čebínem,"zaús. do 385 za Čebínem, OK",2.867,4442,left out,no ŘSD line of about the 2025 length
+missing,7-0346,47,vyús.z 55 v Přerově,Přerov k.z.,1.033,11079,left out,no ŘSD line of about the 2025 length
+missing,7-0357,47,Přerov k.z.,zaús.04722 od Předmostí,1.243,7925,left out,no ŘSD line of about the 2025 length
+missing,7-0726,11M,"vyús. z 11M, OK","Opava - z.z., zaús.57",1.417,3908,left out,no ŘSD line of about the 2025 length
+missing,7-0961,369,Hanušovice z.z.,vyús.446 do Starého Města,1.241,2605,left out,no ŘSD line of about the 2025 length
+missing,7-1495,48,"zaús. do 48, MÚK Jeseník nad Odrou","zaús. do D48, MÚK Starojická Lhota",3.654,20858,left out,no ŘSD line of about the 2025 length
+missing,7-1535,48,zaús.648,Frýdek-Místek z.z.,0.854,15473,left out,no ŘSD line of about the 2025 length
+missing,7-1700,58H,"vyús.z 464, Příbor k.z.(u D48)",zaús.464,4.068,2875,left out,no ŘSD line of about the 2025 length
+missing,7-2892,55M,x s ul.Denisova,zaús.do 04721,0.13,18303,left out,no ŘSD line of about the 2025 length
+missing,7-3746,464,OK s 58 (obchvat Mošnova),zaús. do 58H,0.359,974,left out,no ŘSD line of about the 2025 length
+missing,7-4320,46H,vyús. ze 461,"zaús.do 11, OK",0.425,10000,left out,no ŘSD line of about the 2025 length
+missing,7-6137,58H,zaús.464,konec 58H,1.236,1597,left out,no ŘSD line of about the 2025 length
+misplaced,1-2505,112,vyús.ze 110,Benešov k.z.,0.423,11179,moved,tier A; was 381 m away
+misplaced,1-3892,114,x se 117,Hořovice k.z.,1.827,9797,moved,tier B; was 536 m away
+misplaced,2-0291,22,"Strakonice z.z., zaús.1737",vyús.1726,0.851,11603,moved,tier B; was 1070 m away
+misplaced,2-0292,22,vyús.1726,x s MK (Bezděkovská),0.106,16076,moved,tier B; was 1279 m away
+misplaced,2-0294,22,x s MK (Bezděkovská),zaús.do 4,0.908,9463,moved,tier B; was 624 m away
+misplaced,2-0438,34,"zaús. 34 stávající, Vranín",hr.okr.Č.Buděj.a J.Hradec,8.095,11230,moved,tier B; was 400 m away
+misplaced,2-2151,154,"vyús.158, Kaplice z.z","Kaplice x s MK, ul.Kostelní",1.022,2495,moved,tier A; was 422 m away
+misplaced,2-2173,154,"Kaplice x s MK, ul.Kostelní",Kaplice k.z.,0.367,2900,moved,tier A; was 547 m away
+misplaced,2-2611,409,vyús.z 132 = Počátky z.z.,zaús.409A,0.211,1534,moved,tier A; was 523 m away
+misplaced,2-2622,409,zaús.409A,vyús.z 409A,0.078,708,moved,tier A; was 568 m away
+misplaced,2-3261,147,vyús.ze 14713 Veselí n.Luž.z.z.,zaús.do 603,1.451,3379,moved,tier A; now III/14713; was 642 m away
+misplaced,3-0855,185,vyús.z 26 před Staňkovem,"Staňkov, x s MK, ul. Americká",1.04,2336,moved,tier A; was 504 m away
+misplaced,3-2087,190,Nýrsko k.z.,zaús.191,0.211,1639,moved,tier A; was 617 m away
+misplaced,3-3502,190,vyús.191,MK - bývalá 191,0.218,1639,moved,tier A; was 625 m away
+misplaced,4-0940,27,vyús.ze 13,vyús.15,0.518,11664,moved,tier B; was 847 m away
+misplaced,4-2242,62,"Děčín, ul.Radniční","Děčín, ul.Sládkova",0.341,6176,moved,tier A; was 711 m away
+misplaced,5-1202,16,"Nová Paka, vyús.284","Nová Paka, zaús.284",0.445,9253,moved,tier A; now II/284; was 860 m away
+misplaced,5-1203,16,"Nová Paka, zaús.284",Nová Paka k.z.,0.869,3813,moved,tier B; was 977 m away
+misplaced,6-0480,50,hr.okr.Brno-město - Brno-venkov,mimoúr.x s D1,0.747,24271,moved,tier A; was 6560 m away
+misplaced,6-0791,55,hr.okr.Uherské Hradiště - Hodonín,zaús.do 54,2.472,7291,moved,tier A; now II/655; was 1351 m away
+misplaced,6-0811,55,zaús.426 od Bzence,Strážnice k.z.,1.549,10817,moved,tier B; was 713 m away
+misplaced,6-2140,395,"vyús.z 416, OK",mimoúr.x s 53,1.305,3127,moved,tier A; now II/381; was 690 m away
+misplaced,6-2240,395,mimoúr.x s 53,zaús.do 52,0.996,3403,moved,tier A; now II/381; was 2941 m away
+misplaced,6-2250,380,zaús.431 od Dubňan,Hodonín z.z.,0.73,12447,moved,tier A; now II/431; was 358 m away
+misplaced,6-2251,380,mimoúr.x s 55,zaús.do 51,2.299,10304,moved,tier A; now II/431; was 3466 m away
+misplaced,6-2256,380,Hodonín z.z.,mimoúr.x s 55,0.731,12447,moved,tier A; now II/431; was 1565 m away
+misplaced,6-2393,385,Kuřim z.z.,vyús.386,0.234,16549,removed,lies on section 6-5687 (road 385)
+misplaced,6-2972,49,x s 49A a 490,vyús.49026 do Kudlova,0.667,19885,moved,tier B; was 412 m away
+misplaced,6-3022,367,přivaděč k D46,mimoúr.x s D46,0.31,13623,moved,tier A; now II/150; was 833 m away
+misplaced,6-3023,367,vyús.ze 150 v Prostějově,přivaděč k D46,0.74,12627,moved,tier B; was 807 m away
+misplaced,6-5036,49714,vyús.z 49027 v Uherském Brodě,x s MK ul.Moravská,0.13,7529,moved,tier A; now III/49027; was 366 m away
+misplaced,6-5103,49724,"Napajedla z.z., x s D55",zaús.4973,1.116,9733,moved,tier B; was 537 m away
+misplaced,6-5548,373,zaús.37357od Bukové,zaús.37359 od Vratikova,2.487,789,moved,tier A; now III/37357; was 9828 m away
+misplaced,6-5549,373,zaús.37359 od Vratikova,zaús.do 150 ve Žďárné,4.706,1173,moved,tier A; now III/37357; was 3803 m away
+misplaced,6-7541,23,mimoúr.x s 602,mimoúr.x s MK - ul.Petra Křivky,0.467,37704,moved,tier A; was 6788 m away
+misplaced,6-7542,23,mimoúr.x s MK - ul.Petra Křivky,mimoúr.x s 42,1.625,42495,moved,tier A; was 5553 m away
+misplaced,7-0013,35,mimoúr.x s 44 = Mohelnice - k.z.,"nadjezd nad 644, začátek D35",1.51,23418,removed,now a motorway
+misplaced,7-0053,635,Olomouc z.z.,vyús.4463 do Horky nad Moravou,0.342,3361,moved,tier B; was 7204 m away
+misplaced,7-0054,635,vyús.4463 do Horky nad Moravou,zaús.MK - ul.Frenburgrova,0.771,5913,moved,tier B; was 6059 m away
+misplaced,7-0071,35,vyús.35H,x s 448,1.286,19727,moved,tier A; now II/635; was 70347 m away
+misplaced,7-0076,35,mimoúr.x s 437,zaús.do D35 (býv.35H),0.969,8790,moved,tier A; now II/635; was 94441 m away
+misplaced,7-0084,35,mimoúr.x s MK - ul.Jeremenkova,x s 46 a 55,0.826,36840,moved,tier B; was 80548 m away
+misplaced,7-0085,35,x s 46 a 55,Olomouc k.z.,0.457,25356,moved,tier A; now II/635; was 81948 m away
+misplaced,7-0090,35,mimoúr.x s 44317 do Velké Bystřice,mimoúr.x s 437,2.141,15211,moved,tier A; now II/635; was 90993 m away
+misplaced,7-0169,35,hr.kr.Olomouckého a Zlínského,zaús.0487,2.24,9222,moved,tier A; was 9799 m away
+misplaced,7-0170,35,zaús.0487,Val.Meziříčí z.z.,3.701,10727,moved,tier B; was 3817 m away
+misplaced,7-0237,55,"Olomouc k.z.,vyús.570",mimoúr.x s D35 - Holice,1.664,13710,removed,now a motorway
+misplaced,7-0246,55,zaús.D1,x s 490,1.31,5912,moved,tier A; now II/655; was 13989 m away
+misplaced,7-0248,55,x s 490,hr.kr.Olomouckého a Zlínského,0.629,3802,moved,tier A; now II/655; was 15958 m away
+misplaced,7-0251,55,vyús.150 a 434,zaús.55A,1.031,8933,moved,tier B; was 3231 m away
+misplaced,7-0252,55,"zaús.04721, ul.Tovární",vyús.55A,0.656,20033,moved,tier A; now II/655; was 4413 m away
+misplaced,7-0253,55,vyús.55A,Přerov k.z.,1.097,21152,moved,tier A; now II/655; was 5699 m away
+misplaced,7-0254,55,zaús.55A,"zaús.04721, ul.Tovární",0.275,4075,moved,tier B; was 3974 m away
+misplaced,7-0256,55,Přerov k.z.,zaús.55J,0.353,21152,moved,tier A; now II/655; was 7180 m away
+misplaced,7-0267,55,zaús.55J,zaús.D1,3.542,21526,moved,tier A; now II/655; was 9144 m away
+misplaced,7-0320,47,mimoúr.x s 35,zaús.434,0.862,11212,moved,tier B; was 722 m away
+misplaced,7-0364,647,zaús.647A,vyús.647A,1.205,2925,moved,tier B; was 417 m away
+misplaced,7-0477,68,"MÚK s větví 68, Oldřichovice","MÚK s 474, Bystřice",4.292,18750,moved,tier A; was 2108 m away
+misplaced,7-0570,11H,zaús.44J Bludov,Šumperk z.z.,2.422,7455,moved,tier A; now II/368; was 2265 m away
+misplaced,7-0762,56,zaús.0581- ul.Slovenská,zaús.do 647,1.432,14283,moved,tier B; was 1332 m away
+misplaced,7-0871,45,vyús.z 11,Bruntál k.z.,0.675,9785,moved,tier A; was 390 m away
+misplaced,7-1067,46,mimoúr.x s D35 (býv.35 H),Olomouc z.z.,0.886,26626,moved,tier A; now II/646; was 4840 m away
+misplaced,7-1072,46,Olomouc z.z.,zaús.MK - ul.Hraniční,0.685,27876,moved,tier A; now II/646; was 4272 m away
+misplaced,7-1422,55,"Přerov, vyús.ze 434",vyús.150 a 434,0.986,13232,moved,tier A; now II/434; was 2625 m away
+misplaced,7-1423,04724,"OK s MK ul.Palackého, býv.55","zaús.do 47 a 55L, OK",0.654,13888,moved,tier B; was 361 m away
+misplaced,7-1424,55,zaús.04724 - nábřeží Dr.E.Beneše,"okruž.x s MK, ul.Jateční",0.138,13872,moved,tier B; was 1823 m away
+misplaced,7-1431,55,zaús.150,"odb. k ul. Hranická, vyús.436",0.475,21903,removed,line 1033 m for 475 m
+misplaced,7-2127,370,hr.kr.Olomouc.a Moravskosl.,vyús.37015 do Dobřečova,6.431,753,moved,tier A; was 13350 m away
+misplaced,7-2671,4848,vyús.z 56 ve Frýdku Místku,Frýdek - Místek k.z.,1.257,3274,moved,tier B; was 853 m away
+misplaced,7-2894,55,OK s MK ul.Dluhonská,vyús.MK - nábř.Protifašistických bojovníků,0.492,25141,moved,tier A; now II/655; was 3354 m away
+misplaced,7-3020,459,vyús.z 11,vyús.442 do Vítkova,2.329,1191,moved,tier B; was 380 m away
+misplaced,7-3206,479,hr.okr.Frýdek-Místek a Karviná,zaús.do 11,0.391,4133,moved,tier B; was 4206 m away
+misplaced,7-3381,448,Olomouc z.z.,x s 35,2.137,9233,moved,tier B; was 1001 m away
+misplaced,7-3479,453,hr.okr.Jeseník - Bruntál,x s 445 v Heřmanovicích,2.15,530,moved,tier A; now II/454; was 864 m away
+misplaced,7-3610,434,hr.okr.Prostějov a Přerov,zaús.435,3.369,2726,moved,tier A; was 3420 m away
+misplaced,7-3640,434,zaús.435,vyús.435,0.566,6763,moved,tier B; was 8197 m away
+misplaced,7-4246,457,"Zlaté Hory, vyús.z 445",Zlaté Hory - k.z.,0.087,302,moved,tier A; was 509 m away
+misplaced,7-4360,490,vyús.z 55H,zaús.4901od Přestavlků,1.715,2283,moved,tier A; was 1282 m away
+misplaced,7-4403,35,mimoúr.x s 03551,mimoúr.x s MK - ul.Jeremenkova,0.574,35097,moved,tier B; was 79477 m away
+misplaced,7-4546,68,MÚK Oldřichovice,"OK s 474, vyús. 476, Třinec - Závist",0.764,12011,moved,tier A; now II/476; was 18837 m away
+misplaced,7-4866,4432,vyús.z 44317,Samotíšky,6.013,792,moved,tier A; was 1041 m away
+misplaced,7-4900,4451,Šternberk k.z.,x s 44417,8.692,2432,moved,tier A; now III/4456; was 5931 m away
+misplaced,7-4906,4451,vyús.z 445 ve Šternberku,Šternberk k.z.,0.393,3248,moved,tier A; now III/4456; was 15396 m away
+misplaced,7-4921,46,zaús.MK - ul.Hraniční,mimoúr.x s 35,1.115,30448,moved,tier B; was 3762 m away
+misplaced,7-5381,35,x s 448,mimoúr.x s 46,1.651,28590,moved,tier A; now II/635; was 72919 m away
+misplaced,7-5382,35,mimoúr.x s 46,x s MK - ul.Schweitzerova,0.619,36927,moved,tier B; was 75476 m away
+misplaced,7-5383,35,x s MK - ul.Schweitzerova,vyús.435 - ul.Rooseveltova,0.559,37422,moved,tier B; was 76710 m away
+misplaced,7-5384,35,vyús.435 - ul.Rooseveltova,mimoúr.x s 03551,1.072,36804,moved,tier B; was 77780 m away
+misplaced,7-5721,55,"odb. k OK, vyús.47 a zaús.04724",OK s MK ul.Dluhonská,0.617,25141,moved,tier A; now II/655; was 2325 m away
+misplaced,7-5862,55,vyús.MK - nábř.Protifašistických bojovníků,"Přerov, zaús.do 434",0.27,26897,moved,tier A; now II/655; was 4197 m away
+misplaced,7-5981,477,vyús.z 648-Frýdek-Místek,x Slezská a Staroměstská,0.722,8473,moved,tier A; was 370 m away
+misplaced,7-6020,67,zaús.46818,x s D1 a 46813,1.234,6956,moved,tier B; was 1039 m away
+missing,1-0035,603,"x s D0, Jesenice",hr.okr.Pha-vých.a Pha-záp.,2.564,10901,added,tier B
+missing,1-0039,603,hr.okr.Pha-vých.a Pha-záp.,x s 00315,2.635,10901,added,tier B
+missing,1-0119,3,začátek D3-Mezno,hr.kr.Středoč.a Jihoč.,3.109,1227,added,tier A; now II/603
+missing,1-0136,4,vyús.ze 102,ul.Bartoňova,2.038,48594,added,tier B
+missing,1-0140,4,hr.Prahy,"začátek D4, x s 15513, Jíloviště",3.766,49038,added,tier A
+missing,1-0164,10226,x s 4,zaús.do 119,1.537,8147,added,tier A
+missing,1-0190,4H,"vyús.z 18, Skalka","zaús.do 118, Háje",4.64,1287,added,tier A; now II/604
+missing,1-0220,4,vyús. z 604H za MÚK Těchařovice,"zaús. do 604H, před hr.kr.",7.617,1720,left out,line 6014 m for 7617 m
+missing,1-0251,118,Beroun z.z.,vyús.116,0.782,11215,added,tier A; now II/605
+missing,1-0256,118,vyús.z D5 před Berounem,Beroun z.z.,1.248,11215,added,tier A; now II/605
+missing,1-0330,201H,"vyús.z D6, MÚK Jeneč","zaús.do 201, x s 6J",1.085,4440,added,tier A
+missing,1-0390,6,"Nové Strašecí, OK s 237","Řevničov, OK s 16 a D6",6.635,2136,left out,line 5450 m for 6635 m
+missing,1-0406,6,"Řevničov, OK s 16 a D6",Krušovice k.z.,3.543,3063,added,tier A; now II/606
+missing,1-0410,6,x s 229 v Krupé,vyús.227,6.661,1688,added,tier A; now II/606
+missing,1-0426,6,vyús.227,zaús.227,0.643,3457,added,tier B
+missing,1-0573,0167,tř.V.Klementa x s tř.L.Kalmy a V. Köhlera,"x s 38, ul.Průmyslová",2.126,3828,added,tier B
+missing,1-0730,11,vyús.ze 32,vyús.328,9.587,7539,added,tier A; now II/611
+missing,1-0784,16J.1,"Slaný, vyús.16B-ul.Třebízského","Slaný, vyús.1186",0.403,4603,added,tier B
+missing,1-0785,16J.2,"Slaný, vyús.ze 16",zaús.do 16(x s Benešova+Palack),0.265,4931,left out,lies on section 1-0784 (road 16J.1)
+missing,1-0786,7,"konec D7, přivaděč Slaný",x se 118,3.719,18453,left out,now a motorway
+missing,1-0787,7,x se 118,x s 16,2.948,22474,left out,now a motorway
+missing,1-0790,7,Písek z.z.,Kutrovice k.z.,1.379,21087,left out,ends not connected in OSM
+missing,1-0796,7,x s 16,Písek z.z.,2.863,21681,left out,line 3790 m for 2863 m
+missing,1-0800,7,Kutrovice k.z.,vyús.237,2.025,21087,left out,now a motorway
+missing,1-0806,7,vyús.237,zaús.237,1.856,19985,left out,now a motorway
+missing,1-0808,7,zaús.237,hr.kr.Středoč.a Ústeckého,2.191,17793,left out,now a motorway
+missing,1-0846,9J,"Mělník, zaús.ul.Legionářu","Mělník, zaús.16",0.103,12654,added,tier B
+missing,1-1068,2,x s125,hr.okr.Kolín a Kutná Hora,3.799,2438,added,tier A
+missing,1-1069,2,hr.okr.Kolín a Kutná Hora,Suchdol z.z.,0.39,2438,added,tier A
+missing,1-1128,17,vyús.3386,hr.kr.Středoč.a Pardub.,4.322,5223,added,tier A
+missing,1-1422,16J.1,"Slaný, vyús.1186","Slaný, zaús.16B-ul.Třebízkého",0.108,7508,left out,lies on section 1-0784 (road 16J.1)
+missing,1-1448,16H,zaús.616,hr.okr.Kladno a Mělník,1.838,3351,added,tier A; now II/616
+missing,1-1460,16H,vyús.z 608,zaús.do D8,0.3,6456,added,tier B
+missing,1-1510,16,vyús.272,zaús.do 10,8.579,7351,added,tier A
+missing,1-2048,240,Kralupy k.z.,hr.okr.Mělník a Kladno,3.694,5664,added,tier A
+missing,1-2049,240,hr.okr.Mělník a Kladno,x s 16 u Velvar,1.634,5664,added,tier A
+missing,1-2068,240,"Černuc, zaús.239",hr.kr.Středoč.a Ústeckého,3.577,2445,added,tier A
+missing,1-2110,2444,"Veleň, x s 0101",Vinoř,3.209,1111,added,tier A
+missing,1-2289,101,vyús.z 605,hr.okr.Praha-záp.a Kladno,7.91,4359,added,tier A
+missing,1-2343,1134,"Č. Brod, vyús.z 245",x s 12,2.518,3550,added,tier A; now III/1131
+missing,1-2345,245,"Český Brod, vyús. 1134","Český Brod, zaús. do 113",0.179,3533,added,tier A; now III/1131
+missing,1-2770,11811,Příbram k.z.,konec voj.prostoru,4.805,4089,added,tier B
+missing,1-2987,236H,"Lány, vyús.116H",zaús.do 236,0.998,2106,added,tier A
+missing,1-3012,331H,St.Boleslav z.z.,zaús.do 610,1.176,2627,left out,line 912 m for 1176 m
+missing,1-3230,332,Milovice k.z.,"Krchleby, zaús.do 38",9.223,2006,added,tier A
+missing,1-3236,332,Lysá n.Labem k.z.,Milovice k.z.,4.769,3104,added,tier A
+missing,1-3393,3377,Kutná Hora z.z.,zaús.do 2,1.911,4951,added,tier B
+missing,1-3618,11,zaús.328,hr.kr.Středoč.a Královéhrad.,4.855,2972,added,tier A; now II/611
+missing,1-3639,16H,hr.okr.Kladno a Mělník,zaús.do 608,2.607,3351,added,tier A; now II/616
+missing,1-3850,0181,vyús.z 18,"Horní Láz, konec siln.",2.48,1148,added,tier A
+missing,1-3913,272,Lysá n.Labem z.z.,vyús.331,1.334,2504,added,tier B
+missing,1-3915,272,vyús.272H,Lysá n.Labem z.z.,0.52,2504,added,tier B
+missing,1-3970,38,x s 2,x s 03321,3.245,11562,left out,line strays 324 m from the ŘSD line
+missing,1-4138,116H,vyús.z 236H,zaús.do 116,0.886,765,added,tier B
+missing,1-4286,191,"Rožmit.p.Třemš., vyús.z 19",vyús.19111,3.6,2448,added,tier B
+missing,1-4320,237,Pozdeň z.z.,zaús.do 7,5.658,882,left out,ends not connected in OSM
+missing,1-4328,237,vyús.ze 7,hr.kr.Středoč.a Ústeckého,4.212,1200,left out,line 5126 m for 4212 m
+missing,1-4342,245,"Čelákovice, vyús.10162","Čelákovice, zaús.10162",1.527,4639,added,tier B
+missing,1-4343,245,"Čelákovice, zaús.10162",Čelákovice k.z.,0.9,3948,added,tier B
+missing,1-4478,327,zač.na 2,hr.okr.K.Hora a Kolín,8.173,3416,added,tier A
+missing,1-4479,327,hr.okr.K.Hora a Kolín,zaús.do 322,0.603,3416,added,tier A
+missing,1-5110,11533,Koněprusy,"Beroun-Zavadilka, zaús.11530",4.397,4346,added,tier A
+missing,1-5150,11713,"Újezd, zaús.11711","Cerhovice, zaús.do 605",2.161,1190,added,tier B
+missing,1-6730,0046,"Těchařovice, vyús.ze 4, OK","Bohostice, zaús.11819",6.148,1640,added,tier A
+missing,1-7520,11533,"Beroun-Zavadilka, zaús.11530",x s D5,1.042,10310,added,tier B
+missing,1-7530,11533,x s D5,"Beroun, zaús.do 605",0.347,12450,added,tier B
+missing,2-0016,3,zaús.120,zaús.do 603H u Chotovin,4.271,3393,added,tier A; now II/603
+missing,2-0019,3,hr.kr.Středoč.a Jihoč.,zaús.120,1.158,1227,added,tier A; now II/603
+missing,2-0030,3,zaús.603,"vyús.00349, Tábor k.z.",1.304,24323,added,tier A; now II/603
+missing,2-0031,3,"vyús.00349, Tábor k.z.",okruž.x s ÚK k nákup centru,0.335,19697,added,tier B; now II/603
+missing,2-0032,3,okruž.x s ÚK k nákup centru,zaús.00349,0.767,19697,added,tier A; now II/603
+missing,2-0040,3,zaús.00349,"Planá n.L.z.z., vyús.409",2.045,14106,added,tier A; now II/603
+missing,2-0041,3,"vyús.409H, Planá n.L.",zaús.13531 v Plané,0.679,8457,added,tier A; now II/603
+missing,2-0042,3,zaús.13531 v Plané,Planá n.L.k.z.,0.288,3996,added,tier A; now II/603
+missing,2-0043,3,"Planá n.L.z.z., vyús.409","vyús.409H, Planá n.L.",0.813,10913,added,tier A; now II/603
+missing,2-0050,3,Planá n.L.k.z.,Soběslav z.z.,9.206,3996,added,tier A; now II/603
+missing,2-0051,3,"vyús.135, Soběslav","zaús.135, Soběslav",0.538,6942,added,tier B
+missing,2-0052,3,"zaús.135, Soběslav",Soběslav k.z.,1.536,5993,added,tier A; now II/603
+missing,2-0053,3,Soběslav z.z.,"vyús.135, Soběslav",0.471,3996,added,tier A; now II/603
+missing,2-0060,3,Soběslav k.z.,zaús.159,2.339,5794,added,tier A; now II/603
+missing,2-0066,3,zaús.159,vyús.23,0.259,6128,added,tier B
+missing,2-0070,3,vyús.23,Veselí n.L.z.z.,1.593,5165,added,tier A; now II/603
+missing,2-0071,3,Veselí n.L.z.z.,vyús.603,1.031,5165,added,tier A; now II/603
+missing,2-0086,603,x s 24,zaús.do D3,0.719,767,left out,now a motorway
+missing,2-0096,603,"vyús.z D3, MÚK Ševětín",zaús.3 u Ševětína,0.651,2680,added,tier A; now III/10570
+missing,2-0097,3,"zaús.14711, Neplachov","zaús.do 603, Ševětín",3.242,2330,added,tier A; now II/603
+missing,2-0098,3,vyús.z 24,hr.okr.Tábor a Č.Budějov.,3.338,3277,added,tier B
+missing,2-0099,3,zaús.1555 Dynín,"zaús.14711, Neplachov",2.29,1572,added,tier A; now II/603
+missing,2-0109,3,hr.okr.Tábor a Č.Budějov.,zaús.1555 Dynín,2.738,1711,added,tier A; now II/603
+missing,2-0110,3,"vyús.ze 603, Borek",x s 10576,1.565,5849,added,tier A; now II/603
+missing,2-0111,3,Č.Budějovice z.z.,ul.K rybníku,0.138,12829,added,tier A; now II/603
+missing,2-0117,3,x s 10576,Č.Budějovice z.z.,0.578,10249,added,tier A; now II/603
+missing,2-0131,3,ul.K rybníku,"vyús.20, Okružní ul.",0.872,12829,added,tier A; now II/603
+missing,2-0132,3,"vyús.20, Okružní ul.",zaús.157,1.62,16557,added,tier A; now II/603
+missing,2-0133,3,zaús.20,zaús.14539,1.733,18639,added,tier A; now II/603
+missing,2-0149,3,hr.ok.Č.Bud.a Č.Krum.,x s 155,0.207,6108,added,tier A; now II/603
+missing,2-0150,3,x s 155,Propust u Chodče,4.485,7644,added,tier A; now II/603
+missing,2-0170,3,Propust u Chodče,zaús.157,3.942,4802,added,tier A; now II/603
+missing,2-0176,3,zaús.157,vyús.157,0.245,15778,added,tier A; now II/603
+missing,2-0180,3,vyús.157,vyús.154,5.711,15906,added,tier A; now II/603
+missing,2-0196,3,vyús.00363,zaús.163,2.743,8481,left out,now a motorway
+missing,2-0209,604J,hr.kr.Středoč. a Jihoč.,"OK s 19, MÚK Lety",1.304,1720,added,tier A
+missing,2-0230,00423,vyús. z D4 a 121,vyús.604,3.374,1561,added,tier A; now II/604
+missing,2-0283,22H,okruž.x se 173,zaús.do 4,0.611,8270,added,tier A
+missing,2-0370,20,x s 122,zaús.145,8.845,12378,left out,line 10883 m for 8845 m
+missing,2-0416,34,zaús.634,zaús.146,2.72,5703,added,tier A; now II/634
+missing,2-0526,164,"x s MK, býv.23",zaús.do 23,0.927,871,added,tier A; now I/23
+missing,2-0688,39,vyús.z 3,hr.okr.Č.Bud.a Č.Krumlov,2.462,9240,added,tier A; now II/155
+missing,2-0689,39,hr.okr.Č.Bud.a Č.Krumlov,zaús.155,3.353,9240,added,tier A; now II/155
+missing,2-0750,156,Trhové Sviny k.z.,zaús.do 154,11.322,3088,left out,line strays 315 m from the ŘSD line
+missing,2-0860,3,"vyús.z D3, Tábor z.z.",zaús.123,1.635,10108,added,tier A; now II/619
+missing,2-1187,23,vyús.ze 3,"x s D3, Dráchov",0.577,3859,added,tier B
+missing,2-1250,20,hr.okr.Strakonice a Pisek,"x se 4, Nová Hospoda",4.101,6058,added,tier A
+missing,2-1260,20,zaús.173,hr.okr.Strakonice a Pisek,3.395,6058,added,tier A
+missing,2-1536,4,x s MK - odb.na Strážný,st.hr.ČR-SRN,4.446,4818,added,tier A
+missing,2-1633,122A,vyús. ze 122,"x s MK, ul. Školní",0.119,1172,added,tier A
+missing,2-1659,177,hr.krajů 03 a 02,zaús.do 20 v Lnářích,5.088,1198,added,tier A
+missing,2-1720,121,vyús. z D4,vyús.1218,3.666,2003,added,tier A
+missing,2-1920,167,Borová Lada,zaús.do 4,11.898,901,added,tier A
+missing,2-1960,3,zaús.14539,vyús.156,1,37443,added,tier B
+missing,2-1962,156,x s 00354,"zaús.do 15611, x Mánesova-Novohradská",0.782,19558,left out,line 1218 m for 782 m
+missing,2-1963,3,zaús.157,zaús.20,1.62,38482,added,tier A; now II/603
+missing,2-2071,160,"vyús.ze 157 v Č.Krum., OK",Č. Krumlov x s MK ul. Pod Kaštany,1.603,12183,left out,line 2566 m for 1603 m
+missing,2-2435,1351,"vyús.z 13520, nám.Republiky",zaús.do 135,0.398,1816,added,tier B
+missing,2-2631,00356,"Planá n.L., zaús.409",vyús.409,2.079,2344,added,tier B
+missing,2-2770,152,Staré Hobzí z.z.,hr.okr.J.Hradec a Třebíč,5.073,1651,added,tier A
+missing,2-2782,406,zaús.409,zaús.do 152,0.178,2390,added,tier B
+missing,2-2802,151,zaús.408,zaús.406,0.159,9243,added,tier B
+missing,2-2803,151,zaús.406,vyús.408,0.298,9646,added,tier B
+missing,2-2922,128,vyús.129,zaús.129,1.154,5958,added,tier B
+missing,2-3030,133,Nový Rychnov z.z.,zaús.do 602,7.295,434,added,tier A; now III/13311
+missing,2-3200,3,vyús.156,vyús.14330,0.863,24650,added,tier A; now II/603
+missing,2-3206,3,vyús.14330,zaús.143,2.515,21677,added,tier A; now II/603
+missing,2-3388,155,Pašinovice z.z.,hr.okr.Č.Bud.a Č.Krumlov,5.946,2340,added,tier A
+missing,2-3389,155,hr.okr.Č.Bud.a Č.Krumlov,x s 3,0.701,2340,added,tier A
+missing,2-3601,13215,vyús.z 132,Počátky k.z.,0.165,1022,added,tier A; now II/133
+missing,2-3610,133,vyús.z 112,Nový Rychnov z.z.,7.902,434,added,tier A; now III/13311
+missing,2-3690,136,Předboř z.z,zaús.do 135,4.351,662,added,tier B
+missing,2-3838,175,hr.okr.Strak.a Písek,x se 175 A,6.031,1513,added,tier A
+missing,2-3879,142,hr.ok.Prach.a Strakonice,zaús.do 141,5.125,477,added,tier B
+missing,2-3890,347,vyús.z 34,zaús.do 602,12.635,1134,added,tier A; now III/03420
+missing,2-3900,348,vyús.z 34,hr.okr.Pelhřimov a Havl.Brod.,1.58,906,added,tier A; now III/3485
+missing,2-3980,3,zaús.163,st.hr.,1.545,7381,left out,line 1280 m for 1545 m
+missing,2-4230,15423,Horní Stropnice,Šejby,5.825,464,added,tier A
+missing,2-4290,1585,vyús.ze 158,Výsluní-konec,9.791,243,added,tier A
+missing,2-4340,1539,vyús.ze 153,zaús.do 1502-Klikov,5.778,599,added,tier A; now III/1534
+missing,2-4511,173,vyús.ze 4,x s MK Ellerova,0.75,2706,added,tier B
+missing,2-4515,173,x s MK Ellerova,okruž.x s 22H,0.579,4928,added,tier B
+missing,2-4650,11255,"vyús. 11256, za obcí Houserovka","zaús. 11258, Janovice",2.443,1291,added,tier A; now II/133
+missing,2-4660,14126,Strunkovice - průtah,x s 14221,1.073,1255,added,tier A
+missing,2-4732,3,zaús.123,zaús.603,0.506,11520,added,tier A; now II/619
+missing,2-4970,3,vyús.603,"zaús.do D3, Veselí n.L.sever",1.222,2374,left out,now a motorway
+missing,2-5061,1545,Trhové Sviny z.z.,"Trhové Sviny, zaús.do 154",1.631,1206,added,tier A
+missing,2-5096,00363,vyús.ze 3,zaús.1583,1.064,1953,added,tier A; now II/603
+missing,2-6130,10579a,vyús.ze 105,"Olešník, zaús.do 10579",3.37,837,added,tier B
+missing,3-0022,605b,zaús.11732,"zaús.do 605, zaús.11724",0.311,10298,added,tier A
+missing,3-0053,605H,vyús.z 26,vyús.203,0.559,21319,added,tier A
+missing,3-0054,605H,vyús.203,Plzeň Skvrňany k.z.,1.086,9474,added,tier A
+missing,3-0082,193,zaús.19326,zaús.do 605,0.553,8671,added,tier B
+missing,3-0631,27K,"x s MK, ul.Pod Koníčky",zaús.19122,0.249,15421,added,tier A; now II/191
+missing,3-0632,27K,zaús.19122,vyús.186,0.138,16434,added,tier A; now II/191
+missing,3-0635,27K,vyús.186,zaús.do 22,0.352,14345,added,tier A; now II/191
+missing,3-0636,27K,"vyús. z 27, OK, zaús.186",Klatovy z.z.,0.94,6511,added,tier B
+missing,3-0760,22,Nalžovské Hory z.z.,Horažďovice z.z.,10.559,3212,left out,ends not connected in OSM
+missing,3-0821,20,vyús.27,zaús.do 26,0.196,12745,added,tier B
+missing,3-0823,27,větev 20,vyús.20,0.149,31525,added,tier A
+missing,3-0986,20,x s D6,x s MK Studentská,1.729,10256,added,tier B
+missing,3-1232,2161,vyús.z 216,Aš k.z.,0.942,1068,added,tier A
+missing,3-1490,232,Osek z.z.,vyús.233-Břasy,8.601,3827,added,tier B
+missing,3-1500,232,Rokycany k.z.,Osek z.z.,1.694,3827,added,tier B
+missing,3-1501,232,vyús.z 605 - Rokycany,Rokycany k.z.,0.865,6707,added,tier B
+missing,3-2002,605b,x s ul.Palackého,Svazu bojovníků za svobodu,0.246,5402,added,tier A
+missing,3-2608,2114,hr.okr.Tachov a Cheb,"OK s 230, Mar. Lázně",2.071,4013,added,tier A
+missing,3-2609,2114,vyús.z 21-Chodová Planá,hr.okr.Tachov a Cheb,4.097,4013,added,tier A
+missing,3-2620,2123,Kynšperk k.z.,zaús.do 606,2.622,255,added,tier A
+missing,3-2622,2123,vyús.z 212 Kynšperk n.O.,Kynšperk k.z.,0.65,371,added,tier B
+missing,3-2781,20910,Nejdek z.z.,zaús.do 21047,0.588,515,added,tier B
+missing,3-2942,220,vyús.z 6,x s MK Počernická,0.129,8269,added,tier B
+missing,3-3110,22,x s 187,Nalžovské Hory z.z.,8.176,3212,added,tier A
+missing,3-3131,27K,Klatovy z.z.,zaús.191,0.682,6511,added,tier B
+missing,3-3132,27K,zaús.191,"x s MK, ul.Pod Koníčky",0.338,13445,added,tier A; now II/191
+missing,3-3508,190,Všeruby-vyús.ze 184,hr.okr.Domažlice a Klatovy,7.171,374,added,tier A
+missing,3-3509,190,hr.okr.Domažlice a Klatovy,Nýrsko z.z.,7.026,374,added,tier A
+missing,3-3928,177,vyús.17719,hr.krajů Plzeňského a Jihočeského,2.733,1551,added,tier A
+missing,3-4780,1882,Nová Ves,zaús.do 20 - Kasejovice,5.663,108,added,tier A
+missing,3-5116,190H,vyús.ze 190,zaús.do 190,0.741,1906,added,tier A
+missing,3-5141,605b,vyús.z 605,x s ul.Palackého,0.201,5402,added,tier A
+missing,3-5142,605b,Svazu bojovníků za svobodu,zaús.11732,0.337,6408,added,tier A
+missing,3-5245,605H,Plzeň Skvrňany k.z.,zaús.do 215 a 605,1.47,9474,added,tier A
+missing,3-5250,27,x s 18032a,x s D5,1.296,28220,added,tier A
+missing,3-5256,27,mimoúr.x s MK,x s 18032a,1.401,30904,added,tier A
+missing,3-5259,27,hr.okr.PM a PJ,x se 180,2.923,23994,added,tier A
+missing,4-0090,8,vyús.z 608H,zaús.D8,1.71,2208,added,tier A; now II/608
+missing,4-0105,608H,vyús.z 30,zaús.do 8,2.207,2909,added,tier A
+missing,4-0515,25114,zaús.01313,větev k 0131,0.496,7558,added,tier B
+missing,4-0530,25114,"vyús.00730, zaús.00731",Chomutov z.z.,5.53,1877,added,tier B
+missing,4-0760,7,zaús.7H,zaús.24610,3.817,2367,left out,line 4719 m for 3817 m
+missing,4-0797,7,"Spořice, zaús.607","Chomutov, x se 13",3.561,8699,left out,now a motorway
+missing,4-0800,7 I,vyús.568,"Chomutov, vyús.00733",2.032,10452,added,tier A; now II/607
+missing,4-0803,7 I,"Chomutov, vyús.00733",vyús.00732,0.734,10130,added,tier A; now II/607
+missing,4-0804,25114,Chomutov z.z.,zaús.01313,1.038,3225,added,tier B
+missing,4-0807,7 I,"Chomutov, vyús.2521",mimoúr.x se 13,0.43,22025,added,tier A; now II/607
+missing,4-0808,7 I,"Lažany,x s D7",vyús.568,5.253,6087,added,tier A; now II/607
+missing,4-1056,2605,"okruž.x, vyús. z 15","Kravaře, zaús. do 263",1.399,1573,added,tier A; now I/15
+missing,4-1126,260,vyús. z 270,"Dubá, zaús. 259",1.572,1544,added,tier B
+missing,4-1341,29020,"Liberec, vyús.ze 13I",Liberec x s MÚK s ul.Rumjancevova,0.524,10715,added,tier A; now I/14
+missing,4-1403,14H,"Liberec, MUK Tanvaldská","Liberec, okr.x 29024 Kunratická",1.524,19759,added,tier A
+missing,4-1408,14H,"Liberec, okr.x 29024 Kunratická",hr.okr.Liberec a Jablonec n.N.,2.351,18397,added,tier A
+missing,4-1409,14H,hr.okr.Liberec a Jablonec n.N.,Jablonec n.N z.z.,0.814,18397,added,tier A
+missing,4-1450,35J,vyús.2716,zaús.13,7.352,773,added,tier A; now III/2716
+missing,4-1525,29020,"Liberec, nám.F.X.Šaldy","Liberec, vyús.14J",0.396,4951,added,tier A; now I/14
+missing,4-1787,266,vyús.267,st.hr.ČR-SRN,2.528,58,left out,no OSM road near a section end
+missing,4-1959,240,hr.kr.Středoč.a Ústeckého,x s 608 (okr.x),6.502,2445,added,tier A
+missing,4-1986,260,"Dubá, zaús. 259",x s 9,0.68,976,left out,line 516 m for 680 m
+missing,4-2014,26119a,vyús.z 24050,"Štětí, x s MK",0.558,9503,added,tier A
+missing,4-2201,261,Ústi n.Labem z.z.,"Ústí n.L., ul.Žukovova",2.069,7954,added,tier B
+missing,4-2358,63,hr.okr.Teplice a Ústí n.L.,zaús.do D8,2.074,18222,added,tier A
+missing,4-2656,251,vyús.25124,"Jirkov, zaús.do 13",3.725,8846,added,tier B
+missing,4-2868,25220,Jirkov k.z.,hr.okr.Chomutov a Most,11.113,1332,added,tier B
+missing,4-3083,00732,"Chomutov, vyús.ze 7",vyús.00728,0.285,6222,added,tier B
+missing,4-3129,7 I,vyús.z 27,"Lažany,x s D7",4.692,1263,added,tier A; now II/607
+missing,4-3156,118,zaús.246,vyús.246,1.369,5242,added,tier A; now II/246
+missing,4-3240,2534,"Horní Jiřetín, vyús.z 2541",konec silnice,4.546,699,added,tier A
+missing,4-3600,2639,Kam.Šenov k.z.,"Mistrovice, vyús.2627",4.566,1451,added,tier A
+missing,4-4126,2624,vyús.z 9I,"Česká Lípa, x s MK Dubická",1.331,2775,added,tier A; now I/9
+missing,4-4531,25841,vyús.z 261,x s MK ul.Kojetická,1.591,6120,added,tier B
+missing,4-4620,26223,"Benešov n.Pl., vyús.z 262",zaús.2637 od Malé Bukoviny,3.319,2029,added,tier A
+missing,4-5205,29020,Liberec x s MÚK s ul.Rumjancevova,"Liberec, nám.F.X.Šaldy",0.209,15392,added,tier A; now I/14
+missing,5-0060,11L,zaús.32438,zaús.do 35-kruh.objezd,2.555,10185,added,tier A; now II/611
+missing,5-0086,33,hr.okr.Hradec Kr.a Náchod,Jaroměř z.z.,2.517,7029,added,tier A; now II/611
+missing,5-0088,33,x s 3089,hr.okr.Hradec Kr.a Náchod,3.328,7029,added,tier A; now II/611
+missing,5-0091,33,Jaroměř z.z.,"Jaroměř, zaús. do 37, OK",0.959,7029,added,tier A; now II/611
+missing,5-0132,303,"Náchod, vyús.ze 14","Náchod, MK - býv.33",1.844,9253,added,tier B
+missing,5-0180,32224,"vyús. z 36K, OK",zaús.do 324,0.865,12961,added,tier B
+missing,5-0183,36,vyús. z 37,ul.kapitána Bartoše,0.335,15580,added,tier A; now II/636
+missing,5-0195,36,ul.kapitána Bartoše,ul.Palackého pokrač.,0.415,18298,added,tier A; now II/636
+missing,5-0212,36,"zaús.355, ul.Dašická",MK (ul.Husova),1.187,14716,added,tier A; now II/636
+missing,5-0213,36,rameno k ul.Anenské,"zaús.355, ul.Dašická",1.222,17263,added,tier A; now II/636
+missing,5-0215,36,ul.Palackého pokrač.,rameno k ul.Anenské,1.526,14142,added,tier A; now II/636
+missing,5-0247,17,"zaús. D35, hr.okr.CR a UO",vyús.305,1.231,20267,added,tier A; now II/617
+missing,5-0351,286,"Jičín, vyús.z 502","OK s 16, Jičín k.z.",1.905,9904,added,tier B
+missing,5-0354,502,"Jičín, vyús.32840","Jičín, ul.Šafaříkova",0.232,12751,added,tier B
+missing,5-0382,3002,"Hořice, x s 300","Hořice, zaús.MK(ul.Husova)",0.144,2278,added,tier B
+missing,5-0385,35,"Hořice , x s 3267","Hořice, MK Mohejlík",1.045,14166,added,tier A; now II/635
+missing,5-0386,35,"Hořice, vyús.300, OK","Hořice , x s 3267",0.674,13787,added,tier A; now II/635
+missing,5-0390,35,"Hořice, MK Mohejlík",zaús.326 u Vinice,0.821,16021,added,tier B
+missing,5-0395,3267,"Hořice, vyús.z 35","Hořice, vyús.32524",0.607,1774,added,tier B
+missing,5-0396,35,zaús.326 u Vinice,zaús.323,2.792,14018,left out,line 3468 m for 2792 m
+missing,5-0408,35,zaús.323,hr.okr.Jičín a Hr.Králové,0.358,14165,added,tier A; now II/635
+missing,5-0409,35,hr.okr.Jičín a Hr.Králové,vyús.325,8.376,14165,added,tier A; now II/635
+missing,5-0410,35,vyús.325,"zaús do D11, EXIT Plotiště",4.136,16139,added,tier A; now II/635
+missing,5-0454,35,"Hradec Králové, vyús.z 31","Hradec Král., ul.Mrštíkova",0.588,29682,added,tier A; now II/635
+missing,5-0455,35,"Hradec Král., ul.Mrštíkova","Hradec Král., ul.Palachova",0.923,20256,added,tier B
+missing,5-0456,35,"Hradec Král., ul.Palachova",Hradec Králové k.z.,0.909,7977,added,tier B; now II/635
+missing,5-0459,35,hr.okr.Hradec Kr.a Pardubice,"Býšť, zaús.298K",2.537,7977,left out,line 2021 m for 2537 m
+missing,5-0486,35,"Býšť, zaús.298K","Býšť, vyús.298",0.224,6565,added,tier A; now II/635
+missing,5-0487,35,vyús.36,x s 36,0.801,7063,added,tier A; now I/36
+missing,5-0490,35,zaús.35J,zaús.322 - Vysoká u Hol.,5.584,4950,added,tier A; now II/635
+missing,5-0497,35,x s 36,x s 32256 (ul.Smetanova),1.21,7472,added,tier A; now II/635
+missing,5-0500,35,zaús.322 - Vysoká u Hol.,"Jaroslav, x s 305",2.395,4950,added,tier A; now II/635
+missing,5-0507,35,x s 32256 (ul.Smetanova),x s MK býv.35,1.19,4950,added,tier A; now II/635
+missing,5-0527,35,"Jaroslav, x s 305",hr.okr.Pardubice a Ústí n.O.,1.159,6238,added,tier A; now II/635
+missing,5-0528,35,hr.okr.Pardubice a Ústí n.O.,vyús.315,0.85,6238,added,tier A; now II/635
+missing,5-0529,35,vyús.315,zaús.17 a zaús.3152,2.264,5471,added,tier A; now II/635
+missing,5-0530,35,zaús.17 a zaús.3152,Vysoké Mýto z.z.,3.174,17960,added,tier A; now II/635
+missing,5-0534,35,zaús.357,vyús.357,0.914,17690,added,tier A; now II/635
+missing,5-0541,35,"MK, ul.Českých Bratří",Vysoké Mýto k.z.,0.451,18776,added,tier A; now II/635
+missing,5-0542,35,vyús.357,"MK, ul.Českých Bratří",0.508,21390,added,tier A; now II/635
+missing,5-0543,35,Vysoké Mýto z.z.,zaús.357,1.073,17960,added,tier A; now II/635
+missing,5-0548,35,Vysoké Mýto k.z.,hr.okr.Ústí n.O.a Svitavy,5.026,18776,added,tier B
+missing,5-0550,11L,vyús.324,zaús.32438,1.024,10185,added,tier A; now II/611
+missing,5-0570,35,Litomyšl k.z.,vyús.366,8.564,17099,added,tier B
+missing,5-0580,35,vyús.366,zaús.43H,5.645,14649,added,tier A; now II/635
+missing,5-0641,43H,Svitavy z.z.,"Svitavy, x s 34",2.137,4418,added,tier B
+missing,5-0642,43H,"Svitavy, x s 34","Svitavy k.z., zaús.do 35",4.136,3478,added,tier A
+missing,5-0676,35,zaús.43H,OK s 43,0.566,15660,added,tier A; now II/635
+missing,5-1121,502,"Jičín, ul.Na Hrádku",mimour.x s 16,1.204,5639,left out,line 1665 m for 1204 m
+missing,5-1122,502,"Jičín, ul.Šafaříkova","Jičín, ul.Na Hrádku",0.358,8352,added,tier B
+missing,5-1123,502,"Jičín, vyús.286","Jičín, vyús.32840",0.628,9877,added,tier B
+missing,5-1129,17,hr.kr.Středoč.a Pardub.,Podhořany k.z.,1.148,4509,added,tier A
+missing,5-1166,502,"Jičín, vyús.z 16","Jičín, x s 35",0.368,2291,added,tier B
+missing,5-1171,502,"Jičín, x s 35","Jičín, vyús.03519",0.839,6028,added,tier B
+missing,5-1172,502,"Jičín, vyús.03519","Jičín, ul.B.Němcové",0.432,7919,added,tier B
+missing,5-1175,502,"Jičín, vyús.5021","Jičín, vyús.286",0.603,8904,added,tier B
+missing,5-1177,502,"Jičín, ul.B.Němcové","Jičín, vyús.5021",0.483,11017,added,tier B
+missing,5-1180,16,zaús.300,st.hr.ČR - Polsko,1.994,3205,added,tier A; now II/616
+missing,5-1190,16,"Úlibice, vyús.35","x s bud.16, obch. Nové Paky",8.291,9644,added,tier B
+missing,5-1201,16,Nová Paka z.z.,"Nová Paka, vyús.284",1.037,8598,added,tier B
+missing,5-1252,37,"OK s 285, Jaroměř","Jaroměř, zaús.do 33",1.006,13927,added,tier A; now II/611
+missing,5-1253,37,Jaroměř z.z.,"OK s 285, Jaroměř",1.022,7403,added,tier A; now II/611
+missing,5-1342,3002,"Hořice, zaús.MK(ul.Husova)","Hořice, zaús.do 300",0.287,7548,added,tier B
+missing,5-1350,326,zaús.280,zaús.do 35,4.872,2567,added,tier B
+missing,5-1514,310,"Žamberk, vyús.z 11","Žamberk, zaús.312",0.22,6446,added,tier B
+missing,5-1706,3507,vyús.z 350,zaús.35013,5.175,1702,added,tier A; now II/351
+missing,5-1710,3507,zaús.35013,"zaús.3508, Havl.Borová",0.83,2819,added,tier A; now II/351
+missing,5-1717,3507,"zaús.3508, Havl.Borová",zaús.do 34,4.173,1502,added,tier A; now II/351
+missing,5-1718,37,"zaús.345, Ždírec",hr.okr.Havl.Brod a Žďár nad Sáz.,4.06,6770,added,tier A
+missing,5-1756,351,"vyús.3509, Čes.Bělá","zaús.03424, Čes.Bělá",0.275,1624,added,tier A; now III/03425
+missing,5-1813,38K,zaús.150,zaús. do 34,0.464,18387,added,tier A; now II/150
+missing,5-1815,38K,vyús.z 38,zaús.150,1.405,10336,added,tier B
+missing,5-1942,150,"zaús.347, Světlá n.Sáz.",vyús.347,0.172,8990,added,tier B
+missing,5-2001,37H,zaús.358 - Slatiňany,"zaús. do 37, Slatiňany k.z.",1.702,7296,added,tier A; now II/324
+missing,5-2002,37H,Slatiňany z.z.,zaús.358 - Slatiňany,0.614,9239,added,tier A; now II/324
+missing,5-2010,37H,Chrudim k.z.,Slatiňany z.z.,0.932,6300,added,tier A; now II/324
+missing,5-2021,37H,Chrudim z.z.,zaús.34026,1.21,7742,added,tier A; now II/324
+missing,5-2023,37H,zaús.340,Chrudim k.z.,1.184,6300,added,tier A; now II/324
+missing,5-2024,37H,vyús.ze 17,zaús.340,0.104,10169,added,tier A; now II/324
+missing,5-2026,37H,vyús.z 37,Chrudim z.z.,1.522,7742,added,tier A; now II/324
+missing,5-2080,298H,"Opočno, zaús.304",zaús. do 298,1.587,2489,added,tier B
+missing,5-2084,298,"Dobruška, vyús.ze 14","Dobruška k.z., vyús.309",0.058,4684,added,tier A; now II/309
+missing,5-2086,298H,vyús. z 304 u Opočna,"Opočno, zaús.304H",0.601,1604,added,tier B
+missing,5-2110,36,vyús.36H do Hor. Ředic,zaús.do 35,2.395,9098,left out,line strays 432 m from the ŘSD line
+missing,5-2130,36,"Pardubice, k.z.",zaús.298,3.601,10924,left out,line strays 550 m from the ŘSD line
+missing,5-2253,37H,zaús.34026,zaús.do 17,0.247,16222,added,tier B; now II/324
+missing,5-2270,303,Náchod - Malé Poříčí k.z.,Hronov - Velké Poříčí z.z.,1.475,9521,added,tier B
+missing,5-2271,303,"Náchod, MK - býv.33",Náchod - Malé Poříčí k.z.,2.758,9521,added,tier B
+missing,5-2970,351,Chotěboř k.z.,"vyús.3509, Čes.Bělá",7.478,2649,added,tier A; now II/346
+missing,5-2971,351,"vyús.z 345, Chotěboř",Chotěboř k.z.,0.76,2649,added,tier B
+missing,5-2980,350,"vyús.z 19, Přibyslav",hr.okr.Havl.Brod a Žďár nad Sáz.,4.321,789,added,tier B
+missing,5-2990,351,"zaús.03424, Čes.Bělá",zaús.z 19 Přibyslav,9.754,528,added,tier A; now III/03425
+missing,5-3238,17,zaús.305,zaús.30523,1.389,16371,added,tier A; now II/617
+missing,5-3239,17,zaús.30523,zaús.do 35,2.785,16371,left out,ends not connected in OSM
+missing,5-3470,16,Trutnov k.z.,zaús.300,11.295,4283,added,tier A
+missing,5-3792,317,"Choceň, zaús.312",zaús.do 315,0.434,9062,added,tier A; now II/312
+missing,5-4080,36021,vyús.z 35,Čistá z.z.,2.398,1576,added,tier B
+missing,5-4821,337,Skuteč z.z.,zaús.do 358 - Skuteč,0.142,786,added,tier B
+missing,5-4870,303,"Olivětín, vyús.30326",st.hr.ČR - Polsko,5.864,252,left out,no OSM road near a section end
+missing,5-5080,348,hr.okr.Pelhřimov a Havl.Brod.,zaús.3486,8.019,906,added,tier A; now III/3485
+missing,5-5096,348,zaús.3486,zaús.131,4.11,307,added,tier A; now III/3485
+missing,5-5097,348,zaús.131,vyús.350,2.773,1875,added,tier A; now II/131
+missing,5-5098,348,vyús.350,hr.okr.Havl.Brod a Jihlava,1.764,2562,added,tier A; now III/34819
+missing,5-5160,350,zaús.do 3501,Šlapanov z.z.,3.629,995,added,tier A; now II/131
+missing,5-5165,350,vyús.z 348,x s 38,0.274,1923,added,tier A; now II/131
+missing,5-5166,350,x s 38,zaús.do 34817,2.573,1396,added,tier A; now II/131
+missing,5-5167,350,zaús.do 34817,zaús.do 3501,1.411,995,added,tier A; now II/131
+missing,5-5170,350,Šlapanov z.z.,"zaús.do 19, Přibyslav",8.58,995,added,tier A; now II/131
+missing,5-5350,319,"Pěčín, vyús.310","Rokytnice, zaús.310",2.602,1918,added,tier A; now II/310
+missing,5-6610,37,x s 324,x s 0373 u obce Stéblová,3.102,27325,added,tier A
+missing,5-6680,30316,vyús.z 303,"Police n.Met., zaús.do 303",4.676,3563,added,tier A
+missing,6-0500,47,mimoúr.x ssil 46,x s 428 v Ivanovicích na Hané,6.462,3688,added,tier A; now II/647
+missing,6-0510,47,x s 428 v Ivanovicích na Hané,hr.kr.Jihomor.a Olomouc.,3.418,3384,added,tier A; now II/647
+missing,6-0520,47,hr.kr.Jihomor.a Olomouc.,x s 433,4.957,3384,added,tier A; now II/647
+missing,6-0540,47,x s 433,hr.okr.Prostějov a Přerov,3.708,2408,added,tier A; now II/647
+missing,6-0635,50H,zaús.05018 od Zlechova,vyús.427,1.529,8853,added,tier A; now II/650
+missing,6-0641,50H,vyús.427,zaús.55 od Napajedel,0.46,16995,added,tier A; now II/650
+missing,6-0642,55,zaús.427,zaús.42826 od Modré,1.482,11682,added,tier A; now II/655
+missing,6-0643,55,zaús.42826 od Modré,Staré Město k.z.= Uherské Hradiš,0.904,26352,added,tier A; now II/655
+missing,6-0646,50H,vyús.z 50,zaús.05018 od Zlechova,0.825,4367,added,tier B
+missing,6-0651,55,Staré Město k.z.= Uherské Hradiš,zaús.497 od Zlína,0.978,26352,added,tier A; now II/655
+missing,6-0652,55,zaús.497 od Zlína,vyús.05014 do Sadů,1.254,26836,added,tier A; now II/655
+missing,6-0653,55,vyús.05014 do Sadů,x s 50,0.901,26674,added,tier A; now II/655
+missing,6-0662,55,x s 50,"vyús.498,Kunovice",0.804,18165,added,tier A; now II/655
+missing,6-0687,05021,vyús.z 50,zaús.4981,2.128,2343,added,tier B
+missing,6-0695,05021,zaús.4981,zaús.do 50,1.735,2043,added,tier B
+missing,6-0720,55,zaús.55H,x s 4327 a 4093,1.904,3802,added,tier A; now II/655
+missing,6-0721,55,Hulín z.z.,zaús.do 47,0.173,4554,added,tier A; now II/655
+missing,6-0726,55,x s 4327 a 4093,x s D1,2.611,3802,added,tier A; now II/655
+missing,6-0728,55,hr.kr.Olomouckého a Zlínského,zaús.55H,1.046,3802,added,tier A; now II/655
+missing,6-0730,55,x s D1,Hulín z.z.,1.067,4554,added,tier A; now II/655
+missing,6-0731,55,zaús.47 od Kroměříže,zaús.432 od Holešova,0.577,11457,added,tier A; now II/655
+missing,6-0732,55,zaús.432 od Holešova,Hulín k.z.,2.287,6507,added,tier A; now II/655
+missing,6-0738,55,Hulín k.z.,hr.okr.Kroměříž - Zlín,3.185,5242,added,tier A; now II/655
+missing,6-0739,55,hr.okr.Kroměříž - Zlín,zaús.367 od Kroměříže,1.872,5242,added,tier A; now II/655
+missing,6-0740,55,zaús.367 od Kroměříže,"Otrokovice, zaús.438 od Machové",4.798,7013,added,tier A; now II/655
+missing,6-0741,55,"Otrokovice, zaús.438 od Machové","Otrokovice, x s MK - ul.Havlíčkova",1.794,10503,added,tier A; now II/655
+missing,6-0742,55,"Otrokovice, x s MK - ul.Havlíčkova","Otrokovice, vyús.49 do Zlína",0.458,12723,added,tier A; now II/655
+missing,6-0756,55,"vyús.D55 a 49724, OK",zaús.36740 od Žlutavy = Napajedla z.z,2.494,18554,left out,now a motorway
+missing,6-0776,55,MÚK vyús.428,zaús.50H,1.039,7034,added,tier A; now II/655
+missing,6-0777,55,"zaús.42824, OK s D55",MÚK vyús.428,1.581,5210,added,tier A; now II/655
+missing,6-0780,55,zaús.4991 od Ostrožské Lhoty,vyús.495 do Ostrožské Lhoty,2.063,8117,added,tier A; now II/655
+missing,6-0781,55,"vyús.498,Kunovice",Kunovice - k.z.,1.2,7864,added,tier A; now II/655
+missing,6-0782,55,vyús.495 do Ostrožské Lhoty,zaús.495 od Moravského Písku,1.452,9328,added,tier A; now II/655
+missing,6-0787,55,Kunovice - k.z.,zaús.4991 od Ostrožské Lhoty,3.627,10456,added,tier A; now II/655
+missing,6-0790,55,zaús.495 od Moravského Písku,hr.okr.Uherské Hradiště - Hodonín,1.5,6877,added,tier A; now II/655
+missing,6-0916,38 I,vyús.z 38,x s 361,1.963,4292,added,tier A
+missing,6-0917,38 I,x s 361,"x s 399, konec 38 I",1.118,2848,added,tier A
+missing,6-0961,4118,vyús.ze 152,Moravské Budějovice k.z.,0.805,5176,added,tier B
+missing,6-0971,36069,Moravské Budějovice z.z.,zaús.do 152,1.115,4837,added,tier B
+missing,6-0974,36069,vyús.ze 38,Moravské Budějovice z.z.,0.998,4837,added,tier B
+missing,6-1610,37,hr.okr.Havl.Brod a Žďár nad Sáz.,zaús.03426 od Košínova,0.652,6770,added,tier A
+missing,6-2016,23,zaús.360,Třebíč k.z.,0.614,11309,added,tier B
+missing,6-2720,47,vyús.4327 do Břestu = Kroměříž k.z.,Hulín z.z.,3.623,7027,added,tier B
+missing,6-2721,47,Hulín z.z.,zaús.do 55,0.426,7027,added,tier B
+missing,6-2761,43729,"vyús.z 437, Bystřice pod Hostýnem",Bystřice pod Hostýnem k.z.,0.762,5037,added,tier B
+missing,6-2766,43729,Bystřice pod Hostýnem k.z.,zaús.do 150,0.489,5037,added,tier B
+missing,6-2971,49,Zlín z.z.,x s 49A a 490,1.157,31709,added,tier B
+missing,6-2973,49,zaús.MK (dříve 0491),Zlín z.z.,1.599,39010,added,tier B
+missing,6-2975,49,vyús.z 55 v Otrokovicích,"Otrokovice, MÚK s D55",1.171,12429,added,tier B
+missing,6-2976,49,"Otrokovice, MÚK s D55",zaús.43829,2.979,29624,added,tier B
+missing,6-2977,49,vyús.4972,zaús.MK (dříve 0491),2.196,37137,added,tier B
+missing,6-2986,49,zaús.43829,vyús.4972,0.295,35934,added,tier B
+missing,6-3000,47,"zaús.367, hr.kr.Olom.a Zlínského",zaús.do D1,5.274,3175,added,tier A; now II/647
+missing,6-3032,36639,vyús. z 366,zaús.do 150 A,1.87,7761,added,tier B
+missing,6-3077,134,zaús.409 od Počátků,zaús.do 112 v Nové Vsi,9.898,999,added,tier A; now III/13420
+missing,6-3087,134,vyús.z 112 v Nové Vsi,vyús.402 do Třeště,4.634,1710,added,tier A; now III/13424
+missing,6-3088,134,vyús.402 do Třeště,zaús.do 639 v Batelově,0.432,2947,added,tier A; now II/402
+missing,6-3130,402,x s 38 ve Stonařově,zaús.403 od Brtnice,3.247,1355,added,tier A; now II/403
+missing,6-3406,350,hr.okr.Havl.Brod a Žďár nad Sáz.,zaús.35014 u Radostína,4.277,789,added,tier A; now III/3507
+missing,6-3407,350,zaús.35014 u Radostína,x s 37,9.187,1477,added,tier A; now III/3507
+missing,6-3526,348,hr.okr.Havl.Brod a Jihlava,zaús.352 od Jihlavy,7.744,2562,added,tier B
+missing,6-3907,389,zaús.36044 od Křížanova,hr.okr.Žďár n.Sáz.a Brno- venkov,2.348,717,added,tier A
+missing,6-4785,428,x s 47 v Ivanovicích na Hané,x s D1 - Ivanovice na Hané,1.59,4041,added,tier A
+missing,6-4787,428,x s D1 - Ivanovice na Hané,hr.okr.Vyškov - Kroměříž,4.976,2890,added,tier A
+missing,6-5005,42H,x s MK - Palackého třída,mimoúr.x s 43 a 6421,1.199,10743,left out,line 684 m for 1199 m
+missing,6-5012,42H,vyús.z 640,x s MK - Palackého třída,1.027,7561,added,tier B
+missing,6-5117,495,zaús.498 od Kunovic,vyús.498 do Slavkova,1.823,5771,added,tier B
+missing,6-5620,131,zaús.523 od Jihlavy,vyús.523 do Kalhova,0.974,1532,added,tier A; now II/523
+missing,6-5627,131,vyús.523 do Kalhova,vyús.13114 do Dušejova,5.275,898,added,tier A; now III/13118
+missing,6-5628,131,vyús.13114 do Dušejova,zaús.do 602,3.786,898,added,tier A; now III/13118
+missing,6-5670,152,hr.okr.J.Hradec a Třebíč,Jemnice z.z.,3.488,1651,added,tier A
+missing,6-5800,4264,vyús.z 55,st.hr.ČR -SR (Sudoměřice),2.427,1368,added,tier B
+missing,6-5880,390,vyús.z 385 v Olší,Drahonín - konec 1.úseku 390,2.331,281,added,tier A; now III/38519
+missing,6-7670,41619,vyůs.z 416 Židlochovice,zaús.do 42510,4.343,4440,added,tier A
+missing,6-7870,3833,vyús.z 430,zaús.0471,2.966,3975,added,tier B
+missing,7-0080,35,x s 4436,mimoúr.x s 44317 do Velké Bystřice,2.152,20217,added,tier A; now II/635
+missing,7-0087,35,Olomouc k.z.,x s 4436,1.391,25356,added,tier A; now II/635
+missing,7-0140,47,zaús.434,"x s 35 a 44029, Hranicez.z.",7.953,12517,added,tier B
+missing,7-0230,55,x s 4353,hr.okr.Olomouc a Přerov,5.497,17132,added,tier A; now II/646
+missing,7-0238,55,mimoúr.x s D35 - Holice,x s 4353,1.859,17271,left out,now a motorway
+missing,7-0239,55,hr.okr.Olomouc a Přerov,x s D1,5.768,15127,added,tier A
+missing,7-0250,55J,vyús.z 55,zaús.do 4901,3.004,2193,added,tier B
+missing,7-0261,55A,vyús.z 55,vyús.0555,0.34,707,added,tier B
+missing,7-0262,55A,vyús.0555,zaús.do 55,0.479,9519,added,tier B
+missing,7-0280,47,hr.okr.Prostějov a Přerov,"zaús.do 367, hr.kr.Olom.a Zlínského",5.889,1678,added,tier A; now II/647
+missing,7-0341,4372,"Lipník nad Bečvou, vyús.ze 47",zaús.do 437 od Olomouce,1.18,3393,added,tier B
+missing,7-0347,47,zaús.04722 od Předmostí,x s 04724 a 4368,2.368,7925,added,tier A; now II/647
+missing,7-0350,47,x s 48,x s 48,0.841,5483,added,tier A; now II/647
+missing,7-0353,47,"x s 35 a 44029, Hranicez.z.",mimoúr.x s 440,1.526,9086,added,tier A; now II/647
+missing,7-0354,47,mimoúr.x s 440,zaús.MK - ul.Zborovská,0.925,9148,added,tier A; now II/647
+missing,7-0356,47,zaús.MK - ul.Zborovská,Hranice k.z.,0.34,7067,added,tier A; now II/647
+missing,7-0361,647A,vyús. z 647,zaús. do 647,1.044,5428,added,tier B
+missing,7-0368,47,x s 48,hr.okr.Přerov a Nový Jíčín,4.565,2265,added,tier A; now II/647
+missing,7-0701,01130,"Opava, vyús. z 01129 - ul.Mostní","Opava, ul.Vávrovická",1.737,4903,added,tier A
+missing,7-0721,11M,"Opava - z.z., zaús.57",MK - ul.Mařádkova,1.979,13730,added,tier A; now I/57
+missing,7-0724,11M,MK - ul.Mařádkova,zaús.46 od Olomouce,0.338,12770,added,tier A; now I/57
+missing,7-0815,01130,"Opava, ul.Vávrovická","Opava, zaús.do 11M",0.621,4673,added,tier B
+missing,7-0962,369,vyús.446 do Starého Města,zaús.446 od Kopřivné,1.067,4544,added,tier B
+missing,7-1181,11M,zaús.46 od Olomouce,vyús.57 do Fulneku,0.715,10758,added,tier B
+missing,7-1182,57,zaús.4611,Opava k.z.,0.723,9609,added,tier A; now II/464
+missing,7-1185,57,vyús.z 11H v Opavě,zaús.4611,0.324,11108,added,tier A; now II/464
+missing,7-1186,57,Opava k.z.,x s 461 Otice - Kylešovice,1.391,8004,added,tier A; now II/464
+missing,7-1421,55L,"Přerov, vyús.436","Přerov,vyús.47 a zaús.04724",0.258,16521,added,tier B; now II/436
+missing,7-1541,48,Frýdek-Místek z.z.,MÚK s 56,0.863,18477,left out,line 696 m for 863 m
+missing,7-1542,48,MÚK s 56,x s MK - ul.Frýdlandská,0.616,22663,added,tier A; now II/648
+missing,7-1543,48,zaús.MK - ul.8.pěšího pluku,MÚK s MK- ul.Na Příkopě,0.575,36579,added,tier A; now II/648
+missing,7-1544,48,x s MK - ul.Frýdlandská,zaús.MK - ul.8.pěšího pluku,0.463,27778,added,tier B
+missing,7-1545,48,MÚK s MK- ul.Na Příkopě,x s MK - tř.T.G.Masaryka,0.401,30193,added,tier A; now II/648
+missing,7-1565,48,x s MK - tř.T.G.Masaryka,"zaús.477, vyús. D48",1.206,22307,left out,now a motorway
+missing,7-1566,48,"vyús.11, konec D48",x s 648,0.889,11700,added,tier A
+missing,7-1597,67H,vyús. z 67,vyús.4688,1.175,10878,added,tier B
+missing,7-1601,67H,vyús.4688,vyús.472 do Podlesi,0.691,12326,added,tier B
+missing,7-1602,67H,vyús.475,x s MK ul.tř.Osvobození,0.307,14837,added,tier B
+missing,7-1605,67H,x s MK ul.tř.Osvobození,zaús.59 od Orlové,0.812,17637,added,tier A; now I/59
+missing,7-1611,46818,vyús.46814 do Kopytova,zaús.do 67,0.864,3154,added,tier B
+missing,7-1612,46818,vyús.4711 do Rychvaldu,vyús.46814 do Kopytova,0.407,1438,added,tier B
+missing,7-1644,67H,vyús.472 do Podlesi,vyús.475,0.472,12866,added,tier B
+missing,7-1760,48411,Frýdek-Místek k.z.,vyús.4845 do Stařiče,1.268,11648,added,tier B
+missing,7-1761,48411,vyús.z 473 ve Frýdku- Místku,Frýdek-Místek k.z.,0.635,11648,added,tier B
+missing,7-1762,56,"konec D56, x s 473 = Frýdek-Místek z.z.",MÚK s 48,0.704,16717,added,tier A; now II/656
+missing,7-1763,56,MÚK s 48,vyús.MK - ul.Frýdlandská (býv.4841,1.185,9443,added,tier A; now II/656
+missing,7-1764,56,vyús.MK - ul.Frýdlandská (býv.4841,"MÚK s D48, Frýdek-Místek k.z.",1.199,15173,left out,line 1007 m for 1199 m
+missing,7-2030,44J,"MÚK Postřelmov, vyús. z 11 a 44","Bludov, zaús.do 11H",3.122,3150,added,tier B
+missing,7-2070,453,zaús.454 od Zlatých Hor,hr.okr.Jeseník - Bruntál,5.075,530,added,tier A; now II/454
+missing,7-2086,450,vyús. ze 445 od Malé Morávky,vyús.445 do Vrbna pod Pradědem,1.004,2650,added,tier A; now II/445
+missing,7-2630,68H,x s 474 a 4761 v obci Hnojník,"MÚK s 68, Nebory",4.595,5499,added,tier A; now II/474
+missing,7-2636,68H,"MÚK s 68, Nebory","zaús.do 11, zaús. 474",0.894,6392,added,tier B
+missing,7-2680,01179,st.hr.ČR - SR(Šance),zaús.do 01152,3.276,1073,added,tier B
+missing,7-2770,47214,vyús.z 59,x s 474,4.22,2294,added,tier B
+missing,7-2832,464,"vyús.z 11H, ul. Nádražní okruh",zaús.MK - ul.B.Němcové v Opavě,1.027,6629,added,tier B
+missing,7-2834,464,"x s MK - ul.Bílovecká, do Otic",x s 461,0.722,3925,added,tier B
+missing,7-2836,464,zaús.MK - ul.B.Němcové v Opavě,"x s MK - ul.Bílovecká, do Otic",1.321,6629,added,tier B
+missing,7-2896,55M,vyús.z 55 a 436 v Přerově,x s ul.Denisova,0.639,21868,left out,line 872 m for 639 m
+missing,7-2940,11H,"vyús.z 11 a 369, Chromeč",zaús.44J Bludov,3.567,4149,added,tier A; now II/368
+missing,7-3012,4335,x s 36723 a 43329,zaús.do 367,0.315,1687,added,tier B
+missing,7-3042,45820,vyús.z 45 v Krnově,zaús.do 57H,1.164,3434,added,tier A; now I/45
+missing,7-3046,57H,"vyús. z 57, Krnov z.z.","zaús.45820, ul. Partyzánů",1.819,5240,added,tier A; now I/45
+missing,7-3451,445,"zaús.451, Vrbno p.Praděd.z.z.",vyús.451 do Karlovic,1.451,5070,added,tier B
+missing,7-3600,443,x s 461 v obci Otice,zaús.do 46,1.388,3462,added,tier B
+missing,7-4310,461,x s 443 v Oticích,x s 57,1.856,6888,added,tier B
+missing,7-4316,461,x s 57,x s 464,1.91,8824,added,tier A; now I/57
+missing,7-4317,461,x s 464,zaús. do 46H,1.876,10000,left out,line 1486 m for 1876 m
+missing,7-4346,4689,zaús.46810 od Závady,konec komunikace za obcí Petrovice,3.348,2213,added,tier A
+missing,7-5823,437A,zaús.4371,zaús.do 437 - městský okruh,0.59,3133,added,tier B
+missing,7-5824,437A,zaús.434,zaús.4371,0.177,4232,added,tier B
+missing,7-5916,47,Hranice k.z.,x s 48,3.658,6667,added,tier A; now II/647
+missing,7-6150,04823,vyús.z 4822,"zaús.do 58, MÚK Příbor-západ",2.215,3849,added,tier B
+missing,7-6160,04825h,"vyús.ze, MÚK Příbor-východ",zaús.do 4806,1.697,1686,added,tier B
+missing,7-6170,04825h,vyús.z 4806,"zaús.do 486, MÚK Rychaltice",2.439,1455,added,tier B
+neighbour,1-2500,112,Benešov k.z.,x se 111,3.769,8361,moved,tier A; was 85 m away
+neighbour,2-2621,409,vyús.z 409A,Počátky k.z.,0.631,642,moved,tier A; was 227 m away
+neighbour,7-0870,45,Bruntál k.z.,zaús.451 od Karlovic,4.536,6216,moved,tier B; was 3 m away
+neighbour,7-1919,435,hr.okr.Olomouc a Přerov,zaús.do 434 v Tovačově,2.248,3854,moved,tier B; was 79 m away
+neighbour,7-4250,457,Zlaté Hory - k.z.,hr.okr.Jeseník - Bruntál,5.002,302,moved,tier A; was 18 m away
+neighbour,2-6250,10570,zaús.1478 - Radonice,zaús.do 603 - Ševětín,4.744,1100,moved,tier A; was 22 m away
+neighbour,5-1940,150,Ledeč nad Sáz.k.z.,"zaús.347, Světlá n.Sáz.",11.124,4061,moved,tier A; was 9 m away
+neighbour,7-1171,46,MK - ul.Husova,"zaús.do 11M, ul. Krnovská",0.616,9530,moved,tier A; was 218 m away
+neighbour,7-0479,11,hr.okr.Karviná a Frýdek-Místek,"zaús.do 68H od Hnojníka, zaús. 474",4.199,6298,moved,tier A; was 16 m away
+neighbour,2-2620,409,Počátky k.z.,hr.okr.Pelhřimov a Jihlava,3.894,642,moved,tier A; was 1 m away
+neighbour,7-1172,46,zaús.443 od Budišova,MK - ul.Husova,1.782,8964,moved,tier A; was 3 m away
