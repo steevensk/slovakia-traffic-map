@@ -1,8 +1,18 @@
-# Traffic map for cyclists · V29.6 (production)
+# Traffic map for cyclists · V29.7 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 23 December 2026, replacing V29.5 (kept in `V29.5-candidate/` and in the project folder as `releases/prod_v29_5.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.6-candidate/` is the same build).
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 24 December 2026, replacing V29.6 (kept in `V29.6-candidate/` and in the project folder as `releases/prod_v29_6.zip`). The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.7-candidate/` is the same build).
 
-## What changed since V29.5
+## What changed since V29.6
+
+Only the search and the road names. Data files, traffic values, ratings and colours are the same.
+
+- **The prefix counts.** DK and DW mean Poland, B, L and P Austria, and I/, II/ and III/ the Slovak or Czech class. A country helps too ("75 SK"). Other roads with the same number are offered by a link instead of being mixed in. A plain number still lists every country, roads on screen first.
+- **Austria:** a B road is one result instead of one per dataset. L roads name their state, because each state numbers its own.
+- **Choosing a road opens its overview:** lowest and highest traffic, length, and km per rating for the chosen day. A road with one section opens that section. The map leaves room for the panel and the overview.
+- **Messages:** motorways and European routes say they are not on the map. Road numbers are no longer sent to the town search. Small roads are no longer called "hidden by your filters" only because the map is zoomed out.
+- **Slovak numbers without padding:** "75" instead of "000075", also in the road details. "000075" still works in the search.
+
+## What changed in V29.6 (since V29.5)
 
 Traffic values, ratings, colours and road lines are the same. `tests/ratings_test.mjs` confirms the ratings.
 

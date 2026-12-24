@@ -1,5 +1,5 @@
 // Road details shown on hover (desktop) and in the details panel (tap/click).
-import { CYCLE_BANDS, DAYS, DAY_GROUPS } from './config.js';
+import { CYCLE_BANDS, DAYS, DAY_GROUPS, DAY_NAMES } from './config.js';
 import { state, valuesFor } from './model.js';
 
 export function esc(s) {
@@ -89,3 +89,16 @@ function card(f, withSource) {
 
 export function detailsHtml(f) { return card(f, true); }
 export function tooltipHtml(f) { return card(f, false); }
+
+// A whole road, chosen in the search: its sections differ, so it shows the range and the km per rating.
+export function roadHtml(name, features) {
+  const totals = features.map(f => f.n.v.total), km = features.reduce((a, f) => a + f.n.km, 0);
+  const perBand = CYCLE_BANDS.map((b, i) => ({ ...b, km: features.reduce((a, f) => a + (f.n.band === i ? f.n.km : 0), 0) })).filter(b => b.km > 0);
+  const length = x => x < 1 ? 'under 1 km' : `${fmt(x)} km`;
+  return `<div class="popup-title">${esc(name)}</div>
+    <div class="key"><b>${fmt(Math.min(...totals))} to ${fmt(Math.max(...totals))}</b> vehicles/day</div>
+    <div class="muted">${features.length} sections · ${length(km)} · ${esc(DAY_NAMES[state.day])}</div>
+    <div class="road-bar" aria-hidden="true">${perBand.map(b => `<i style="flex-grow:${b.km.toFixed(3)};background:${b.color}"></i>`).join('')}</div>
+    <ul class="road-bands">${perBand.map(b => `<li><i style="background:${b.color}"></i>${esc(b.label)}<span>${length(b.km)}</span></li>`).join('')}</ul>
+    <div class="muted road-hint">${state.truckRisk && features.some(f => f.n.penalty) ? 'Heavy vehicles raise some of these ratings. ' : ''}Choose a section on the map for its own numbers.</div>`;
+}

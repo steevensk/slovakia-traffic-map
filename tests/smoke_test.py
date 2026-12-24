@@ -96,22 +96,45 @@ with sync_playwright() as p:
     check('the list of loaded countries is closed', not pg.evaluate("document.getElementById('status').open") and not pg.is_visible('#statusList'))
     check('"Show roads up to" is the first setting, visible without scrolling', pg.evaluate("document.querySelector('#side .card').contains(document.getElementById('maxRating')) && document.getElementById('maxRating').getBoundingClientRect().bottom < 200"))
     check(f'visible sections = {EXPECTED_SECTIONS}', pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#n'))
+    # Search: a prefix or a country means that country's road; a plain number lists every country's.
+    first = lambda r: r.split('\n')[0]
     res = search(pg, '75')
-    check('search 75 -> Slovakia 000075 with 47 sections', 'Slovakia · 000075\n47 traffic sections' in res, res.replace('\n', ' ')[:120])
-    for q, want in [('I/75', 'Slovakia · 000075'), ('I 75', 'Slovakia · 000075'), ('63', 'Slovakia · 000063'), ('I/63', 'Slovakia · 000063'),
-                    ('500', 'Slovakia · 000500'), ('II/500', 'Slovakia · 000500'), ('DW835', 'Poland · DW 835'), ('DK19', 'Poland · DK 19')]:
-        r = search(pg, q); check(f'search {q}', want in r, r.replace('\n', ' ')[:60])
-    r = search(pg, 'B50')
-    check('search B50 offers to look in Austria too', 'Austria ·' not in r and 'Search Austria too' in r, r.replace('\n', ' ')[-80:])
-    pg.click('.search-more'); pg.wait_for_selector('.search-result:has-text("Austria · B 50")', timeout=20000)
-    check('looking in Austria finds B 50 and leaves Austria switched off', not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS and not pg.locator('.search-more').count(), pg.inner_text('#searchMsg'))
+    check('search 75 -> Slovakia 75 with 47 sections, then the other countries', res.startswith('Slovakia · 75\n47 traffic sections') and 'Hungary · 75' in res and 'Poland · DK 75' in res, res.replace('\n', ' ')[:160])
+    for q, want in [('I/75', 'Slovakia · 75'), ('I 75', 'Slovakia · 75'), ('000075', 'Slovakia · 75'), ('75 SK', 'Slovakia · 75'), ('I/63', 'Slovakia · 63'), ('II/500', 'Slovakia · 500'),
+                    ('HU 8', 'Hungary · 8'), ('DW835', 'Poland · DW 835'), ('DK19', 'Poland · DK 19'), ('dk 19', 'Poland · DK 19'), ('M1', 'Hungary · M1')]:
+        r = search(pg, q); check(f'search {q} -> {want} first', first(r) == want, r.replace('\n', ' ')[:90])
+    r = search(pg, 'DK19')
+    check('search DK19 lists only the Polish road and offers the others', pg.locator('.search-result').count() == 1 and 'Show other roads numbered 19' in r, r.replace('\n', ' '))
+    pg.click('.search-more'); pg.wait_for_timeout(200)
+    check('the offer shows them', pg.locator('.search-result').count() == 3 and 'Czechia · I/19' in pg.inner_text('#searchResults'), pg.inner_text('#searchResults').replace('\n', ' '))
+    r = search(pg, 'M3')
+    check('search for a motorway says it is not on the map', 'Motorways' in pg.inner_text('#searchMsg') and 'Hungary · 3' in r, pg.inner_text('#searchMsg'))
+    r = search(pg, '19')
+    check('a plain number offers to look in Austria too', 'Austria' not in r.replace('Search Austria too', '') and 'Search Austria too' in r, r.replace('\n', ' ')[-60:])
+    pg.fill('#mapSearch', 'B50'); pg.click('#searchBtn'); pg.wait_for_selector('.search-result:has-text("Austria · B 50")', timeout=20000)
+    check('search B50 looks in Austria, one line for all states, and leaves Austria switched off', pg.inner_text('.search-result').startswith('Austria · B 50\n47 traffic') and pg.locator('.search-result').count() == 1
+          and not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#searchResults').replace('\n', ' '))
+    r = search(pg, 'L 5')
+    check('Austrian L roads name their state', first(r) == 'Austria, Carinthia · L 5', r.replace('\n', ' ')[:80])
+    r = search(pg, '1067')
+    check('at the overview, small roads are not called hidden by filters', pg.locator('.search-result').count() > 0 and 'Hidden' not in r, r.replace('\n', ' ')[:120])
     # search turns on hidden filters and highlights
     pg.uncheck('.country[value="SK"]', force=True); pg.wait_for_timeout(300)
     r = search(pg, '75')
     check('search marks results hidden by filters', 'Hidden by your filters' in r, r.replace('\n', ' ')[:160])
-    pg.click('.search-result:has-text("Slovakia · 000075")'); pg.wait_for_timeout(900)
+    pg.click('.search-result:has-text("Slovakia · 75")'); pg.wait_for_timeout(900)
     check('choosing a hidden road turns its country back on', pg.is_checked('.country[value="SK"]'))
     check('chosen road is highlighted', pg.evaluate("() => !!document.querySelector('.leaflet-hl-pane canvas')"))
+    sheet = pg.inner_text('#sheetc')
+    check('choosing a road opens its overview: range, length and km per rating', sheet.startswith('Slovakia · 75') and '47 sections' in sheet and ' to ' in sheet and 'vehicles/day' in sheet and pg.locator('.road-bands li').count() >= 3, sheet.replace('\n', ' ')[:140])
+    over = pg.evaluate("() => { const s = document.getElementById('sheet').getBoundingClientRect(), r = document.querySelector('.leaflet-hl-pane canvas'); const c = r.getContext('2d'), b = r.getBoundingClientRect(), k = r.width / b.width, d = c.getImageData(0, 0, r.width, r.height).data; let hid = 0, all = 0; for (let y = 0; y < r.height; y += 4) for (let x = 0; x < r.width; x += 4) if (d[(y * r.width + x) * 4 + 3]) { all++; const X = b.left + x / k, Y = b.top + y / k; if (X < s.right && X > s.left && Y > s.top) hid++; } return [hid, all] }")
+    check('the whole road is visible next to its overview', over[1] > 50 and over[0] == 0, over)
+    before = sheet; pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(500)
+    check('the overview follows the chosen day', pg.inner_text('#sheetc') != before and 'Weekend' in pg.inner_text('#sheetc'))
+    pg.click('#day input[value="AVG"] + span'); pg.wait_for_timeout(300)
+    r = search(pg, '4696'); pg.click('.search-result'); pg.wait_for_timeout(700)
+    check('a road with one section opens that section', 'Source details' in pg.inner_text('#sheetc') and '4696' in pg.inner_text('#sheetc'), pg.inner_text('#sheetc')[:60].replace('\n', ' '))
+    pg.click('#close'); r = search(pg, '75'); pg.click('.search-result:has-text("Slovakia · 75")'); pg.wait_for_timeout(900)
     # weekday / season
     pg.evaluate("() => { }")
     h_avg = hashlib.md5(pg.evaluate(CANVAS_HASH).encode()).hexdigest()
@@ -293,6 +316,14 @@ with sync_playwright() as p:
     pg.click('#close'); pg.click('#menu'); pg.click('#day input[value="WEEKEND"] + span'); pg.wait_for_timeout(300)
     check('phone: Filters button counts active filters', pg.inner_text('#menu') == 'Filters (1)', pg.inner_text('#menu'))
     check('phone: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    ctx.close()
+
+    # ---------------- phone: choosing a road closes the panel and shows the road above its overview
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    pg, errs = load(ctx)
+    pg.click('#menu'); pg.wait_for_timeout(300); search(pg, 'DK19'); pg.click('.search-result'); pg.wait_for_timeout(1000)
+    check('phone: a chosen road opens its overview and closes the panel', 'Poland · DK 19' in pg.inner_text('#sheetc') and not pg.evaluate("document.getElementById('side').classList.contains('open')"))
+    check('phone: no uncaught script errors after a search', not errs, '; '.join(errs)[:200])
     ctx.close()
 
     # ---------------- phone: a real tap on the legend title opens it, and messages show with the panel closed
