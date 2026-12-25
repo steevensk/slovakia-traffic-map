@@ -5,8 +5,8 @@ pip install osmium shapely pyproj numpy
 python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --gip gip_reference_ogd.gpkg --data V29.13-candidate/data
 
 The routes are listed in pipeline/cycling_routes.json, chosen by Stefan on 25 December 2026. A route is an
-OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways. Austrian routes ("gip": the
-external_id in the BIKE_ROUTE layer) come from the official road graph GIP.at instead. Nothing else is added.
+OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways. Austrian routes ("gip": a list
+of external_id in the BIKE_ROUTE layer) come from the official road graph GIP.at instead. Nothing else is added.
 - A stretch used by several routes is written once, with all its routes in "r", so its line is drawn once.
 - Paved forest roads count like any other when there is good evidence for the surface (Stefan, 25 December 2026).
 - Gaps in a route stay gaps.
@@ -74,7 +74,7 @@ def read_osm(files, routes):
 
 
 def read_gip(path, external_id):
-    """One Austrian route: its line in degrees and, for every piece of it, (metres, paved, on a cycle path, line)."""
+    """One stage of an Austrian route: its line in degrees and, for every piece of it, (metres, paved, on a cycle path, line)."""
     db = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
     line_of = lambda blob: from_wkb(blob[8 + (0, 32, 48, 48, 64)[blob[3] >> 1 & 7]:])  # GeoPackage header, then WKB
     found = db.execute('select geom from BIKE_ROUTE where external_id = ? and history_status = 1', (external_id,)).fetchall()
@@ -140,7 +140,7 @@ def main():
     km = {w: GEOD.line_length(*zip(*line)) / 1000 for w, (_, line) in ways.items()}
 
     if not a.gip and any('gip' in r for r in routes): ap.error('--gip is needed for the Austrian routes')
-    facts, used_by, austrian = [], defaultdict(list), {}
+    facts, used_by, austrian = [], defaultdict(list), defaultdict(set)  # austrian: a segment of GIP, which routes share, and its routes
     for r in routes:
         total = paved = apart = 0
         busy = defaultdict(float)
@@ -152,11 +152,14 @@ def main():
             road = counts.on(metres(LineString(line)))
             if road and road[0] > BUSY: busy[road[1]] += km[w]
         if 'gip' in r:
-            austrian[r['id']], pieces = read_gip(a.gip, r['gip'])
-            for m, is_hard, is_path, piece in pieces:
-                total += m / 1000; paved += m / 1000 * is_hard; apart += m / 1000 * is_path
-                road = None if is_path else counts.on(piece)
-                if road and road[0] > BUSY: busy[road[1]] += m / 1000
+            for stage in r['gip']:
+                lines, pieces = read_gip(a.gip, stage)
+                for line in lines:
+                    for p, q in zip(line, line[1:]): austrian[frozenset((p, q))].add(r['id'])
+                for m, is_hard, is_path, piece in pieces:
+                    total += m / 1000; paved += m / 1000 * is_hard; apart += m / 1000 * is_path
+                    road = None if is_path else counts.on(piece)
+                    if road and road[0] > BUSY: busy[road[1]] += m / 1000
         if not total: raise SystemExit(f"route {r['id']}: nothing found in the sources")
         roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
         facts.append({'id': r['id'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
@@ -165,7 +168,8 @@ def main():
 
     stretches = defaultdict(list)
     for w, ids in used_by.items(): stretches[tuple(sorted(ids))].append(metres(LineString(ways[w][1])))
-    for i, lines in austrian.items(): stretches[(i,)] += [metres(LineString(line)) for line in lines]
+    for ends, ids in austrian.items():
+        if len(ends) == 2: stretches[tuple(sorted(ids))].append(metres(LineString(sorted(ends))))
     features = []
     for ids, lines in sorted(stretches.items()):
         g = linemerge(lines) if len(lines) > 1 else lines[0]
