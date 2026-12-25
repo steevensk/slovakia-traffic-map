@@ -1,12 +1,12 @@
 # Traffic map for cyclists · V29.13 candidate
 
-Test version of 25 December 2026, for review. It builds on V29.11 (production). The Prague streets of V29.12 are not in it.
+Test version of 25 December 2026, second build, for review. It builds on V29.11 (production). The Prague streets of V29.12 are not in it.
 
 ## What changed since V29.11
 
 A new switch under Map settings, **Cycling routes**, off by default. Traffic values, ratings, bands, colours and road lines are the same (`tests/ratings_test.mjs`).
 
-- **25 routes, 2,694 km of lines**, chosen by Stefan: 12 long-distance routes, 3 quiet connections, 9 shorter separate cycle paths and the paved forest road Heľpa – Priehyba – Svarín. The list is `pipeline/cycling_routes.json`; nothing is taken over in bulk.
+- **27 routes, 2,721 km of lines**, chosen by Stefan: 12 long-distance routes, 3 quiet connections, 9 shorter separate cycle paths and 3 paved forest roads. The second build added two of these, Bratislava – Biely kríž – Svätý Jur and Hronec – Kamenistá dolina – Sihla; forestry work can damage the surface of the latter. The list is `pipeline/cycling_routes.json`; nothing is taken over in bulk.
 - **On the map:** violet dashes over a pale band. The band lies under the roads and the dashes over them, so on a shared road the traffic colour stays visible and a tap opens the traffic of the road. Elsewhere a tap opens the route: length, paved share, share off ordinary roads, km on roads with over 5,000 vehicles a day.
 - **Loading:** `data/cycling_routes.geojson` (about 300 kB before compression) is downloaded only when the switch is turned on. `routes=1` in a link turns it on.
 - **Source:** OpenStreetMap extracts of December 2026 (ODbL), built with `pipeline/build_cycling_routes.py`. No service is called from the browser.

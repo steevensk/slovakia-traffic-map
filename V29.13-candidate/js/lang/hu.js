@@ -186,6 +186,8 @@ export default {
   'route.23': 'Mutěnka: Kyjov – Mutěnice',
   'route.24': 'Velo Skawa Zator közelében',
   'route.25': 'Helpa – Priehyba-hágó – Svarín',
+  'route.26': 'Pozsony – Biely kríž – Szentgyörgy',
+  'route.27': 'Hronec – Kamenistá dolina – Sihla',
 
   'src.heading': 'A forrás részletei',
   'src.high': 'Nagy megbízhatóság', 'src.medium': 'Közepes megbízhatóság', 'src.low': 'Kisebb megbízhatóság',
