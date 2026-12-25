@@ -472,13 +472,16 @@ function showLoading() {
 }
 
 // One message at a time in the middle of the map: a country is missing, data is loading, or nothing matches.
+// With a close button it can be put away; it stays away until there is something else to say.
 let noticeKey = '';
-function showNotice(text, button, action) {
+function showNotice(text, button, action, canClose = false) {
   const box = $('notice');
   if (text + button === noticeKey) return;
   noticeKey = text + button;
-  box.innerHTML = text ? `<span>${esc(text)}</span><span class="pct" aria-hidden="true"></span>${button ? `<button type="button">${esc(button)}</button>` : ''}` : '';
-  if (button) box.querySelector('button').onclick = action;
+  box.innerHTML = text ? `${canClose ? `<button type="button" class="x" aria-label="${esc(t('close'))}" title="${esc(t('close'))}">×</button>` : ''}<span>${esc(text)}</span><span class="pct" aria-hidden="true"></span>${button ? `<button type="button" class="act">${esc(button)}</button>` : ''}` : '';
+  box.classList.toggle('closable', !!text && canClose);
+  if (button) box.querySelector('.act').onclick = action;
+  if (text && canClose) box.querySelector('.x').onclick = () => { box.innerHTML = ''; $('map').focus({ preventScroll: true }); };
 }
 function renderNotice() {
   const on = groups.filter(g => g.ids.some(id => state.countries.has(id)));
@@ -493,12 +496,12 @@ function renderNotice() {
   } else if (failed.length) {
     const names = listNames(failed.map(g => groupIs(g, 'ok') ? t('load.partOf', { name: label(g) }) : label(g)));
     const why = failed.flatMap(groupStates).find(l => l.error).error;
-    showNotice(t('load.missing', { names, why }), t('load.again'), () => loadRoads(failed.flatMap(g => g.ids), true));
-  } else if (!FEATURES.some(f => isShown(f.n))) {
+    showNotice(t('load.missing', { names, why }), t('load.again'), () => loadRoads(failed.flatMap(g => g.ids), true), true);
+  } else if (state.countries.size && !FEATURES.some(f => isShown(f.n))) {
     showNotice(t('load.noMatch'), t('load.reset'), () => {
       state.countries = defaultCountries(); state.cats = new Set(['I', 'II', 'III']); state.maxRating = 7;
       writeControls(); update(); loadRoads();
-    });
+    }, true);
   } else showNotice('', '');
 }
 
