@@ -185,6 +185,8 @@ export default {
   'route.23': 'Mutěnka: Kyjov – Mutěnice',
   'route.24': 'Velo Skawa pri meste Zator',
   'route.25': 'Heľpa – sedlo Priehyba – Svarín',
+  'route.26': 'Bratislava – Biely kríž – Svätý Jur',
+  'route.27': 'Hronec – Kamenistá dolina – Sihla',
 
   'src.heading': 'Podrobnosti o zdroji',
   'src.high': 'Vysoká spoľahlivosť', 'src.medium': 'Stredná spoľahlivosť', 'src.low': 'Nižšia spoľahlivosť',
