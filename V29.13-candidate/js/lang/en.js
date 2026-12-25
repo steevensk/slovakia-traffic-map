@@ -195,6 +195,7 @@ export default {
   'route.32': 'Pilismarót – Szentendre (Dömörkapu)',
   'route.33': 'Szilvásvárad – Szalajka valley – Olasz-kapu',
   'route.34': 'Krásno nad Kysucou – Nová Bystrica',
+  'route.35': 'BeVlaVa, Ústí u Vsetína – Nemšová',
 
   'src.heading': 'Source details',
   'src.high': 'High confidence', 'src.medium': 'Moderate confidence', 'src.low': 'Lower confidence',
