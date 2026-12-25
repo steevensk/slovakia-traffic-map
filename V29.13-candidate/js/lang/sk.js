@@ -39,7 +39,7 @@ export default {
 
   'settings.heading': 'Nastavenia mapy',
   'settings.routes': 'Cyklotrasy',
-  'settings.routes.help': 'Vybrané trasy s prevažne spevneným povrchom na Slovensku, v Česku a na juhu Poľska.',
+  'settings.routes.help': 'Vybrané trasy s prevažne spevneným povrchom na Slovensku, v Česku, na juhu Poľska, v Maďarsku a Rakúsku.',
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
   'settings.shade': 'Zatieniť oblasti bez údajov',
   'settings.cvd': 'Farby pri poruche farbocitu',
@@ -160,6 +160,7 @@ export default {
   'route.note.part': 'Na mape je zatiaľ len časť tejto trasy.',
   'route.note.back': 'Cesta sa na konci končí, späť sa ide tou istou.',
   'route.source': 'Trasa a povrch: © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli.',
+  'route.source.gip': 'Trasa a povrch: © GIP.at (CC BY 4.0), apríl 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
   'route.relation': 'Trasa v OpenStreetMap',
   'route.1': 'Dunajská cyklistická cesta (EuroVelo 6): Bratislava – Štúrovo',
   'route.2': 'Vážska cyklomagistrála: Hlohovec – Žilina – Strečno',
@@ -196,6 +197,7 @@ export default {
   'route.33': 'Szilvásvárad – údolie Szalajka – Olasz-kapu',
   'route.34': 'Krásno nad Kysucou – Nová Bystrica',
   'route.35': 'BeVlaVa, Ústí u Vsetína – Nemšová',
+  'route.36': 'Cyklotrasa údolím rieky Ybbs (Ybbstalradweg)',
 
   'src.heading': 'Podrobnosti o zdroji',
   'src.high': 'Vysoká spoľahlivosť', 'src.medium': 'Stredná spoľahlivosť', 'src.low': 'Nižšia spoľahlivosť',
@@ -252,7 +254,7 @@ export default {
   <h3>Pracovné dni a víkendy</h3>
   <p>Okrem ročného priemeru mapa ukazuje aj priemer <b>pracovného dňa</b> (pondelok až piatok) alebo <b>víkendu</b> (sobota a nedeľa). Slovenské, maďarské a české hodnoty sú <b>odhady</b>, nie samostatné sčítania na každej ceste. Slovensko používa oficiálne týždenné priebehy. Maďarsko používa pomer pracovných dní a víkendov, ktorý Magyar Közút nameral v roku 2025 na 200 stanovištiach, s osobitným priebehom pre ťažké vozidlá: cez víkend klesajú asi na 37 % ročného priemeru. Sčítače v Dolnom Rakúsku a Salzbursku merajú oboje, v Hornom Rakúsku pracovné dni. Česko používa hodnoty, ktoré pre každý úsek zverejňuje ŘSD; odvodzuje ich z krátkych sčítaní a priebehov automatických sčítačov, takže cesta s nezvyčajnou víkendovou premávkou, napríklad k obľúbenému výletnému cieľu, môže byť rušnejšia, než mapa ukazuje. České víkendové hodnoty nezahŕňajú sviatky. Poľsko má na časti ciest <b>nameraný</b> priemer pracovného dňa (GPR 2025), ale nemá víkendovú hodnotu. Cesty v Burgenlande zostávajú pri ročnom priemere.</p>
   <h3>Cyklotrasy</h3>
-  <p>V nastaveniach mapy sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarkovanou čiarou. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Takmer všetky majú aspoň 95 % spevneného povrchu, niekoľko známych diaľkových trás o niečo menej. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut. Maďarsko a Rakúsko tu zatiaľ trasy nemajú.</p>
+  <p>V nastaveniach mapy sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarkovanou čiarou. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Takmer všetky majú aspoň 95 % spevneného povrchu, niekoľko známych diaľkových trás o niečo menej. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

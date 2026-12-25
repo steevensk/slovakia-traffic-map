@@ -40,7 +40,7 @@ export default {
 
   'settings.heading': 'Térképbeállítások',
   'settings.routes': 'Kerékpáros útvonalak',
-  'settings.routes.help': 'Válogatott, többnyire burkolt útvonalak Szlovákiában, Csehországban és Dél-Lengyelországban.',
+  'settings.routes.help': 'Válogatott, többnyire burkolt útvonalak Szlovákiában, Csehországban, Dél-Lengyelországban, Magyarországon és Ausztriában.',
   'settings.heavy': 'Nehézgépjárművek hatása az értékelésre',
   'settings.shade': 'Adat nélküli területek árnyékolása',
   'settings.cvd': 'Színtévesztőbarát színek',
@@ -161,6 +161,7 @@ export default {
   'route.note.part': 'Az útvonalnak egyelőre csak egy része van a térképen.',
   'route.note.back': 'Az út a végén véget ér, visszafelé ugyanarra kell menni.',
   'route.source': 'Útvonal és burkolat: © OpenStreetMap közreműködők (ODbL), 2026. december. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás.',
+  'route.source.gip': 'Útvonal és burkolat: © GIP.at (CC BY 4.0), 2026. április. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás. A forrás nem jelzi, mely utak vannak lezárva az autók elől, ezért a közönséges utakon kívüli arány nagyobb lehet.',
   'route.relation': 'Útvonal az OpenStreetMapen',
   'route.1': 'Duna menti kerékpárút (EuroVelo 6): Pozsony – Párkány',
   'route.2': 'Vág menti kerékpárút: Galgóc – Zsolna – Sztrecsény',
@@ -197,6 +198,7 @@ export default {
   'route.33': 'Szilvásvárad – Szalajka-völgy – Olasz-kapu',
   'route.34': 'Krásno nad Kysucou – Nová Bystrica',
   'route.35': 'BeVlaVa, Ústí u Vsetína – Nemšová',
+  'route.36': 'Ybbs-völgyi kerékpárút (Ybbstalradweg)',
 
   'src.heading': 'A forrás részletei',
   'src.high': 'Nagy megbízhatóság', 'src.medium': 'Közepes megbízhatóság', 'src.low': 'Kisebb megbízhatóság',
@@ -253,7 +255,7 @@ export default {
   <h3>Munkanapok és hétvégék</h3>
   <p>Az éves átlag mellett a térkép <b>munkanapi</b> (hétfő–péntek) és <b>hétvégi</b> (szombat–vasárnap) átlagot is tud mutatni. A szlovák, a magyar és a cseh értékek <b>becslések</b>, nem utankénti külön számlálások. Szlovákia a hivatalos heti lefutásokat használja. Magyarországon a Magyar Közút által 2025-ben 200 állomáson mért munkanapi és hétvégi arányokat használjuk, a nehézgépjárművekre külön: hétvégén az éves átlaguk mintegy 37%-ára csökkennek. Alsó-Ausztria és Salzburg számlálóállomásai mindkettőt mérik, Felső-Ausztriáéi a munkanapokat. Csehországban a ŘSD szakaszonként közzétett értékeit használjuk; ezeket rövid számlálásokból és automata állomások lefutásaiból származtatják, ezért egy szokatlan hétvégi forgalmú, például népszerű úti célhoz vezető út forgalmasabb lehet a jelzettnél. A cseh hétvégi értékek nem tartalmazzák az ünnepnapokat. Lengyelországban az utak egy részén van <b>mért</b> munkanapi átlag (GPR 2025), hétvégi érték nincs. Burgenland útjainál az éves átlag marad.</p>
   <h3>Kerékpáros útvonalak</h3>
-  <p>A térkép beállításai között bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila szaggatott vonal jelöl. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. Szinte mind legalább 95%-ban burkolt, néhány ismert távolsági útvonal valamivel kevésbé. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes. Magyarországon és Ausztriában egyelőre nincsenek itt útvonalak.</p>
+  <p>A térkép beállításai között bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila szaggatott vonal jelöl. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. Szinte mind legalább 95%-ban burkolt, néhány ismert távolsági útvonal valamivel kevésbé. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből, Ausztriában a GIP.at-ból származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes.</p>
   <h3>Források</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Ország</th><th>Év</th><th>Lefedettség</th><th>Forrás</th></tr>{rows}</table></div>
   <h3>Mennyire megbízható?</h3>

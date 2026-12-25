@@ -45,7 +45,7 @@ function card(r, withSource) {
   if (r.note) lines.push(`<div class="caveat">${esc(t('route.note.' + r.note))}</div>`);
   if (withSource) {
     const links = r.osm.map(id => `<a href="https://www.openstreetmap.org/relation/${Number(id)}" target="_blank" rel="noopener">${Number(id)}</a>`).join(', ');
-    lines.push(`<details class="src"><summary>${t('src.heading')}</summary><div>${t('route.source')}${links ? `<br>${t('route.relation')}: ${links}` : ''}</div></details>`);
+    lines.push(`<details class="src"><summary>${t('src.heading')}</summary><div>${t(r.src === 'gip' ? 'route.source.gip' : 'route.source')}${links ? `<br>${t('route.relation')}: ${links}` : ''}</div></details>`);
   }
   return `<div class="popup-title">${esc(t('route.' + r.id))}</div><div class="rate-row"><span class="rate route-kind">${esc(t('route.kind.' + r.kind))}</span></div>${lines.join('')}`;
 }

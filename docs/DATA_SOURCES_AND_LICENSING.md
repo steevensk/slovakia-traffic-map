@@ -25,7 +25,7 @@ The map credits each publisher by name in its attribution line and in the About 
 | Source | Used for | Licence | Obligations |
 |---|---|---|---|
 | OpenStreetMap contributors | Road lines in HU, PL (regional roads), CZ; cycling routes and their surface (since V29.13) | ODbL 1.0 | Show "© OpenStreetMap contributors" with a link; derived databases stay under ODbL |
-| GIP.at (Graphenintegrations-Plattform) | Road lines in Austria | CC BY 4.0 | Credit "GIP.at" |
+| GIP.at (Graphenintegrations-Plattform) | Road lines in Austria; Austrian cycling routes and their surface (since V29.13) | CC BY 4.0 | Credit "GIP.at" |
 | Land Salzburg, KM-Tafeln Landesstraßen (data.gv.at) | Positions of the Salzburg counters and road lines | Open data on data.gv.at; the catalogue record names no licence (**to check**) | Credit "Land Salzburg" |
 | SSC shapefile | Road lines in Slovakia | As SSC above | As SSC above |
 | GDDKiA DK shapefile `2025_DK_OdcPom_Web` | Road lines for Polish national roads | As GDDKiA above | As GDDKiA above |
