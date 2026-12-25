@@ -304,6 +304,9 @@ button.wide:hover { filter: brightness(1.06); }
 .notice:empty { display: none; }
 .notice .pct { margin-left: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .notice button { display: block; margin: 10px auto 0; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.notice.closable { padding-left: 44px; padding-right: 44px; }
+.notice .x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; margin: 0; padding: 0; background: none; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 1; }
+.notice .x:hover { color: var(--text); }
 .modal-box ul { margin: 0 0 10px; padding-left: 20px; }
 @media (max-width: 768px) { .notice { left: 50%; max-width: min(320px, calc(100vw - 32px)); } }
 
