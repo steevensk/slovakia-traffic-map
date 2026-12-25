@@ -28,12 +28,12 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('36 routes, each with a line and nothing else', sorted(routes) == list(range(1, 37)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('48 routes, each with a line and nothing else', sorted(routes) == list(range(1, 49)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
 check('every route is at least 93% paved', all(r['paved'] >= 93 for r in routes.values()), min(r['paved'] for r in routes.values()))
 sets = [tuple(f['properties']['r']) for f in data['features']]
 check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 1 for s in sets), [s for s in sets if len(s) > 1])
 points = [p for f in data['features'] for line in f['geometry']['coordinates'] for p in line]
-check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(12 < x < 22.6 and 47.6 < y < 50.6 for x, y in points), len(points))
+check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(12 < x < 22.6 and 46.6 < y < 51.2 for x, y in points), len(points))
 
 
 class Page:
