@@ -277,9 +277,9 @@
  },
  "cycling": {
   "file": "cycling_routes.geojson",
-  "sha256": "967e2f20a4b833c30622eeb2f9e2c505c0b002f6883284ced9041fde120cba36",
-  "bytes": 379070,
-  "routes": 35,
-  "source": "OpenStreetMap contributors (ODbL), regional extracts hungary-261216, jihocesky-261217, jihomoravsky-261210, karlovarsky-261217, malopolskie-261201, moravskoslezky-261210, olomoucky-261212, opolskie-261201, pardubicky-261217, slaskie-261201, slovakia-261216, stredocesky-261217, vysocina-261210, zlinsky-261210"
+  "sha256": "5119ab1a14795c1ab0679864ede19cdd222098884579592d5b12f156f83c511a",
+  "bytes": 392895,
+  "routes": 36,
+  "source": "OpenStreetMap contributors (ODbL), regional extracts hungary-261216, jihocesky-261217, jihomoravsky-261210, karlovarsky-261217, malopolskie-261201, moravskoslezky-261210, olomoucky-261212, opolskie-261201, pardubicky-261217, slaskie-261201, slovakia-261216, stredocesky-261217, vysocina-261210, zlinsky-261210; GIP.at (CC BY 4.0)"
  }
 }
