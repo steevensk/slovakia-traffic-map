@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Build data/cycling_routes.geojson: the hand-picked cycling routes shown by "Long-distance cycling routes".
+
+pip install osmium shapely pyproj numpy
+python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --data V29.13-candidate/data
+
+The routes are listed in pipeline/cycling_routes.json, chosen by Stefan on 25 December 2026. A route is an
+OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways. Nothing else is added.
+- A stretch used by several routes is written once, with all its routes in "r", so its line is drawn once.
+- Paved forest roads count like any other when there is good evidence for the surface (Stefan, 25 December 2026).
+- Gaps in a route stay gaps.
+- Paved share: from the surface tag, otherwise from tracktype, smoothness and road type.
+- "Apart" share: not on an ordinary road, or on one closed to motor traffic.
+- Busy km: ways on ordinary roads within 18 m of a counted road of the map with over 5,000 vehicles a day.
+The file and its entry in manifest.json are written to --data. The result is a derived database under ODbL.
+"""
+import argparse, hashlib, json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import osmium
+from pyproj import Geod, Transformer
+from shapely import transform
+from shapely.geometry import LineString, shape
+from shapely.ops import linemerge
+from shapely.strtree import STRtree
+
+SIMPLIFY_M = 8      # largest shift of a line
+ON_ROAD_M = 18      # a way this close to a counted road is taken to be on it
+BUSY = 5000         # vehicles a day, both directions
+PAVED = {'asphalt', 'paved', 'concrete', 'paving_stones', 'concrete:plates', 'concrete:lanes', 'sett', 'chipseal', 'bricks', 'metal',
+         'wood', 'cobblestone', 'unhewn_cobblestone', 'cobblestone:flattened', 'rubber', 'tartan', 'acrylic'}
+LINKS = ('trunk', 'primary', 'secondary', 'tertiary')
+ORDINARY = {'motorway', 'unclassified', 'residential', *LINKS, *(x + '_link' for x in LINKS)}
+CLOSED = {'no', 'forestry', 'agricultural', 'private'}  # motor_vehicle values that keep through traffic out
+PAVED_BY_TYPE = ORDINARY | {'living_street', 'service', 'pedestrian', 'road', 'cycleway'}
+to_m, to_deg = Transformer.from_crs(4326, 3035, always_xy=True), Transformer.from_crs(3035, 4326, always_xy=True)
+metres = lambda g: transform(g, lambda a: np.column_stack(to_m.transform(a[:, 0], a[:, 1])))
+GEOD = Geod(ellps='WGS84')
+
+
+def read_osm(files, routes):
+    """The members of every wanted relation (relations inside relations too) and the ways they consist of."""
+    relations, ways = {}, {}
+    for f in files:
+        for o in osmium.FileProcessor(str(f), osmium.osm.RELATION).with_filter(osmium.filter.KeyFilter('route', 'superroute')):
+            members = [(m.type, m.ref) for m in o.members]
+            if len(members) >= len(relations.get(o.id, ())):  # an extract cuts what lies outside its region
+                relations[o.id] = members
+
+    def ways_of(rel, seen):
+        if rel in seen: return set()
+        seen.add(rel)
+        out = set()
+        for kind, ref in relations.get(rel, ()):
+            out |= {ref} if kind == 'w' else ways_of(ref, seen) if kind == 'r' else set()
+        return out
+    members = {r['id']: set(r.get('ways', [])).union(*(ways_of(x, set()) for x in r.get('relations', []))) for r in routes}
+    wanted = set().union(*members.values())
+    for f in files:
+        fp = osmium.FileProcessor(str(f), osmium.osm.NODE | osmium.osm.WAY).with_locations('flex_mem')
+        for w in fp.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.IdFilter(wanted)):
+            line = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
+            if len(line) > 1 and len(line) >= len(ways.get(w.id, (0, ()))[1]): ways[w.id] = (dict(w.tags), line)
+    return {k: v & ways.keys() for k, v in members.items()}, ways
+
+
+def is_paved(tags):
+    surface, highway = tags.get('surface', '').split(';')[0], tags.get('highway')
+    if surface: return surface in PAVED
+    if tags.get('tracktype'): return tags['tracktype'] == 'grade1'
+    return tags.get('smoothness') in ('excellent', 'good') or highway in PAVED_BY_TYPE
+
+
+class Counts:
+    """The traffic data already on the map."""
+    def __init__(self, data):
+        self.lines, self.roads = [], []
+        for d in json.loads((data / 'manifest.json').read_text(encoding='utf-8'))['datasets']:
+            for f in json.loads((data / d['file']).read_text(encoding='utf-8'))['features']:
+                p = f['properties']
+                value = next((p[k] for k in ('average', 'aadt_motor', 's') if p.get(k) is not None), None)
+                if value is None: continue
+                name = str(p.get('roadDisplay') or p.get('road_display') or p.get('r') or '').lstrip('0')
+                g = metres(shape(f['geometry']))
+                for line in getattr(g, 'geoms', [g]): self.lines.append(line); self.roads.append((float(value), name))
+        self.tree = STRtree(self.lines)
+
+    def on(self, line):
+        """(vehicles a day, road) of the counted road a way runs on, else None."""
+        near = [self.tree.nearest(line.interpolate(q, normalized=True)) for q in (.2, .5, .8)]
+        hits = sorted(self.roads[i] for i, q in zip(near, (.2, .5, .8)) if self.lines[i].distance(line.interpolate(q, normalized=True)) < ON_ROAD_M)
+        return hits[len(hits) // 2] if len(hits) >= 2 else None
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--osm-dir', required=True, type=Path)
+    ap.add_argument('--data', required=True, type=Path)
+    ap.add_argument('--routes', type=Path, default=Path(__file__).with_name('cycling_routes.json'))
+    a = ap.parse_args()
+    routes = json.loads(a.routes.read_text(encoding='utf-8'))
+    files = sorted(a.osm_dir.glob('*.osm.pbf'))
+    members, ways = read_osm(files, routes)
+    counts = Counts(a.data)
+    km = {w: GEOD.line_length(*zip(*line)) / 1000 for w, (_, line) in ways.items()}
+
+    facts, used_by = [], defaultdict(list)
+    for r in routes:
+        total = paved = apart = 0
+        busy = defaultdict(float)
+        for w in members[r['id']]:
+            tags, line = ways[w]
+            used_by[w].append(r['id'])
+            total += km[w]; paved += km[w] * is_paved(tags)
+            if tags.get('highway') not in ORDINARY or tags.get('motor_vehicle', tags.get('vehicle')) in CLOSED: apart += km[w]; continue
+            road = counts.on(metres(LineString(line)))
+            if road and road[0] > BUSY: busy[road[1]] += km[w]
+        if not total: raise SystemExit(f"route {r['id']}: nothing found in the OpenStreetMap extracts")
+        roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
+        facts.append({'id': r['id'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
+                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', [])})
+        print(f"{r['id']:>2} {r['name'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}")
+
+    stretches = defaultdict(list)
+    for w, ids in used_by.items(): stretches[tuple(sorted(ids))].append(metres(LineString(ways[w][1])))
+    features = []
+    for ids, lines in sorted(stretches.items()):
+        g = linemerge(lines) if len(lines) > 1 else lines[0]
+        g = transform(g.simplify(SIMPLIFY_M), lambda p: np.round(np.column_stack(to_deg.transform(p[:, 0], p[:, 1])), 5))
+        parts = sorted([[round(x, 5), round(y, 5)] for x, y in line.coords] for line in getattr(g, 'geoms', [g]))
+        features.append({'type': 'Feature', 'properties': {'r': list(ids)}, 'geometry': {'type': 'MultiLineString', 'coordinates': parts}})
+
+    out = a.data / 'cycling_routes.geojson'
+    out.write_text(json.dumps({'type': 'FeatureCollection', 'routes': facts, 'features': features}, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    raw = out.read_bytes()
+    path = a.data / 'manifest.json'
+    manifest = json.loads(path.read_text(encoding='utf-8'))
+    manifest['cycling'] = {'file': out.name, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'routes': len(facts),
+                           'source': 'OpenStreetMap contributors (ODbL), regional extracts ' + ', '.join(f.name.removesuffix('.osm.pbf') for f in files)}
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(f"{len(facts)} routes, {sum(km[w] for w in used_by):.0f} km of lines in {len(features)} features, {len(raw) / 1000:.0f} kB")
+
+
+if __name__ == '__main__':
+    main()

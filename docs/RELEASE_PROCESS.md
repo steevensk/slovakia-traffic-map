@@ -21,6 +21,7 @@ How a change gets from an idea to the live map.
    - `python3 tests/loading_test.py` (loading, links, errors, security policy; since V29.6)
    - `node tests/languages_test.mjs` (every text exists in all languages; since V29.10)
    - `python3 tests/readability_test.py` (contrast, text size, keyboard, labels that fit; since V29.10)
+   - `python3 tests/routes_test.py` (cycling routes; since V29.13)
    The GitHub workflow "Test and publish map" runs the same for production and the candidate on every pull request and every push to `main`. It publishes the site only if all tests pass. This needs Settings > Pages > Source set to "GitHub Actions"; with "Deploy from a branch" GitHub publishes without waiting for the tests.
    For a new candidate, change the folder name in the workflow (test list and public files).
 3. **Push** the folder to the repository (only with Stefan's approval).
