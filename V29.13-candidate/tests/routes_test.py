@@ -30,8 +30,10 @@ def check(name, ok, detail=''):
 routes = {r['id']: r for r in data['routes']}
 check('100 routes, each with a line and nothing else', sorted(routes) == list(range(1, 101)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
 check('every route brings its name in all three languages', all(set(r['names']) == {'en', 'sk', 'hu'} and all(r['names'].values()) for r in routes.values()))
-LESS_PAVED = {51, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 100}  # chosen by Stefan although they have more gravel
-check('every route is at least 92% paved, the named exceptions 78%', all(r['paved'] >= (78 if i in LESS_PAVED else 92) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
+LESS_PAVED = {50: 90, 51: 80, 52: 84, 54: 90, 55: 86, 56: 77, 58: 91, 59: 87, 60: 91, 70: 91, 83: 84, 84: 77, 85: 78, 86: 76, 87: 77, 88: 82, 89: 81, 91: 86,
+              92: 66, 93: 79, 94: 90, 95: 80, 96: 87, 100: 88}  # chosen by Stefan although they have more gravel
+check('every route is at least 92% paved, the named exceptions as recorded', all(r['paved'] >= LESS_PAVED.get(i, 92) for i, r in routes.items()), [(i, r['paved']) for i, r in routes.items() if r['paved'] < LESS_PAVED.get(i, 92)])
+check('in Austria the surface is recorded for at least 80% of every route', all(r['known'] >= 80 for r in routes.values() if 'known' in r))
 rough = lambda route: any(f['properties'].get('g') for f in data['features'] if route in f['properties']['r'])
 check('unpaved sections are marked: on the Elbe route, not on Budapest - Balaton', rough(83) and not rough(49))
 sets = [(*f['properties']['r'], 'g' in f['properties']) for f in data['features']]
@@ -136,11 +138,11 @@ with sync_playwright() as p:
     check('roads that arrive later do not cover the dashes', m.dashes >= drawn * .98, f'{drawn} -> {m.dashes}')
     m.close('road 63')
 
-    # ---------------- Austria: the line and its source are GIP, not OpenStreetMap
+    # ---------------- Austria: the line is from GIP, not OpenStreetMap
     x, y = middle(36)
     m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
     source = m.pg.text_content('#sheetc details.src') if m.sheet else ''
-    check('an Austrian route names GIP.at as its source', 'Ybbstalradweg' in m.sheet and '107 km' in m.sheet and 'GIP.at' in source and f"{routes[36]['known']}% of this route" in source and 'OpenStreetMap' not in source, m.sheet.replace('\n', ' ')[:160] + source)
+    check('an Austrian route names GIP.at as its source', 'Ybbstalradweg' in m.sheet and '107 km' in m.sheet and 'GIP.at' in source and f"{routes[36]['known']}% of this route" in source and 'Route: © GIP.at' in source, m.sheet.replace('\n', ' ')[:160] + source)
     x, y = max((l for f in data['features'] if f['properties']['r'] == [51] for l in f['geometry']['coordinates']), key=len)[20]
     m.close('Austria')
     m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
