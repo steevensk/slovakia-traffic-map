@@ -1,7 +1,8 @@
-# Traffic Map for Cyclists: extension for Ride with GPS (0.5.0)
+# Traffic Map for Cyclists: extension for Ride with GPS (0.6.0)
 
 Shows the traffic of the [map](https://steevensk.github.io/slovakia-traffic-map/) and its hand-picked cycling routes as layers on ridewithgps.com: Slovakia, Czechia, Hungary, southern Poland and Austria (incomplete, off at first, as on the map). Google base maps are left out (Stefan, 26 December 2026): Ride with GPS draws layers of extensions only on its other maps.
 
+- **0.6.0** (26 December 2026, trial): "Route summary" in the settings window of a saved route: kilometres per colour, on paths and without a count, and the busiest stretches, for the chosen day. "Busy roads only" became "Highlight busy roads": calm roads stay thin and faint instead of vanishing, because a hidden road looked like a missing one (Stefan, I/13 at the weekend).
 - **0.5.0** (26 December 2026): hold Shift and point at a road for its number, rating, vehicles and heavy vehicles, for the chosen day. The window shows only the controls, the colours and one link; explanations are tooltips, the sources are in the map's own credit line and on the full map.
 - **0.4.0** (26 December 2026): average, workday or weekend traffic; "Busy roads only", from the band Busy (yellow) up; the button "Traffic is on / off" hides all layers and brings the same ones back.
 - **0.3.0** (26 December 2026): line strength 45% at first; the button is called "Traffic settings" and closes its window on the second click.
@@ -19,11 +20,12 @@ To update, replace the files in the folder, press the reload arrow of the extens
 
 ## How it works
 
-- `content.js` uses only the official [Browser Extension Map API](https://ridewithgps.com/api/v1/doc/browser_extensions/overview), version 1. With any other version it switches itself off.
+- `content.js` uses the official [Browser Extension Map API](https://ridewithgps.com/api/v1/doc/browser_extensions/overview), version 1; only the route summary goes beyond it. With any other version it switches itself off.
 - Roads and routes come from `data/` of the live map. Changing the file names or their fields there breaks the extension.
 - The rating is the map's own, for the yearly average, workdays and weekends, written as a map expression. The factors for Slovakia and Hungary are copied from `js/config.js`; if they change there, `tests/ratings_test.mjs` fails.
 - Road details: the interface reports no clicks or pointer on the map, and a click in the planner adds a route point. So the place under the pointer is worked out from `getViewport()` and the size of the map's canvas, and the roads near it are looked up in the same data files. It works on turned maps, not on tilted ones. The only thing used outside the official interface is where the largest `<canvas>` under the pointer lies.
-- The extension asks for no permissions and sends nothing. It keeps the switches and settings in the browser.
+- Route summary: Ride with GPS offers extensions no official way to read a route. The page's own file `/routes/<number>.json` is asked, with the rider's own sign-in; it is undocumented and may change. It holds the route as last saved, not changes since. If it fails, the window says so, and an exported GPX file is the planned replacement. The route is compared with the road lines every 25 m: at most 25 m away (10 m on streets) and less than 30 degrees apart; points that Ride with GPS marks as paths are never counted as road; less than 100 m on a road is ignored. Measured on OpenStreetMap ways over 500 m in Slovakia: 96% of the length of counted roads is found, 99% of it under the right number.
+- The extension asks for no permissions and sends the route nowhere. It keeps the switches and settings in the browser.
 
 ## Tests
 

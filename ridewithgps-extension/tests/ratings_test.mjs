@@ -1,5 +1,5 @@
 // Compares the rating drawn by the extension with the map's own rating, section by section, and validates the layers.
-// Also for workdays and weekends, and with "Busy roads only".
+// Also for workdays and weekends, and with "Highlight busy roads", where calm roads are faint and have no number.
 // Usage: node tests/ratings_test.mjs <folder of @maplibre/maplibre-gl-style-spec>
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -26,22 +26,24 @@ const seen = new Set(), hex = c => c && '#' + [c.r, c.g, c.b].map(x => Math.roun
 for (const overlay of overlays.filter(o => o.id.startsWith('traffic-'))) for (const [source, { data: url }] of Object.entries(overlay.sources)) {
   const file = url.split('/').pop(), adapter = Object.entries(FILES).find(([k]) => file.startsWith(k))[1]; seen.add(adapter);
   const layers = overlay.layers.filter(l => l.source === source).map(l => ({ kind: l.id.split('-')[0], show: spec.featureFilter(l.filter, 'filter'),
+    opacity: l.type === 'line' && spec.createExpression(l.paint['line-opacity'], 'line-opacity', spec.latest.paint_line['line-opacity']).value,
     colour: l.type === 'line' && spec.createExpression(l.paint['line-color'], 'line-color', spec.latest.paint_line['line-color']).value,
     text: l.type === 'symbol' && spec.createExpression(l.layout['text-field'], 'text-field', spec.latest.layout_symbol['text-field']).value }));
   for (const f of JSON.parse(readFileSync(new URL('data/' + file, root), 'utf8')).features) {
     const n = { ...ADAPTERS[adapter](f.properties), country: adapter.slice(0, 2) }, feature = { type: 2, properties: f.properties }, at = { zoom: 12 };
     const on = kind => layers.filter(l => l.kind === kind && l.show.filter(at, feature));
-    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null && !(busy && bandIndexFor(n, day, true) < 4) ? [CYCLE_BANDS[bandIndexFor(n, day, true)].color] : [];
+    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null ? [CYCLE_BANDS[bandIndexFor(n, day, true)].color] : [];
     const right = ['road', 'open'].every(kind => String(on(kind).map(l => hex(l.colour.evaluate(at, feature)))) === String(wanted));
+    const faint = busy && wanted.length > 0 && bandIndexFor(n, day, true) < 4, full = kind => on(kind).every(l => (l.opacity.evaluate(at, feature) < .42) === faint);
     const text = on('number').map(l => String(l.text.evaluate(at, feature)).replace(/,/g, ''));
     checked++;
-    const data = inside.COUNTRIES.flatMap(c => c.files).find(d => d.file === file), d = inside.detailsOf(data, f.properties, { day, busy }), v = valuesFor(n, day);
+    const data = inside.COUNTRIES.flatMap(c => c.files).find(d => d.file === file), d = inside.detailsOf(data, f.properties, { day }), v = valuesFor(n, day);
     const same = wanted.length ? d && CYCLE_BANDS[d.band].color === wanted[0] && Math.abs(d.total - v.total) < .01 && (v.heavy === null ? !d.heavy : Math.abs(d.heavy - v.heavy) < .01) && d.road && !/undefined|null/.test(d.road) : !d;
     if (!same && bad++ < 10) console.log('DETAILS', day, adapter, n.road, d, v, wanted);
-    if (!right || text.length !== wanted.length || (text.length && Math.abs(text[0] - valuesFor(n, day).total) > .51)) { if (bad++ < 10) console.log(day, adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
+    if (!right || !full('road') || !full('open') || on('halo').length !== (faint ? 0 : wanted.length) || text.length !== (faint ? 0 : wanted.length) || (text.length && Math.abs(text[0] - valuesFor(n, day).total) > .51)) { if (bad++ < 10) console.log(day, adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
   }
 }
 if (seen.size !== Object.keys(FILES).length) { bad++; console.log('MISSING FILES', [...seen]); }
 }
-console.log(`${checked} ratings checked (average, workday, weekend, busy only), ${bad} problems`);
+console.log(`${checked} ratings checked (average, workday, weekend, busy roads highlighted), ${bad} problems`);
 process.exit(bad ? 1 : 0);

@@ -1,4 +1,4 @@
-// Traffic Map for Cyclists on Ride with GPS. Uses only the official Browser Extension Map API:
+// Traffic Map for Cyclists on Ride with GPS. Uses the official Browser Extension Map API (only the route summary reads a saved route besides it):
 // https://ridewithgps.com/api/v1/doc/browser_extensions/overview
 // It runs in the page's own JavaScript world, so everything stays inside this function.
 (() => {
@@ -15,7 +15,7 @@
   ];
   const ROUTE = '#7b2cbf';
   const DAYS = { AVG: 'Average', WORK: 'Workday', WEEKEND: 'Weekend' };
-  const FIRST_BUSY = 4; // "Busy roads only" shows the bands from Busy up
+  const FIRST_BUSY = 4; // "Highlight busy roads": the bands from Busy up
 
   // The data files of the live map. Each has its own field names, so the total, the heavy vehicles and the class (I, II, III) are read
   // by a map expression of its own, which does the same as the map's adapters (js/data.js).
@@ -76,7 +76,7 @@
   // Smaller roads appear when zoomed in, as on the map: [class, first zoom, width at that zoom, at zoom 10 and at zoom 12].
   const CLASSES = [['III', 7, 1, 3.5, 5], ['II', 5, 1.2, 4.2, 6], ['I', 0, 1.6, 5, 7]];
   // From here on a road is drawn as two coloured edges, so the road itself and the rider's route stay visible between them.
-  const OPEN = 12;
+  const OPEN = 12, FAINT = .6;
   const byZoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
 
   // look: what the rider chose in the window: { strength: 30 to 100, day, busy }. The narrow edges get a little more, because thin lines look paler.
@@ -87,18 +87,20 @@
       sources[source] = { type: 'geojson', data: `${SITE}data/${data.file}`, attribution: country.credit };
       const values = data.day?.[look.day]?.(data) ?? data, band = bandOf(values);
       const colour = ['match', band, ...BANDS.slice(0, -1).flatMap(([, c], b) => [b, c]), BANDS.at(-1)[1]];
-      const counted = ['all', ['==', ['typeof', data.total], 'number'], ...(look.busy ? [['>=', band, FIRST_BUSY]] : [])];
+      const counted = ['==', ['typeof', data.total], 'number'], isBusy = ['>=', band, FIRST_BUSY];
+      // "Highlight busy roads": calm roads stay, thin and faint and without numbers, so they do not look like roads without a count.
+      const calm = (full, faint) => look.busy ? ['case', isBusy, full, faint] : full, lead = look.busy ? ['all', counted, isBusy] : counted;
       for (const [cls, from, first, near, close] of CLASSES) {
         const road = { type: 'line', source, filter: ['all', counted, ['==', data.cls, cls]], layout: { 'line-join': 'round' } }, start = Math.max(5, from);
-        below.push({ ...road, id: `halo-${cls}-${i}`, minzoom: from, maxzoom: OPEN,
+        below.push({ ...road, filter: ['all', lead, ['==', data.cls, cls]], id: `halo-${cls}-${i}`, minzoom: from, maxzoom: OPEN,
           paint: { 'line-color': '#ffffff', 'line-opacity': .7 * strength, 'line-width': byZoom(start, first + 1.5, 10, near + 2, OPEN, close + 2) } });
         above.push({ ...road, id: `road-${cls}-${i}`, minzoom: from, maxzoom: OPEN,
-          paint: { 'line-color': colour, 'line-opacity': strength, 'line-width': byZoom(start, first, 10, near, OPEN, close) } });
+          paint: { 'line-color': colour, 'line-opacity': calm(strength, FAINT * strength), 'line-width': byZoom(start, calm(first, first / 2), 10, calm(near, near / 2), OPEN, calm(close, close / 2)) } });
         above.push({ ...road, id: `open-${cls}-${i}`, minzoom: OPEN,
-          paint: { 'line-color': colour, 'line-opacity': Math.sqrt(strength), 'line-width': byZoom(OPEN, 3.5, 15, 5), 'line-gap-width': byZoom(OPEN, 8, 15, 14, 18, 26) } });
+          paint: { 'line-color': colour, 'line-opacity': calm(Math.sqrt(strength), FAINT * Math.sqrt(strength)), 'line-width': byZoom(OPEN, calm(3.5, 1.8), 15, calm(5, 2.5)), 'line-gap-width': byZoom(OPEN, 8, 15, 14, 18, 26) } });
       }
       numbers.push({
-        id: `number-${i}`, type: 'symbol', source, minzoom: 11, filter: ['all', counted, ['in', data.cls, ['literal', ['I', 'II', 'III']]]],
+        id: `number-${i}`, type: 'symbol', source, minzoom: 11, filter: ['all', lead, ['in', data.cls, ['literal', ['I', 'II', 'III']]]],
         // Beside the road once its middle is open.
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['number-format', values.total, { locale: 'en-US', 'max-fraction-digits': 0 }], 'text-size': 13,
           'text-offset': ['step', ['zoom'], ['literal', [0, 0]], OPEN, ['literal', [0, 1.4]], 15, ['literal', [0, 1.8]]] },
@@ -162,7 +164,6 @@
     const cls = valueOf(data.cls, p), day = data.day?.[look.day]?.(data), values = day ?? data;
     if (typeof valueOf(data.total, p) !== 'number' || !CLASSES.some(c => c[0] === cls)) return null;
     const band = valueOf(bandOf(values), p), total = valueOf(values.total, p), heavy = valueOf(values.heavy, p);
-    if (look.busy && band < FIRST_BUSY) return null;
     // A road without a value of its own for the day keeps the average, and says so.
     const average = look.day === 'AVG' || !day || (!data.estimated && total === valueOf(data.total, p));
     return { cls, band, total, heavy: 'heavyCount' in p && p.heavyCount === null ? null : heavy, road: data.road(p), when: average ? 'yearly average' : DAYS[look.day].toLowerCase() + (data.estimated ? ', estimate' : '') };
@@ -255,6 +256,79 @@
     addEventListener('blur', () => hold(false));
   }
 
+  // Route summary (trial): how much traffic a saved route meets. Ride with GPS has no official way for extensions to read a route,
+  // so the page's own address of the saved route is asked, with the rider's own sign-in. Nothing is sent anywhere else.
+  const AREAS = [ // west, south, east, north of each country's data, so that only the files that a route needs are read
+    ['traffic-sk', 16.8, 47.7, 22.6, 49.7], ['traffic-cz', 12, 48.5, 18.9, 51.1], ['traffic-hu', 16.1, 45.7, 22.9, 48.6], ['traffic-pl', 16.8, 49, 23.5, 51.2], ['traffic-at', 9.5, 46.4, 17.2, 49.1]
+  ];
+  const STEP = 25, REACH = 25, NEAR_STREET = 10, SHORT = 100; // metres
+  // Road types of the route points (https://ridewithgps.com/api/v1/doc/reference/surface_and_road_types).
+  const PATHS = new Set([14, 15, 21, 22, 25, 28]), STREETS = new Set([6, 12, 13]); // pedestrian, track, footway, bridleway, path, cycleway; residential, living street, service
+  const routeHere = () => /^\/routes\/(\d+)(?:\/edit)?\/?$/.exec(location.pathname)?.[1];
+  async function savedRoute(id) {
+    const code = new URLSearchParams(location.search).get('privacy_code');
+    const answer = await fetch(`/routes/${id}.json${code ? `?privacy_code=${encodeURIComponent(code)}` : ''}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!answer.ok) throw new Error(`answer ${answer.status}`);
+    const data = await answer.json().catch(() => { throw new Error('not a route file'); });
+    const points = ((data.route ?? data).track_points ?? []).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    if (points.length < 2) throw new Error('no points in it');
+    return points;
+  }
+  // The route in steps of about 25 m, each with the counted road it follows: { at, metres, path, road: { p, data } or null }.
+  async function followRoads(points) {
+    const steps = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = mercator(points[i - 1].x, points[i - 1].y), b = mercator(points[i].x, points[i].y), dx = b[0] - a[0], dy = b[1] - a[1];
+      const size = 40075016.7 * Math.cos((points[i - 1].y + points[i].y) * Math.PI / 360), metres = Math.hypot(dx, dy) * size, n = Math.ceil(metres / STEP), type = points[i].R ?? points[i - 1].R;
+      for (let k = 0; k < n; k++) steps.push({ at: [a[0] + dx * (k + .5) / n, a[1] + dy * (k + .5) / n], angle: Math.atan2(dy, dx), size, metres: metres / n, path: PATHS.has(type), reach: STREETS.has(type) ? NEAR_STREET : REACH, best: Infinity, road: null });
+    }
+    // Steps by squares of the map, so that each road is compared only with the steps next to it.
+    const CELL = 1e-5, cells = new Map(), key = (x, y) => x * 1e6 + y, cell = v => Math.floor(v / CELL);
+    for (const s of steps) if (!s.path) { const k = key(cell(s.at[0]), cell(s.at[1])); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(s); }
+    let west = 180, south = 90, east = -180, north = -90;
+    for (const { x, y } of points) { west = Math.min(west, x); east = Math.max(east, x); south = Math.min(south, y); north = Math.max(north, y); }
+    const [left, top] = mercator(west, north), [right, bottom] = mercator(east, south), edge = REACH / (40075016.7 * Math.cos(Math.max(Math.abs(south), Math.abs(north)) * Math.PI / 180));
+    const files = AREAS.filter(a => west < a[3] && east > a[1] && south < a[4] && north > a[2]).flatMap(a => COUNTRIES.find(c => c.id === a[0]).files);
+    const all = await Promise.all(files.map(f => roadsOf(f.file)));
+    all.forEach((roads, i) => { for (const { p, box, lines } of roads) {
+      if (right < box[0] - edge || left > box[2] + edge || bottom < box[1] - edge || top > box[3] + edge) continue;
+      if (!detailsOf(files[i], p, { day: 'AVG' })) continue; // drawn on the map, that is, counted
+      const road = { p, data: files[i] };
+      for (const line of lines) for (let j = 1; j < line.length; j++) {
+        const a = line[j - 1], b = line[j], angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        for (let cx = cell(Math.min(a[0], b[0]) - edge); cx <= cell(Math.max(a[0], b[0]) + edge); cx++) for (let cy = cell(Math.min(a[1], b[1]) - edge); cy <= cell(Math.max(a[1], b[1]) + edge); cy++) {
+          for (const s of cells.get(key(cx, cy)) ?? []) {
+            if (Math.abs(Math.sin(angle - s.angle)) > .5) continue; // more than 30 degrees apart: a crossing
+            const d = distance(s.at, [[a, b]]) * s.size;
+            if (d <= s.reach && d < s.best) { s.best = d; s.road = road; }
+          }
+        }
+      }
+    } });
+    // Short holes on one road are filled, and touching a road for less than 100 m is not riding on it.
+    const runs = test => { const found = []; let from = -1, sum = 0; steps.forEach((s, i) => { if (test(s)) { if (from < 0) { from = i; sum = 0; } sum += s.metres; } else if (from >= 0) { found.push([from, i, sum]); from = -1; } }); if (from >= 0) found.push([from, steps.length, sum]); return found; };
+    const name = s => s?.road && s.road.data.road(s.road.p);
+    for (const [from, to, metres] of runs(s => !s.road)) if (metres < SHORT && name(steps[from - 1]) && name(steps[from - 1]) === name(steps[to]) && !steps.slice(from, to).some(s => s.path)) for (let i = from; i < to; i++) steps[i].road = steps[from - 1].road;
+    for (const [from, to, metres] of runs(s => s.road)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].road = null;
+    return steps;
+  }
+  // Metres per band, on paths and without a count, and the stretches on busy roads, worst first.
+  function summaryOf(steps, day) {
+    const bands = BANDS.map(() => 0), found = new Map(), stretches = []; let path = 0, unknown = 0, total = 0, last = null;
+    for (const { metres, road, path: onPath } of steps) {
+      if (road && !found.has(road)) found.set(road, detailsOf(road.data, road.p, { day }));
+      const d = road && found.get(road);
+      if (d) bands[d.band] += metres; else if (onPath) path += metres; else unknown += metres;
+      if (d && d.band >= FIRST_BUSY) {
+        // One stretch per road and colour; interruptions of up to 100 m do not cut it.
+        if (!last || last.road !== d.road || last.band !== d.band || total - last.to > SHORT) stretches.push(last = { road: d.road, band: d.band, from: total, to: total });
+        last.to = total + metres;
+      }
+      total += metres;
+    }
+    return { total, bands, path, unknown, stretches: stretches.sort((a, b) => b.band - a.band || (b.to - b.from) - (a.to - a.from)) };
+  }
+
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is off: the settings last until the page closes */ } };
 
@@ -274,7 +348,7 @@
       host = el('div', '', `position:fixed;z-index:2147483000;top:${Math.min(anchor.bottom + 8, innerHeight - 120)}px;right:${Math.max(8, innerWidth - anchor.right)}px`);
       const root = host.attachShadow({ mode: 'open' }), box = el('div');
       const css = el('style', `div.box{font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0005;padding:12px 14px;width:230px;max-height:70vh;overflow:auto}
-        ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
+        ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}.box>[hidden]{display:none}button{display:block;width:100%;margin:0 0 8px;padding:5px;font:inherit;color:#1b2631;background:#eef2f6;border:1px solid #b9c4ce;border-radius:5px;cursor:pointer}button:disabled{color:#5a6672;cursor:default}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
       box.className = 'box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', NAME); box.tabIndex = -1;
       if (map.getMapInfo()?.engine === 'google') { const p = el('p', 'Layers of extensions do not work on Google maps. Choose another map type, such as RWGPS Cycle.'); p.className = 'hint'; box.append(p); }
       const label = el('label'), shown = el('span', `Line strength: ${look.strength}%`), slider = el('input');
@@ -289,7 +363,7 @@
       }
       const only = el('label'), busy = el('input'); only.className = 'check';
       Object.assign(busy, { type: 'checkbox', checked: look.busy }); busy.addEventListener('change', () => { look.busy = busy.checked; onChange(); });
-      only.append(busy, el('span', 'Busy roads only')); only.title = 'Hides the blue and green roads';
+      only.append(busy, el('span', 'Highlight busy roads')); only.title = 'Makes the blue and green roads thin and faint';
       box.append(days, only, label);
       days.title = 'Workday and weekend are estimates in Slovakia, Czechia and Hungary. Roads without such values keep the average.';
       const unit = el('b', 'Vehicles per day'); unit.title = 'Many trucks and buses move a road up to three colours higher.'; box.append(unit);
@@ -298,6 +372,32 @@
       const route = el('li'); route.append(el('i', '', `background:${ROUTE};height:3px`), el('span', 'Cycling route'), el('span', 'dashed: unpaved', 'margin-left:auto;color:#5a6672')); list.append(route);
       const tip = el('p', 'Hold Shift and point at a road for details.');
       box.append(list, tip);
+      const rest = [only, label, unit, list, tip], sum = el('button', 'Route summary'), report = el('div'), id = routeHere(); let steps = null;
+      sum.type = 'button'; sum.disabled = !id; sum.title = id ? 'How much of the route, as last saved, follows roads with traffic counts' : 'Save the route first';
+      const km = metres => metres < 9950 ? (metres / 1000).toFixed(1) : String(Math.round(metres / 1000));
+      const write = () => {
+        const s = summaryOf(steps, look.day), rows = el('ul'), bar = el('div', '', 'display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 8px');
+        const row = (colour, name, metres, title) => { if (metres < 50) return; const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', `${km(metres)} km`, 'margin-left:auto')); if (title) li.title = title; rows.append(li); bar.append(el('div', '', `background:${colour};flex:${metres} 0 0`)); };
+        BANDS.forEach(([, colour, name], i) => row(colour, name, s.bands[i])); row(ROUTE, 'Paths and tracks', s.path); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
+        report.replaceChildren(el('b', `Saved route: ${km(s.total)} km`), bar, rows);
+        if (s.stretches.length) {
+          const worst = el('ul'); report.append(el('b', 'Busiest stretches'), worst);
+          for (const t of s.stretches.slice(0, 5)) { const li = el('li'); li.append(el('i', '', `background:${BANDS[t.band][1]}`), el('span', t.road), el('span', `km ${(t.from / 1000).toFixed(1)}–${(t.to / 1000).toFixed(1)}`, 'margin-left:auto;color:#5a6672')); li.title = BANDS[t.band][2]; worst.append(li); }
+        }
+      };
+      sum.addEventListener('click', async () => {
+        if (!report.hidden && report.isConnected) { report.remove(); rest.forEach(n => { n.hidden = false; }); sum.textContent = 'Route summary'; steps = null; return; }
+        sum.disabled = true; sum.textContent = 'Reading the route…'; let failed = '';
+        try {
+          const points = await savedRoute(id).catch(e => { throw new Error(`The saved route could not be read (${e.message}).`); });
+          steps = await followRoads(points).catch(() => { throw new Error('The traffic data could not be loaded.'); });
+        } catch (e) { failed = e.message; }
+        sum.disabled = false;
+        if (failed) { steps = null; report.replaceChildren(el('p', failed)); sum.textContent = 'Back'; } else { write(); sum.textContent = 'Back'; }
+        rest.forEach(n => { n.hidden = true; }); days.after(report);
+      });
+      days.addEventListener('change', () => { if (steps) write(); });
+      box.append(sum);
       const link = el('a', 'Full map and sources');
       const aim = () => { // Leaflet counts zoom levels one higher than this map.
         const view = map.getViewport();
