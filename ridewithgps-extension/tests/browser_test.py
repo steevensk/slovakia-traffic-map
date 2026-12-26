@@ -32,6 +32,22 @@ FIELD = [{'x': x + .0136, 'y': y - .002, 'R': 5}]
 ROUTE = {'type': 'route', 'route': {'track_points': FIELD + beside(line, 2) + beside(line[::-1], 28)}}
 ROAD_KM = metres(line) / 1000
 
+# A place where a cycling route runs along a counted road: a point of a route within 3 m of a road's line.
+def shared():
+    marks = {}
+    for f in ROADS:
+        for l in [f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates']:
+            for a, b in zip(l, l[1:]):
+                n = max(1, int(metres([a[:2], b[:2]]) / 3))
+                for k in range(n): marks[round((a[0] + (b[0] - a[0]) * k / n) * 2e4), round((a[1] + (b[1] - a[1]) * k / n) * 3e4)] = 1
+    for f in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['features']:
+        for l in [f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates']:
+            run = 0
+            for x, y in (c[:2] for c in l):
+                run = run + 1 if (round(x * 2e4), round(y * 3e4)) in marks else 0
+                if run == 6: return x, y
+SHARED = shared()
+
 with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     c = p.chromium.launch_persistent_context(profile, headless=False, executable_path=os.environ.get('CHROME'), viewport={'width': 1300, 'height': 850},
         args=['--headless=new', f'--disable-extensions-except={EXT}', f'--load-extension={EXT}', '--use-angle=swiftshader', '--proxy-bypass-list=ridewithgps.com', '--host-resolver-rules=MAP ridewithgps.com ~NOTFOUND', '--enable-unsafe-swiftshader'])
@@ -146,6 +162,22 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     g.wait_for_function("() => ['sk', 'cz', 'hu', 'pl', 'at'].every(c => testMap.queryRenderedFeatures().some(f => f.layer.id.startsWith(`ext:x:traffic-${c}:road`)))", timeout=60000); settle(g); took = time.time() - t
     check('all five countries are drawn within 30 seconds without a graphics card', took < 30 and not g.bad and not g.evaluate('testErrors'), f'{took:.1f} s'); print(f'All countries ready after {took:.1f} s'); shot(g, 'all_countries.png'); g.close()
 
+    # cycling routes while Shift is held
+    ON_ROUTE = '''want => { const kinds = ['paved', 'unpaved'].map(k => `ext:x:cycling-routes:${k}`);
+      const near = (p, ids) => testMap.queryRenderedFeatures([[p.x - 25, p.y - 25], [p.x + 25, p.y + 25]]).some(f => ids(f.layer.id));
+      for (const f of testMap.queryRenderedFeatures().filter(f => kinds.includes(f.layer.id))) for (const c of (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).flat()) {
+        const p = testMap.project(c); if (p.x < 100 || p.x > 1000 || p.y < 100 || p.y > 750) continue;
+        const road = near(p, i => /traffic-.*:open/.test(i)); if (want === 'alone' && !road) return [p.x, p.y, [].concat(typeof f.properties.r === "string" ? JSON.parse(f.properties.r) : f.properties.r)]; } }'''
+    ROUTES = {r['id']: r for r in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['routes']}
+    g = show('at=12.5,48.155,17.15'); settle(g)
+    if not g.evaluate('testVisible["cycling-routes"]'): g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(800); settle(g)
+    def hold(px, py): g.mouse.move(px - 4, py); g.keyboard.down('Shift'); g.mouse.move(px, py); g.wait_for_timeout(1200); text = note(); return text
+    px, py, ids = g.evaluate(ON_ROUTE, 'alone'); text = hold(px, py); shot(g, 'route_details.png'); g.keyboard.up('Shift'); r = ROUTES[ids[0]]
+    check('Shift describes a cycling route', all(ROUTES[i]['names']['en'] in text for i in ids) and f"{r['km']:,} km · {r['paved']}% paved" in text and 'vehicles' not in text, (ids, text))
+    g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(300); text = hold(px, py); g.keyboard.up('Shift'); check('a route that is switched off is not described', 'Cycling route' not in text, text)
+    g.evaluate('testToggle("cycling-routes")'); lng, lat = SHARED; g.evaluate(f'void testMap.jumpTo({{ center: [{lng}, {lat}], zoom: 13 }})'); settle(g); text = hold(650, 425); shot(g, 'shared_details.png'); g.keyboard.up('Shift')
+    check('where a route and a counted road lie together, both are described', 'Cycling route' in text and 'vehicles a day' in text, text)
+    check('no errors with the routes', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
     # the summary of a saved route
     window_text = lambda g: g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')?.innerText).find(Boolean) || ''")
     g = show(); settle(g); g.click('#bar button:last-child')

@@ -178,14 +178,14 @@
     const angle = view.bearing * Math.PI / 180, dx = x - rect.left - rect.width / 2, dy = y - rect.top - rect.height / 2;
     return { at: [(left + right) / 2 + (dx * Math.cos(angle) - dy * Math.sin(angle)) / scale, (top + bottom) / 2 + (dx * Math.sin(angle) + dy * Math.cos(angle)) / scale], scale };
   }
-  const loaded = new Map(); // file name: promise of its roads, [{ p, box, lines }] in Mercator coordinates
+  const loaded = new Map(); // file name: promise of its roads, [{ p, box, lines }] in Mercator coordinates; for the cycling routes also their list, routes
   function roadsOf(file) {
-    if (!loaded.has(file)) loaded.set(file, fetch(`${SITE}data/${file}`).then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))).then(({ features }) => features.map(f => {
+    if (!loaded.has(file)) loaded.set(file, fetch(`${SITE}data/${file}`).then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))).then(({ features, routes }) => Object.assign(features.map(f => {
       const lines = (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(l => l.map(c => mercator(c[0], c[1])));
       const box = [Infinity, Infinity, -Infinity, -Infinity];
       for (const l of lines) for (const [x, y] of l) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
       return { p: f.properties, box, lines };
-    })).catch(e => { loaded.delete(file); throw e; }));
+    }), { routes })).catch(e => { loaded.delete(file); throw e; }));
     return loaded.get(file);
   }
   function distance([x, y], lines) {
@@ -195,6 +195,21 @@
       best = Math.min(best, Math.hypot(x - ax - t * bx, y - ay - t * by));
     }
     return best;
+  }
+  // The nearest road and the cycling routes under the pointer. Both, where they lie together; otherwise only the nearer one.
+  async function detailsAt(place, zoom, look, { countries, routes }) {
+    const [road, trail] = await Promise.all([nearestRoad(place, zoom, look, countries), routes ? nearestRoutes(place, zoom).catch(() => ({ failed: true })) : null]);
+    if (road?.failed || trail?.failed || !road || !trail) return { road, trail };
+    const together = Math.max(6, 12 * place.scale / (40075016.7 / Math.cosh(Math.PI * (1 - 2 * place.at[1])))); // 6 pixels, or 12 m when zoomed in
+    return { road: road.away <= trail.away + together ? road : null, trail: trail.away <= road.away + together ? trail : null };
+  }
+  async function nearestRoutes({ at, scale }, zoom) {
+    const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at, parts = await roadsOf('cycling_routes.geojson'); let best = null, near = reach;
+    for (const { p, box, lines } of parts) {
+      if (x < box[0] - reach || x > box[2] + reach || y < box[1] - reach || y > box[3] + reach) continue;
+      const d = distance(at, lines); if (d < near) { best = p; near = d; }
+    }
+    return best && { away: near * scale, unpaved: best.g === 1, routes: best.r.map(id => parts.routes.find(r => r.id === id)) };
   }
   async function nearestRoad({ at, scale }, zoom, look, countries) {
     const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at;
@@ -206,18 +221,24 @@
       const found = detailsOf(files[i], p, look);
       if (found && zoom >= CLASSES.find(c => c[0] === found.cls)[1]) { best = found; near = d; }
     } });
+    if (best) best.away = near * scale;
     return best || (all.some(a => a.status === 'rejected') ? { failed: true } : null);
   }
-  function roadDetails(map, look, shownCountries) {
+  function roadDetails(map, look, shownLayers) {
     let host = null, x = 0, y = 0, turn = 0, waiting = false;
     const hide = () => { turn++; host?.remove(); host = null; };
-    function show(lines, colour) {
+    // parts: one block per road or route, { lines, colour }.
+    function show(parts) {
       host?.remove();
       host = document.createElement('div'); host.style.cssText = 'position:fixed;z-index:2147483000;pointer-events:none;left:0;top:0';
       const root = host.attachShadow({ mode: 'open' }), box = document.createElement('div');
-      box.style.cssText = 'font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:6px;box-shadow:0 2px 10px #0005;padding:7px 10px;white-space:nowrap' + (colour ? `;border-left:6px solid ${colour}` : '');
+      box.style.cssText = 'font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:6px;box-shadow:0 2px 10px #0005;overflow:hidden;width:max-content;max-width:min(330px,80vw)';
       box.setAttribute('role', 'status');
-      lines.forEach((text, i) => { const n = document.createElement('div'); n.textContent = text; if (!i && colour) n.style.fontWeight = '600'; box.append(n); });
+      parts.forEach(({ lines, colour }, k) => {
+        const part = document.createElement('div'); part.style.cssText = `padding:7px 10px${colour ? `;border-left:6px solid ${colour}` : ''}${k ? ';border-top:1px solid #dde3e8' : ''}`;
+        lines.forEach((text, i) => { const n = document.createElement('div'); n.textContent = text; if (!i && colour) n.style.fontWeight = '600'; part.append(n); });
+        box.append(part);
+      });
       root.append(box); document.body.append(host);
       const { width, height } = box.getBoundingClientRect();
       host.style.left = `${x + 18 + width > innerWidth ? x - 18 - width : x + 18}px`; host.style.top = `${Math.max(4, Math.min(y + 14, innerHeight - height - 4))}px`;
@@ -231,18 +252,20 @@
       return null;
     }
     async function inspect() {
-      const mine = ++turn, canvas = canvasHere(), view = canvas && map.getViewport(), countries = shownCountries();
-      if (!view || !countries.length || map.getMapInfo()?.engine === 'google') return hide();
-      if (view.pitch > .5) return show(['Road details work only while the map is not tilted']);
-      const late = setTimeout(() => { if (mine === turn) show(['Loading…']); }, 250);
-      const road = await nearestRoad(placeUnder(canvas.getBoundingClientRect(), view, x, y), view.zoom, look, countries);
+      const mine = ++turn, canvas = canvasHere(), view = canvas && map.getViewport(), layers = shownLayers(), say = text => show([{ lines: [text] }]);
+      if (!view || !(layers.countries.length || layers.routes) || map.getMapInfo()?.engine === 'google') return hide();
+      if (view.pitch > .5) return say('Details work only while the map is not tilted');
+      const late = setTimeout(() => { if (mine === turn) say('Loading…'); }, 250);
+      const { road, trail } = await detailsAt(placeUnder(canvas.getBoundingClientRect(), view, x, y), view.zoom, look, layers);
       clearTimeout(late);
       if (mine !== turn) return;
-      if (!road) return hide();
-      if (road.failed) return show(['The traffic data could not be loaded']);
-      const n = v => Math.round(v).toLocaleString('en-US');
-      show([`${road.road} · ${BANDS[road.band][2]}`, `${n(road.total)} vehicles a day (${road.when})`,
-        road.heavy === null ? 'Heavy vehicles: not known' : `${n(road.heavy)} heavy vehicles (${Math.round(100 * road.heavy / (road.total || 1))}%)`], BANDS[road.band][1]);
+      if (!road && !trail) return hide();
+      const n = v => Math.round(v).toLocaleString('en-US'), parts = [];
+      if (road?.failed || trail?.failed) parts.push({ lines: ['Some data could not be loaded'] });
+      if (road && !road.failed) parts.push({ colour: BANDS[road.band][1], lines: [`${road.road} · ${BANDS[road.band][2]}`, `${n(road.total)} vehicles a day (${road.when})`,
+        road.heavy === null ? 'Heavy vehicles: not known' : `${n(road.heavy)} heavy vehicles (${Math.round(100 * road.heavy / (road.total || 1))}%)`] });
+      if (trail && !trail.failed) for (const r of trail.routes) parts.push({ colour: ROUTE, lines: [r.names.en, `Cycling route · ${n(r.km)} km · ${r.paved}% paved${trail.unpaved ? ' · unpaved here' : ''}`] });
+      show(parts);
     }
     const writing = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a?.isContentEditable || a?.tagName === 'TEXTAREA' || (a?.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(a.type)); };
     // At most once per frame.
@@ -370,7 +393,7 @@
       const list = el('ul');
       BANDS.forEach(([, colour, name], i) => { const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', range(i), 'margin-left:auto;color:#5a6672')); list.append(li); });
       const route = el('li'); route.append(el('i', '', `background:${ROUTE};height:3px`), el('span', 'Cycling route'), el('span', 'dashed: unpaved', 'margin-left:auto;color:#5a6672')); list.append(route);
-      const tip = el('p', 'Hold Shift and point at a road for details.');
+      const tip = el('p', 'Hold Shift and point at a road or route for details.');
       box.append(list, tip);
       const rest = [only, label, unit, list, tip], sum = el('button', 'Route summary'), report = el('div'), id = routeHere(); let steps = null;
       sum.type = 'button'; sum.disabled = !id; sum.title = id ? 'How much of the route, as last saved, follows roads with traffic counts' : 'Save the route first';
@@ -442,7 +465,7 @@
     }
     draw(true);
     controls();
-    roadDetails(map, look, () => { const now = ext.getVisibility(); return COUNTRIES.filter(c => now[c.id]); });
+    roadDetails(map, look, () => { const now = ext.getVisibility(); return { countries: COUNTRIES.filter(c => now[c.id]), routes: now['cycling-routes'] }; });
     // Only the rider's own clicks in the Layers menu arrive here. Switching on a layer there also ends "off".
     ext.onVisibilityChange(() => { chosen = ext.getVisibility(); save(STORE, chosen); if (off) { off = false; save(OFF, off); controls(); } });
   }
