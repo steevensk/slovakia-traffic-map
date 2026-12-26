@@ -2,7 +2,7 @@
 // Under the roads lies a pale band, which takes taps; over them run thin dashes, so on a shared road both
 // the route and the traffic colour can be seen, and a tap there still opens the road's traffic.
 import { esc } from './popup.js';
-import { t, fmt } from './i18n.js';
+import { t, fmt, has, lang } from './i18n.js';
 
 let map, band, dashes, shown = false, routes = new Map();
 const SHOW_BUSY_KM = .5;
@@ -42,11 +42,11 @@ function card(r, withSource) {
   const lines = [`<div class="key"><b>${fmt(r.km)} km</b> · ${t('route.paved', { pct: r.paved })}</div>`];
   if (r.kind !== 'forest') lines.push(`<div>${t('route.apart', { pct: r.apart })}</div>`);
   lines.push(`<div>${r.busy >= SHOW_BUSY_KM ? t('route.busy', { km: Math.max(1, Math.round(r.busy)) }) + (r.roads.length ? ` (${r.roads.map(esc).join(', ')})` : '') : t('route.noBusy')}</div>`);
-  if (r.note) lines.push(`<div class="caveat">${esc(t('route.note.' + r.note, { km: r.cut }))}</div>`);
+  if (r.note && has('route.note.' + r.note)) lines.push(`<div class="caveat">${esc(t('route.note.' + r.note, { km: r.cut }))}</div>`);
   if (withSource) {
     const links = r.osm.map(id => `<a href="https://www.openstreetmap.org/relation/${Number(id)}" target="_blank" rel="noopener">${Number(id)}</a>`).join(', ');
     lines.push(`<details class="src"><summary>${t('src.heading')}</summary><div>${t(r.src === 'gip' ? 'route.source.gip' : 'route.source', { pct: r.known })}${links ? `<br>${t('route.relation')}: ${links}` : ''}</div></details>`);
   }
-  return `<div class="popup-title">${esc(t('route.' + r.id))}</div><div class="rate-row"><span class="rate route-kind">${esc(t('route.kind.' + r.kind))}</span></div>${lines.join('')}`;
+  return `<div class="popup-title">${esc(r.names[lang] ?? r.names.en)}</div><div class="rate-row"><span class="rate route-kind">${esc(t('route.kind.' + r.kind))}</span></div>${lines.join('')}`;
 }
 export const routeHtml = f => routesOf(f).map(r => card(r, true)).join('<hr>');

@@ -28,10 +28,13 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('89 routes, each with a line and nothing else', sorted(routes) == list(range(1, 90)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('90 routes, each with a line and nothing else', sorted(routes) == list(range(1, 91)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('every route brings its name in all three languages', all(set(r['names']) == {'en', 'sk', 'hu'} and all(r['names'].values()) for r in routes.values()))
 check('every route is at least 92% paved, Alpe-Adria (chosen by Stefan) 89%', all(r['paved'] >= (89 if i == 51 else 92) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
 sets = [tuple(f['properties']['r']) for f in data['features']]
 check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 1 for s in sets), [s for s in sets if len(s) > 1])
+ends = lambda route: {tuple(p) for f in data['features'] if route in f['properties']['r'] for line in f['geometry']['coordinates'] for p in line}
+check('the Danube route goes on without a gap: Rajka - Komárno and Szob - Budapest meet the Slovak part', ends(39) & ends(1) and ends(90) & ends(1))
 points = [p for f in data['features'] for line in f['geometry']['coordinates'] for p in line]
 check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(9.5 < x < 22.7 and 46.1 < y < 51.2 for x, y in points), len(points))
 

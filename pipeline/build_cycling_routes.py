@@ -5,11 +5,12 @@ pip install osmium shapely pyproj numpy
 python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --gip gip_reference_ogd.gpkg --data V29.13-candidate/data
 
 The routes are listed in pipeline/cycling_routes.json, chosen by Stefan on 25 December 2026. A route is an
-OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways. Austrian routes ("gip": a list
+OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways; "without" lists ways of the relation that are left out. Austrian routes ("gip": a list
 of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) come from the official road graph GIP.at instead. Nothing else is added.
 - A stretch used by several routes is written once, with all its routes in "r", so its line is drawn once.
 - Paved forest roads count like any other when there is good evidence for the surface (Stefan, 25 December 2026).
 - Gaps in a route stay gaps.
+- The names in the three languages go into the result, so that a browser never shows new routes with an older list of names.
 - "only": "paved" (well-known routes with too much gravel, asked for by Stefan on 26 December 2026): gravel sections over 500 m are left out,
   and so is what then remains as a piece under 3 km. "cut" in the result is the length left out.
 - Paved share: from the surface tag, otherwise from tracktype, smoothness and road type. GIP: from the surface of the piece of
@@ -66,7 +67,7 @@ def read_osm(files, routes):
         for kind, ref in relations.get(rel, ()):
             out |= {ref} if kind == 'w' else ways_of(ref, seen) if kind == 'r' else set()
         return out
-    members = {r['id']: set(r.get('ways', [])).union(*(ways_of(x, set()) for x in r.get('relations', []))) for r in routes}
+    members = {r['id']: set(r.get('ways', [])).union(*(ways_of(x, set()) for x in r.get('relations', []))) - set(r.get('without', [])) for r in routes}
     wanted = set().union(*members.values())
     for f in files:
         fp = osmium.FileProcessor(str(f), osmium.osm.NODE | osmium.osm.WAY).with_locations('flex_mem')
@@ -199,9 +200,9 @@ def main():
                     if road and road[0] > BUSY: busy[road[1]] += m / 1000
         if not total: raise SystemExit(f"route {r['id']}: nothing found in the sources")
         roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
-        facts.append({'id': r['id'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
+        facts.append({'id': r['id'], 'names': r['names'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
                       'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), **({'cut': round(cut)} if 'only' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
-        print(f"{r['id']:>2} {r['name'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}{f' left out {cut:.0f} km' if cut else ''}")
+        print(f"{r['id']:>2} {r['names']['en'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}{f' left out {cut:.0f} km' if cut else ''}")
 
     stretches = defaultdict(list)
     for w, ids in used_by.items(): stretches[tuple(sorted(ids))].append(metres(LineString(ways[w][1])))
