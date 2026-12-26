@@ -28,12 +28,12 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('48 routes, each with a line and nothing else', sorted(routes) == list(range(1, 49)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
-check('every route is at least 93% paved', all(r['paved'] >= 93 for r in routes.values()), min(r['paved'] for r in routes.values()))
+check('53 routes, each with a line and nothing else', sorted(routes) == list(range(1, 54)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('every route is at least 93% paved, Alpe-Adria (chosen by Stefan) 89%', all(r['paved'] >= (89 if i == 51 else 93) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
 sets = [tuple(f['properties']['r']) for f in data['features']]
 check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 1 for s in sets), [s for s in sets if len(s) > 1])
 points = [p for f in data['features'] for line in f['geometry']['coordinates'] for p in line]
-check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(12 < x < 22.6 and 46.6 < y < 51.2 for x, y in points), len(points))
+check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(12 < x < 22.6 and 46.4 < y < 51.2 for x, y in points), len(points))
 
 
 class Page:
@@ -134,8 +134,12 @@ with sync_playwright() as p:
     x, y = middle(36)
     m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
     source = m.pg.text_content('#sheetc details.src') if m.sheet else ''
-    check('an Austrian route names GIP.at as its source', 'Ybbstalradweg' in m.sheet and '107 km' in m.sheet and 'GIP.at' in source and 'OpenStreetMap' not in source, m.sheet.replace('\n', ' ')[:160] + source)
+    check('an Austrian route names GIP.at as its source', 'Ybbstalradweg' in m.sheet and '107 km' in m.sheet and 'GIP.at' in source and f"{routes[36]['known']}% of this route" in source and 'OpenStreetMap' not in source, m.sheet.replace('\n', ' ')[:160] + source)
+    x, y = max((l for f in data['features'] if f['properties']['r'] == [51] for l in f['geometry']['coordinates']), key=len)[20]
     m.close('Austria')
+    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
+    check('Alpe-Adria says that a train goes through the mountain', 'Alpe-Adria' in m.sheet and 'by train' in m.sheet, m.sheet.replace('\n', ' ')[:160])
+    m.close('Alpe-Adria')
 
     # ---------------- no connection
     m = Page(b, PASS, block=True)
