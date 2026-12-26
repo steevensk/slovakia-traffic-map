@@ -162,6 +162,7 @@ export default {
   'route.note.back': 'Az út a végén véget ér, visszafelé ugyanarra kell menni.',
   'route.note.train': 'Böckstein és Mallnitz között a hegyen vonattal lehet átjutni kerékpárral.',
   'route.note.bavaria': 'Kufstein és Braunau között az útvonal Bajorországon át vezet. Ez a szakasz nincs a térképen.',
+  'route.note.feistritz': 'Ratten és Birkfeld között murvás út vezet egy régi vasútvonalon. Birkfeld és Koglhof között az útvonal forgalmas úton halad. A szurdok két gázlója magas vízálláskor nem járható.',
   'route.source': 'Útvonal és burkolat: © OpenStreetMap közreműködők (ODbL), 2026. december. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás.',
   'route.source.gip': 'Útvonal és burkolat: © GIP.at (CC BY 4.0), 2026. április. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás. A burkolat az útvonal {pct}%-án ismert, a többit burkoltnak vettük. A forrás nem jelzi, mely utak vannak lezárva az autók elől, ezért a közönséges utakon kívüli arány nagyobb lehet.',
   'route.relation': 'Útvonal az OpenStreetMapen',

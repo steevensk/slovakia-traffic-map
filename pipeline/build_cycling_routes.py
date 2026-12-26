@@ -14,6 +14,8 @@ of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) 
 - Unpaved sections over 100 m are written as features of their own ("g": 1), which the map draws dashed; shorter ones count as part of the line.
 - Paved share: from the surface tag, otherwise from tracktype, smoothness and road type. GIP: from the surface of the piece of
   BIKE_INFO under the route; an unknown surface counts as paved on roads and cycle paths, not on mountain bike tracks.
+- "gravel": [from, to] marks km of an Austrian route as unpaved where GIP does not record the surface but another source does
+  (Feistritz: steiermark.com, "Der Weg ist geschottert" between Ratten and Birkfeld).
 - "Apart" share: not on an ordinary road, or on one closed to motor traffic. GIP: only on cycle paths and lanes of their own,
   because it does not say which roads are closed; the true share can be higher.
 - Busy km: ways on ordinary roads within 18 m of a counted road of the map with over 5,000 vehicles a day.
@@ -178,6 +180,11 @@ def main():
             if road and road[0] > BUSY: busy[road[1]] += km[w]
         if 'gip' in r:
             stages = [read_gip(a.gip, stage) for stage in r['gip']]
+            if 'gravel' in r:  # a section that another source calls unpaved, in km from the start of the first stage
+                a_km, b_km = r['gravel']; at = 0
+                for k, (m, _, is_path, piece, _) in enumerate(stages[0][1]):
+                    if a_km <= at < b_km: stages[0][1][k] = (m, False, is_path, piece, True)
+                    at += m / 1000
             ends = lambda g: [tuple(np.round(g.coords[i][:2])) for i in (0, -1)]
             rough = unpaved_sections({(i, k): (ends(p[3]), p[0] / 1000, p[1]) for i, (_, pieces) in enumerate(stages) for k, p in enumerate(pieces)})
             for i, (lines, pieces) in enumerate(stages):
