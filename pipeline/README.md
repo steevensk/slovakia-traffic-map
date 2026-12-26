@@ -13,7 +13,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Austria · Salzburg | `build_salzburg.py` (uses `build_lower_austria.py`, `osm_roads.py`) | Verkehrsstärken 2025 PDF + KM-Tafeln (data.gv.at) + gip_reference_ogd.gpkg + noise file | 247 of 248 counters: 112 B-road stretches (645 km), 135 L-road counters as 1 km stretches (124 km); values copied exactly |
 | Austria · other states | `build_austria_noise.py` | MajorRoadSource.gpkg (EU noise mapping 2025) + the other Austrian outputs (to skip roads they already draw) | 1,446 features, 2,052 km of busy B/L/P roads (1,559 and 2,371 km before Salzburg's counters); 2,495 town streets without a road number left out |
 | Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
-| Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1 |
+| Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1. Dolnośląskie since V29.15: 423 of 440 sections, its regional roads placed by `place_by_junctions.py` |
 | Czechia (4 regions, class I–III) | `build_czechia.py` (uses `osm_roads.py`) | ŘSD CSD 2025 V2 workbook, OSM extracts | Traffic values identical to production for all 2,335 shared sections; 1,963 placed by the script (75%), 438 lines carried over from V29.1, 66 sections new. Nine more regions added in V29.3: 4,064 of 5,423 usable sections placed (75%), using all 13 regional OSM extracts so roads continue across region borders. With `--rsd` (ŘSD census-map section ends): 7,268 of 8,025 placed in all 13 regions (90.6%), traffic values unchanged |
 | Czechia · gaps and misplaced lines | `fill_czech_gaps.py` | ŘSD CSD 2025 V2 workbook, ŘSD section lines, the 13 OSM extracts | Run after `build_czechia.py` on the map-ready file (since V29.11): 445 sections added, 99 moved, 4 removed; list in `docs/czech_added_moved_sections_v29_11.csv` |
 | Czechia · workday and weekend | `add_czech_day_values.py` | ŘSD CSD 2025 V2 workbook | Adds ŘSD's estimated workday and weekend values to the finished data file since V29.9, for all 7,397 sections. `build_czechia.py` writes the same values in a full rebuild |
@@ -63,6 +63,12 @@ Check used to judge placement: do a section's ends meet the roads named in its d
 file misses by more than 300 m at 60 ends, V29.1 at 143.
 `--carry-over` keeps the earlier line for sections the script cannot place, marked `CARRIED_OVER_V29_1` in `geometryMethod`.
 `osm_roads.py` is shared: it reads OSM roads by number, bridges short gaps (roundabouts, unnumbered town streets) at a cost, and reports how much of each line is off the numbered road.
+
+**One more region (Dolnośląskie, since V29.15).** `--regions 2 --add-to V29.15-candidate` builds only that voivodeship and adds it to the map-ready
+file; the other regions stay as they are. Then run `prepare_data.py --coverage-only`. OSM extracts: dolnoslaskie, opolskie, lubuskie and wielkopolskie from
+download.openstreetmap.fr/extracts/europe/poland/. Its regional roads are placed by `place_by_junctions.py`: a section runs through its own
+measurement point between the junctions named in its description, and its length must fit. The chainage method above drew several
+sections in the wrong place in this region, because it prolongs roads with one measurement point in either direction.
 
 ## Czechia
 

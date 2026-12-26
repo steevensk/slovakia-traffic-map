@@ -1,0 +1,18 @@
+gpr_id,road,problem,outcome
+30208,DK 5,OSM road not connected between the section ends,left out
+30228,DK 35,no official section line,left out
+02389,DW 327,100% of the line is off the numbered road,left out
+02333,DW 332,56% of the line is off the numbered road,left out
+02353,DW 333,the way found covers another section,left out
+02386,DW 333,24% of the line is off the numbered road,left out
+02066,DW 334,24% of the line is off the numbered road,left out
+02369,DW 363,100% of the line is off the numbered road,left out
+02157,DW 364,"no way along OSM roads fits the named junctions, the measurement points and the length",left out
+02174,DW 367,no 2025 count,left out
+02179,DW 369,100% of the line is off the numbered road,left out
+02393,DW 371,70% of the line is off the numbered road,left out
+02214,DW 382,"no way along OSM roads fits the named junctions, the measurement points and the length",left out
+02402,DW 382,52% of the line is off the numbered road,left out
+02397,DW 382T,48% of the line is off the numbered road,left out
+02250,DW 389,"no way along OSM roads fits the named junctions, the measurement points and the length",left out
+02332,DW 455,"no way along OSM roads fits the named junctions, the measurement points and the length",left out
