@@ -63,7 +63,10 @@ class Page:
         return r.continue_() if r.request.url.startswith(BASE) else r.abort()
 
     def until(self, condition):
-        self.pg.wait_for_function(condition, timeout=60000)
+        for _ in range(600):  # not wait_for_function(): the map's security policy blocks it
+            if self.pg.evaluate(condition): return
+            self.pg.wait_for_timeout(100)
+        raise TimeoutError(condition)
 
     def settle(self): self.pg.wait_for_timeout(700)
 
