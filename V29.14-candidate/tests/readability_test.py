@@ -175,6 +175,21 @@ with sync_playwright() as p:
     check('the legend switches to the CVD-friendly colours', pg.is_checked('#cvdPalette') and 'palette=cvd' in pg.url and pg.inner_text('#legendCvd') == 'Standard colours')
     ctx.close()
 
+    # ---------------- strength of the traffic lines (since V29.14)
+    ctx, pg = open_map(b, SK + '&routes=1', locale='sk-SK')
+    look = "() => import('./js/maplayers.js').then(m => { const r = Object.values(m.roadCanvas()._layers).filter(l => l.options.weight > 0); const o = f => Math.max(...r.filter(f).map(l => l.options.opacity)); return { road: o(l => l.feature.n && l.options.interactive), route: o(l => l.feature.properties.r) } })"
+    pg.wait_for_function("() => import('./js/routes.js').then(m => { let n = 0; m.eachRoute(() => n++); return n > 0 })")
+    full = pg.evaluate(look)
+    check('the traffic lines start at full strength', pg.input_value('#strength') == '100' and full['road'] > .9 and full['route'] == 1, full)
+    pg.focus('#strength')
+    for _ in range(10): pg.keyboard.press('ArrowLeft')
+    pg.wait_for_timeout(400)
+    half = pg.evaluate(look)
+    check('the slider fades the traffic lines and not the cycling routes', pg.inner_text('#strengthOut') == '50 %' and abs(half['road'] - full['road'] / 2) < .01 and half['route'] == 1, half)
+    pg.reload(); wait_for(pg, "() => /[1-9]/.test(document.getElementById('n').textContent)")
+    check('the strength is remembered', pg.input_value('#strength') == '50' and pg.inner_text('#strengthOut') == '50 %' and pg.evaluate(look)['road'] < .5)
+    ctx.close()
+
     # ---------------- dark mode: every road colour, or its light rim, stands out from the map
     ctx, pg = open_map(b, SK + '&mode=dark')
     low = pg.evaluate("""() => import('./js/config.js').then(({ contrast, PALETTES }) => {

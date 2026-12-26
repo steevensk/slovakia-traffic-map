@@ -4,7 +4,8 @@ import { CYCLE_BANDS, heavyPenalty, HEAVY_COMMON, HU_TOTAL, HU_HEAVY, SK_PASS, S
 export const state = {
   day: 'AVG', skProfile: 'AVG', truckRisk: true, maxRating: 7,
   countries: new Set(), cats: new Set(['I', 'II', 'III']),
-  coverageMask: true, commonHeavy: false, routes: false
+  coverageMask: true, commonHeavy: false, routes: false,
+  strength: 100 // opacity of the traffic lines in percent; the cycling routes keep theirs
 };
 
 // Traffic split into heavy and other vehicles for one day of one section.
