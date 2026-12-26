@@ -60,14 +60,14 @@
   {
    "id": "PL",
    "label": "Poland · South",
-   "scope": "Podkarpackie, Małopolskie, Śląskie, Opolskie",
+   "scope": "Podkarpackie, Małopolskie, Śląskie, Opolskie, Dolnośląskie",
    "year": "2025",
    "source": "GDDKiA, Generalny Pomiar Ruchu 2025",
    "file": "poland_traffic_2025.geojson",
-   "sha256": "8efa346fbb59ce8398c3f568bf109d6d3055e095d054a644dbff7d47da3a2d5a",
-   "features": 1200,
+   "sha256": "621c04aed5984ab199a488a0536ca0e9827db55b4541dbccb4c4874c388d876c",
+   "features": 1623,
    "source_sha256": "835fb1ef58cb214fb1d583c6b787e9d818bd421afbf904640d5c1f6ef3f82c54",
-   "bytes": 1714211,
+   "bytes": 2456892,
    "fields": [
     "road",
     "roadDisplay",
@@ -268,11 +268,11 @@
  "coverage": {
   "default": {
    "file": "coverage_default.geojson",
-   "sha256": "c41acde8222450d6eb22884d6296933c7c32965fb422918704b70ed59c7c60ec"
+   "sha256": "6775f8299fb0e2f642c31d10ed1d7ba6a8385c15bb59fd8dab378dcca1362d7b"
   },
   "full": {
    "file": "coverage.geojson",
-   "sha256": "2343d3648c1458f997b3fa18044b639f2f65ba2d7b53bfead7a78d073e65b93e"
+   "sha256": "0db62d9bee19f4d8814378b8050ea2d2797d0981cf8b2b05f55a5279f75c6be5"
   }
  },
  "cycling": {
