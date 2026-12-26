@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Traffic Map for Cyclists – Slovakia, Czechia, Poland, Hungary, Austria",
   "short_name": "Traffic Map for Cyclists",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Road traffic rated for cyclists and hand-picked cycling routes, as map layers on Ride with GPS. Poland: south only. Austria: incomplete.",
   "minimum_chrome_version": "111",
   "icons": { "128": "icon128.png" },

@@ -4,7 +4,7 @@
 (() => {
   const SITE = 'https://steevensk.github.io/slovakia-traffic-map/';
   const STORE = 'traffic-map-for-cyclists:visible', STRENGTH = 'traffic-map-for-cyclists:strength';
-  const FIRST_STRENGTH = 65; // percent
+  const FIRST_STRENGTH = 45; // percent
   const NAME = 'Traffic Map for Cyclists';
 
   // Bands, colours and the heavy-vehicle rule are those of the map (js/config.js); tests/ratings_test.mjs compares every section.
@@ -102,14 +102,17 @@
 
   // The legend, opened by the toolbar button. A shadow root keeps the styles of the page and ours apart.
   function legend(map, strength, onStrength) {
-    let host = null;
+    let host = null, button = null;
     const close = () => { host?.remove(); host = null; removeEventListener('keydown', onKey, true); removeEventListener('pointerdown', onOutside, true); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    const onOutside = e => { if (!e.composedPath().includes(host)) close(); };
+    // A press on our own button is left to its click, which closes the window; closed here, the click would open it again.
+    const onButton = e => button && e.clientX >= button.left && e.clientX <= button.right && e.clientY >= button.top && e.clientY <= button.bottom;
+    const onOutside = e => { if (!e.composedPath().includes(host) && !onButton(e)) close(); };
     const el = (tag, text, style) => { const n = document.createElement(tag); if (text) n.textContent = text; if (style) n.style.cssText = style; return n; };
     const range = i => i === 0 ? 'up to 500' : i === BANDS.length - 1 ? 'over 20,000' : `up to ${BANDS[i][0].toLocaleString('en-US')}`;
 
     function open(anchor) {
+      button = anchor;
       host = el('div', '', `position:fixed;z-index:2147483000;top:${Math.min(anchor.bottom + 8, innerHeight - 120)}px;right:${Math.max(8, innerWidth - anchor.right)}px`);
       const root = host.attachShadow({ mode: 'open' }), box = el('div');
       const css = el('style', `div.box{font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0005;padding:12px 14px;width:270px;max-height:70vh;overflow:auto}
@@ -154,7 +157,7 @@
     draw(true);
     ext.onVisibilityChange(() => save(STORE, ext.getVisibility()));
     const toggle = legend(map, strength, value => { strength = value; clearTimeout(timer); timer = setTimeout(() => { save(STRENGTH, strength); draw(false); }, 200); });
-    ext.setControls([{ id: 'legend', label: 'Traffic', title: `${NAME}: legend and sources`, onClick: ({ anchorRect }) => toggle(anchorRect) }]);
+    ext.setControls([{ id: 'legend', label: 'Traffic settings', title: `${NAME}: line strength, legend and sources`, onClick: ({ anchorRect }) => toggle(anchorRect) }]);
   }
 
   if (window.ridewithgps?.map) start(window.ridewithgps.map);

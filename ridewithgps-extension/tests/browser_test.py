@@ -50,11 +50,14 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('the link opens the map at the same place, one zoom level higher', re.search(r'#map=10/48\.75\d*/19\.40\d*$', link), link)
     shot(g, 'legend.png')
     strength = lambda: g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')")
-    check('the lines start at 65% strength', strength() == .65, strength())
-    g.locator('input[type=range]').fill('40'); g.wait_for_timeout(600); settle(g)
-    check('the slider makes the lines fainter and keeps the switches', strength() == .4 and g.evaluate('testVisible["cycling-routes"]') is False and drawn(g, 'traffic-sk', 'road') > 100 and 'Line strength: 40%' in g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')"), strength())
+    check('the lines start at 45% strength', strength() == .45, strength())
+    g.locator('input[type=range]').fill('60'); g.wait_for_timeout(600); settle(g)
+    check('the slider makes the lines fainter and keeps the switches', strength() == .6 and g.evaluate('testVisible["cycling-routes"]') is False and drawn(g, 'traffic-sk', 'road') > 100 and 'Line strength: 60%' in g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')"), strength())
     shot(g, 'faint.png'); g.keyboard.press('Escape')
     check('Escape closes the legend', not g.evaluate("() => [...document.body.children].some(e => e.shadowRoot)"))
+    is_open = lambda: g.evaluate("() => [...document.body.children].some(e => e.shadowRoot)")
+    g.click('#bar button'); first = is_open(); g.click('#bar button'); second = is_open(); g.click('#bar button'); third = is_open(); g.mouse.click(300, 600)
+    check('the button opens and closes the window, a click elsewhere closes it', (first, second, third, is_open()) == (True, False, True, False), (first, second, third, is_open()))
     check('no errors', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); 
     other = [u for u in g.asked if not u.startswith(('https://ridewithgps.com/', DATA, 'blob:', 'data:'))]
     check('requests go only to the data of the live map', not other, other[:3])
@@ -62,7 +65,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
 
     g = show('at=12.5,48.735,19.15&wait=1500'); settle(g)
     check('the choice of layers is remembered, also when Ride with GPS is ready late', g.evaluate('testVisible["cycling-routes"]') is False and drawn(g, 'traffic-sk') > 0)
-    check('the strength is remembered', g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')") == .4)
+    check('the strength is remembered', g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')") == .6)
     check('zoomed in, roads are two edges with an open middle', drawn(g, 'traffic-sk', 'open') > 0 and drawn(g, 'traffic-sk', 'road') == 0)
     check('numbers are written along the roads when zoomed in', drawn(g, 'traffic-sk', 'number') > 0, drawn(g, 'traffic-sk', 'number'))
     g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(1500); settle(g); shot(g, 'close.png'); g.close()
