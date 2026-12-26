@@ -24,7 +24,8 @@ const api = { version: Number(q.get('version') || 1), getMapInfo: () => ({ surfa
         for (const l of o.layers) map.addLayer({ ...l, id: `ext:x:${o.id}:${l.id}`, source: `ext:x:${o.id}:${l.source}` }, o.placement === 'below-routes' ? 'route' : undefined);
         apply(o); } window.testAdded = true; }); },
     onVisibilityChange: f => { listeners.push(f); }, getVisibility: () => ({ ...visible }),
-    setControls: list => { bar.replaceChildren(...list.map(c => { const b = document.createElement('button'); b.textContent = c.label; b.title = c.title; b.onclick = () => c.onClick({ anchorRect: b.getBoundingClientRect() }); return b; })); } }); } };
+    setOverlayVisibility: (id, on) => { visible[id] = on; ready.then(() => apply(overlays.get(id))); },
+    setControls: list => { bar.replaceChildren(...list.map(c => { const b = document.createElement('button'); b.textContent = c.label; b.title = c.title; if ('active' in c) b.setAttribute('aria-pressed', c.active); b.onclick = () => c.onClick({ anchorRect: b.getBoundingClientRect() }); return b; })); } }); } };
 // A click of the rider in the Layers menu.
 window.testToggle = id => { visible[id] = !visible[id]; apply(overlays.get(id)); listeners.forEach(f => f({ ...visible })); };
 setTimeout(() => { window.ridewithgps = Object.freeze({ map: api }); dispatchEvent(new Event('ridewithgps:ready')); }, Number(q.get('wait') || 0));

@@ -1,19 +1,23 @@
 // Compares the rating drawn by the extension with the map's own rating, section by section, and validates the layers.
+// Also for workdays and weekends, and with "Busy roads only".
 // Usage: node tests/ratings_test.mjs <folder of @maplibre/maplibre-gl-style-spec>
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 const root = new URL('../../', import.meta.url);
 const spec = await import(createRequire(import.meta.url).resolve(process.argv[2]));
-const { ADAPTERS } = await import(new URL('js/data.js', root)), { bandIndexFor } = await import(new URL('js/model.js', root)), { CYCLE_BANDS } = await import(new URL('js/config.js', root));
+const { ADAPTERS } = await import(new URL('js/data.js', root)), { bandIndexFor, valuesFor } = await import(new URL('js/model.js', root)), { CYCLE_BANDS } = await import(new URL('js/config.js', root));
 
+let bad = 0, checked = 0;
+for (const [day, busy] of [['AVG', false], ['WORK', false], ['WEEKEND', false], ['WEEKEND', true]]) {
 let overlays;
-const handle = { setOverlays: o => { overlays = JSON.parse(JSON.stringify(o)); }, onVisibilityChange() {}, getVisibility: () => ({}), setControls() {} };
-vm.runInNewContext(readFileSync(new URL('../content.js', import.meta.url), 'utf8'), { window: { ridewithgps: { map: { version: 1, registerExtension: () => handle } } }, localStorage: { getItem: () => null }, console });
+const handle = { setOverlays: o => { overlays = JSON.parse(JSON.stringify(o)); }, onVisibilityChange() {}, getVisibility: () => ({}), setControls() {}, setOverlayVisibility() {} };
+const stored = { 'traffic-map-for-cyclists:day': JSON.stringify(day), 'traffic-map-for-cyclists:busy': String(busy) };
+vm.runInNewContext(readFileSync(new URL('../content.js', import.meta.url), 'utf8'), { window: { ridewithgps: { map: { version: 1, registerExtension: () => handle } } }, localStorage: { getItem: key => stored[key] ?? null }, console });
 
 const errors = spec.validateStyleMin({ version: 8, sources: Object.assign({}, ...overlays.map(o => Object.fromEntries(Object.entries(o.sources).map(([k, s]) => [`${o.id}:${k}`, s])))),
   layers: overlays.flatMap(o => o.layers.map(l => ({ ...l, id: `${o.id}:${l.id}`, source: `${o.id}:${l.source}` }))), glyphs: 'https://example.com/{fontstack}/{range}.pbf' });
-let bad = errors.length, checked = 0;
+bad += errors.length;
 errors.forEach(e => console.log('INVALID', e.message));
 const FILES = { slovakia: 'SK', czech: 'CZ', hungary: 'HU', poland: 'PL', austria_burgenland: 'AT', austria_lower: 'ATN', austria_upper: 'ATO', austria_salzburg: 'ATS', austria_noise: 'ATM' };
 const seen = new Set(), hex = c => c && '#' + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
@@ -23,15 +27,16 @@ for (const overlay of overlays.filter(o => o.id.startsWith('traffic-'))) for (co
     colour: l.type === 'line' && spec.createExpression(l.paint['line-color'], 'line-color', spec.latest.paint_line['line-color']).value,
     text: l.type === 'symbol' && spec.createExpression(l.layout['text-field'], 'text-field', spec.latest.layout_symbol['text-field']).value }));
   for (const f of JSON.parse(readFileSync(new URL('data/' + file, root), 'utf8')).features) {
-    const n = ADAPTERS[adapter](f.properties), feature = { type: 2, properties: f.properties }, at = { zoom: 12 };
+    const n = { ...ADAPTERS[adapter](f.properties), country: adapter.slice(0, 2) }, feature = { type: 2, properties: f.properties }, at = { zoom: 12 };
     const on = kind => layers.filter(l => l.kind === kind && l.show.filter(at, feature));
-    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null ? [CYCLE_BANDS[bandIndexFor({ ...n, country: adapter.slice(0, 2) }, 'AVG', true)].color] : [];
+    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null && !(busy && bandIndexFor(n, day, true) < 4) ? [CYCLE_BANDS[bandIndexFor(n, day, true)].color] : [];
     const right = ['road', 'open'].every(kind => String(on(kind).map(l => hex(l.colour.evaluate(at, feature)))) === String(wanted));
     const text = on('number').map(l => String(l.text.evaluate(at, feature)).replace(/,/g, ''));
     checked++;
-    if (!right || String(text) !== String(wanted.length ? [Math.round(n.aadt)] : [])) { if (bad++ < 10) console.log(adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
+    if (!right || text.length !== wanted.length || (text.length && Math.abs(text[0] - valuesFor(n, day).total) > .51)) { if (bad++ < 10) console.log(day, adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
   }
 }
 if (seen.size !== Object.keys(FILES).length) { bad++; console.log('MISSING FILES', [...seen]); }
-console.log(`${checked} sections in ${seen.size} files checked, ${bad} problems`);
+}
+console.log(`${checked} ratings checked (average, workday, weekend, busy only), ${bad} problems`);
 process.exit(bad ? 1 : 0);
