@@ -1,8 +1,20 @@
-# Traffic map for cyclists · V29.14 (production)
+# Traffic map for cyclists · V29.15 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 26 December 2026, replacing V29.13 (kept in `V29.13-candidate/` and in the project folder as `releases/prod_v29_13.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.14-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 26 December 2026, replacing V29.14 (kept in `V29.14-candidate/` and in the project folder as `releases/prod_v29_14.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.15-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.13
+## What changed since V29.14
+
+One more Polish region, Dolnośląskie, chosen by Stefan as the last one for now. Everything else is the same: the 1,200 older Polish sections, the other countries, ratings, colours and texts.
+
+- **423 of 440 counted sections, 2,939 of 3,031 km**: 132 on national roads (DK) and 291 on regional roads (DW). Counts are the official 2025 ones (GDDKiA, GPR 2025), copied unchanged. Motorways and expressways are left out, as in the other regions.
+- **Cities have gaps.** GPR does not count roads inside Wrocław, Legnica, Wałbrzych and Jelenia Góra.
+- **17 sections are left out**, mostly short town pieces: one was not counted, the others could not be placed with enough certainty. List: `docs/poland_dolnoslaskie_left_out_v29_15.csv`.
+- **Placing:** the method of the older regions put some roads in the wrong place here, so regional roads now follow the junctions named in each section's description and the official counting points (`pipeline/place_by_junctions.py`).
+- **Checks:** all 423 values compared with the tables again, no difference. Of the 287 regional sections with a counting point, 286 pass within 150 m of it, half of them within 1 m; the other one has its value from a point elsewhere on the road. Half of the regional sections are within 0.2% of their official length, 90% within 1.6%.
+- **Road numbers** are those of the count. DW 330 near Piechowice is DW 336 on today's OpenStreetMap.
+- No cycling route runs along the new roads, so the routes file is unchanged.
+
+## What changed in V29.14 (since V29.13)
 
 How Hungarian roads are drawn, and a slider for the strength of the traffic lines. Traffic values, ratings, colours and the other countries are the same.
 

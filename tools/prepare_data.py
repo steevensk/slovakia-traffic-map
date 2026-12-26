@@ -39,7 +39,7 @@ DATASETS = [
          scope="national, numbered roads", year="2025",
          source="Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2025"),
     dict(id="PL", file="poland_traffic_2025.geojson", label="Poland · South",
-         scope="Podkarpackie, Małopolskie, Śląskie, Opolskie", year="2025",
+         scope="Podkarpackie, Małopolskie, Śląskie, Opolskie, Dolnośląskie", year="2025",
          source="GDDKiA, Generalny Pomiar Ruchu 2025"),
     dict(id="CZ", file="czech_traffic_2025.geojson", label="Czechia",
          scope="all 13 regions in the census (Prague's city roads are not in it), class I–III roads", year="2025",

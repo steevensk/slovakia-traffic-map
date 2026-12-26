@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent)
 PORT = 8765
-EXPECTED_SECTIONS = '17,979'  # Austria is off by default; 441 more Czech sections than V29.10
+EXPECTED_SECTIONS = '18,402'  # Austria is off by default; 423 more Polish sections (Dolnośląskie) than V29.14
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     res = search(pg, '75')
     check('search 75 -> Slovakia 75 with 47 sections, then the other countries', res.startswith('Slovakia · 75\n47 traffic sections') and 'Hungary · 75' in res and 'Poland · DK 75' in res, res.replace('\n', ' ')[:160])
     for q, want in [('I/75', 'Slovakia · 75'), ('I 75', 'Slovakia · 75'), ('000075', 'Slovakia · 75'), ('75 SK', 'Slovakia · 75'), ('I/63', 'Slovakia · 63'), ('II/500', 'Slovakia · 500'),
-                    ('HU 8', 'Hungary · 8'), ('DW835', 'Poland · DW 835'), ('DK19', 'Poland · DK 19'), ('dk 19', 'Poland · DK 19'), ('M1', 'Hungary · M1')]:
+                    ('HU 8', 'Hungary · 8'), ('DW835', 'Poland · DW 835'), ('DW396', 'Poland · DW 396'), ('DK19', 'Poland · DK 19'), ('dk 19', 'Poland · DK 19'), ('M1', 'Hungary · M1')]:
         r = search(pg, q); check(f'search {q} -> {want} first', first(r) == want, r.replace('\n', ' ')[:90])
     r = search(pg, 'DK19')
     check('search DK19 lists only the Polish road and offers the others', pg.locator('.search-result').count() == 1 and 'Show other roads numbered 19' in r, r.replace('\n', ' '))

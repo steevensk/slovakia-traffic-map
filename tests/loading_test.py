@@ -138,7 +138,7 @@ with sync_playwright() as p:
     m.pg.check('.cat[value="I"]', force=True); m.pg.wait_for_timeout(300); m.pg.uncheck('.cat[value="I"]', force=True); m.pg.wait_for_timeout(300)
     check('it comes back when the roads disappear again', 'No roads match' in m.notice, m.notice)
     m.pg.click('#notice .act'); m.pg.wait_for_timeout(500)
-    check('the reset brings the roads back', m.notice == '' and m.sections == '17,979', m.sections)
+    check('the reset brings the roads back', m.notice == '' and m.sections == '18,402', m.sections)
     for c in ('SK', 'HU', 'PL', 'CZ'): m.pg.uncheck(f'.country[value="{c}"]', force=True)
     m.pg.wait_for_timeout(300)
     check('all countries switched off: no roads and no message', m.notice == '' and m.sections == '0', m.notice)
