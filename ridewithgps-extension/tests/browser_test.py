@@ -192,6 +192,19 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('while editing, the window says that unsaved changes are missing', 'Last saved version' in text and 'not saved are not included' in text, text)
     check('the busiest stretches name the road', 'Busiest stretches' in text and 'I/13' in text, text)
     check('the summary hides the other settings but not the day', not g.is_visible('input[type=range]') and not g.is_visible('input[type=checkbox]') and g.is_visible('input[value=WEEKEND]'))
+    check('paths and tracks come first', text.index('Paths and tracks') < text.index('Heavy') < text.index('No count'), text)
+    mid = [(min(c[k] for c in line) + max(c[k] for c in line)) / 2 for k in (0, 1)]
+    INSIDE = 'line => { const w = innerWidth, h = innerHeight; return line.every(c => { const p = testMap.project(c); return p.x > 0 && p.x < w && p.y > 0 && p.y < h; }) }'
+    for name, start in (('nearby', ''), ('far away', 'void testMap.jumpTo({ center: [21.5, 49.2], zoom: 13 })'), ('zoomed in beside it', f'void testMap.jumpTo({{ center: [{mid[0] + .15}, {mid[1]}], zoom: 14 }})'), ('zoomed in on it', f'void testMap.jumpTo({{ center: [{mid[0]}, {mid[1]}], zoom: 16 }})'), ('turned', 'void testMap.jumpTo({ center: [18.5, 48.3], zoom: 9, bearing: 130 })')):
+        if start: g.evaluate(start); g.wait_for_timeout(500)
+        t = time.time(); g.click('button.go')
+        g.wait_for_function('([x, y]) => { const c = testMap.project([x, y]), was = window.lastSpot; window.lastSpot = c.x + "," + c.y + testMap.getZoom(); return !testMap.isMoving() && was === window.lastSpot && Math.abs(c.x - innerWidth / 2) < innerWidth * .07 && Math.abs(c.y - innerHeight / 2) < innerHeight * .07 }', arg=mid, timeout=15000, polling=300)
+        g.wait_for_timeout(500); z = g.evaluate('testMap.getZoom()')
+        check(f'a click on a stretch zooms in on it: {name}', g.evaluate(INSIDE, [c[:2] for c in line]) and z > 11.5 and 'could not be moved' not in window_text(g), (z, window_text(g))); print(f'Map moved, {name}: {time.time() - t:.1f} s'); shot(g, 'stretch.png') if name == 'nearby' else None
+    g.evaluate('void testMap.jumpTo({ pitch: 50, bearing: 0 })'); g.wait_for_timeout(300); g.click('button.go'); g.wait_for_timeout(500)
+    check('on a tilted map the window says why nothing moves', 'could not be moved' in window_text(g)); g.evaluate('void testMap.setPitch(0)')
+    g.evaluate('void testMap.jumpTo({ center: [21.5, 49.2], zoom: 13 })'); g.click('button.go'); g.wait_for_timeout(250); g.mouse.move(400, 600); g.mouse.wheel(0, 100); g.wait_for_timeout(300); a = g.evaluate('testMap.getZoom()'); g.wait_for_timeout(1500)
+    check('the rider can take over at any time', abs(a - g.evaluate('testMap.getZoom()')) < .5 and 'could not be moved' not in window_text(g), (a, g.evaluate('testMap.getZoom()')))
     g.check('input[value=WEEKEND]'); g.wait_for_timeout(500); weekend = window_text(g)
     check('the summary follows the day', re.search(r'Heavy\s+[\d.]+ km', text) and re.search(r'Calm\s+[\d.]+ km', weekend) and 'Busiest' not in weekend, weekend); g.check('input[value=AVG]')
     g.click('button:has-text("Back")'); check('back to the settings', g.is_visible('input[type=range]') and 'Last saved version' not in window_text(g))

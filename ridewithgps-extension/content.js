@@ -341,19 +341,66 @@
   // Metres per level, on paths and without a count, and the stretches on busy roads, worst first.
   function summaryOf(steps, day) {
     const levels = LEVELS.map(() => 0), found = new Map(), stretches = []; let path = 0, unknown = 0, total = 0, last = null;
-    for (const { metres, road, path: onPath } of steps) {
+    for (const { at, metres, road, path: onPath } of steps) {
       if (road && !found.has(road)) found.set(road, detailsOf(road.data, road.p, { day }));
       const d = road && found.get(road);
       const level = d && levelOf(d.band);
       if (d) levels[level] += metres; else if (onPath) path += metres; else unknown += metres;
       if (d && level > 0) {
         // One stretch per road and level; interruptions of up to 100 m do not cut it.
-        if (!last || last.road !== d.road || last.level !== level || total - last.to > SHORT) stretches.push(last = { road: d.road, level, from: total, to: total });
-        last.to = total + metres;
+        if (!last || last.road !== d.road || last.level !== level || total - last.to > SHORT) stretches.push(last = { road: d.road, level, from: total, to: total, area: [...at, ...at] });
+        last.to = total + metres; last.area = [Math.min(last.area[0], at[0]), Math.min(last.area[1], at[1]), Math.max(last.area[2], at[0]), Math.max(last.area[3], at[1])];
       }
       total += metres;
     }
     return { total, levels, path, unknown, stretches: stretches.sort((a, b) => b.level - a.level || (b.to - b.from) - (a.to - a.from)) };
+  }
+
+  // Moves the map to an area, [west, north, east, south] in Mercator coordinates. The interface of Ride with GPS only reads the map's position,
+  // so this turns the mouse wheel over the map, as a rider would. Zooming around a well-chosen point also shifts the map, so nothing is
+  // dragged and no route point can be added or moved. True when the map has arrived.
+  let journey = 0;
+  async function moveTo(map, area) {
+    const mine = ++journey, frame = () => new Promise(requestAnimationFrame), pause = ms => new Promise(r => setTimeout(r, ms));
+    const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+    if (!canvas || map.getMapInfo()?.engine === 'google') return false;
+    const stop = e => { if (e.isTrusted && mine === journey) journey++; }; // the rider takes over
+    addEventListener('wheel', stop, true); addEventListener('pointerdown', stop, true);
+    // Where the middle of the area is, in pixels from the middle of the map, and how far to zoom until the area fits.
+    const look = () => {
+      const view = map.getViewport(), rect = canvas.getBoundingClientRect(); if (!view || view.pitch > .5) return null;
+      const { at, scale } = placeUnder(rect, view, rect.left + rect.width / 2, rect.top + rect.height / 2), angle = view.bearing * Math.PI / 180;
+      const dx = ((area[0] + area[2]) / 2 - at[0]) * scale, dy = ((area[1] + area[3]) / 2 - at[1]) * scale;
+      const fit = Math.min(rect.width * .6 / (area[2] - area[0]), rect.height * .6 / (area[3] - area[1]), 512 * 2 ** 14.5);
+      return { rect, zoom: view.zoom, x: dx * Math.cos(angle) + dy * Math.sin(angle), y: dy * Math.cos(angle) - dx * Math.sin(angle), more: Math.log2(fit / scale) };
+    };
+    // Turns the wheel at a point until the zoom is reached. Steps under 4 are taken as a touchpad's, which the map follows at once.
+    const zoomTo = async (goal, x, y) => {
+      for (let i = 0, still = 0, before = null, last = performance.now() - 16; i < 400 && still < 30 && mine === journey; i++) {
+        const now = look(); if (!now) return false;
+        const left = goal - now.zoom; if (Math.abs(left) < .03) { await pause(260); return true; } // the map needs a moment before it accepts another point
+        still = now.zoom === before ? still + 1 : 0; before = now.zoom;
+        const time = performance.now(), step = Math.min(Math.abs(left), .6, (time - last) / 100); last = time; // ten zoom levels a second, on slow computers too
+        const turn = -100 * Math.log(2 / 2 ** step - 1), n = Math.ceil(turn / 3.7);
+        for (let k = 0; k < n; k++) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -Math.sign(left) * turn / n, clientX: now.rect.left + now.rect.width / 2 + x, clientY: now.rect.top + now.rect.height / 2 + y, bubbles: true, cancelable: true, view: window }));
+        await frame();
+      }
+      return false;
+    };
+    try {
+      for (let round = 0; round < 5 && mine === journey; round++) {
+        const { rect, zoom, x, y, more } = look() ?? {}; if (!rect) return false;
+        if (Math.abs(more) < .2 && Math.abs(x) < rect.width * .06 && Math.abs(y) < rect.height * .06) return true;
+        // Zooming by the factor s around the point a moves the middle of the area from p to a + s (p - a). It ends in the middle of the map for a = s p / (s - 1).
+        const edgeX = rect.width * .45, edgeY = rect.height * .45, s = 2 ** more, a = [s * x / (s - 1), s * y / (s - 1)];
+        let goal = zoom + more, point = a;
+        if (Math.abs(more) < .2 || Math.abs(a[0]) > edgeX || Math.abs(a[1]) > edgeY) { // that point lies outside the map: first out, until the area is in the middle
+          const out = Math.min(edgeX / (Math.abs(x) + edgeX), edgeY / (Math.abs(y) + edgeY), .75); goal = zoom + Math.log2(out); point = [-out * x / (1 - out), -out * y / (1 - out)];
+        }
+        if (!await zoomTo(goal, ...point)) return false;
+      }
+      return false;
+    } finally { removeEventListener('wheel', stop, true); removeEventListener('pointerdown', stop, true); }
   }
 
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -375,7 +422,7 @@
       host = el('div', '', `position:fixed;z-index:2147483000;top:${Math.min(anchor.bottom + 8, innerHeight - 120)}px;right:${Math.max(8, innerWidth - anchor.right)}px`);
       const root = host.attachShadow({ mode: 'open' }), box = el('div');
       const css = el('style', `div.box{font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0005;padding:12px 14px;width:230px;max-height:70vh;overflow:auto}
-        ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}.box>[hidden]{display:none}button{display:block;width:100%;margin:0 0 8px;padding:5px;font:inherit;color:#1b2631;background:#eef2f6;border:1px solid #b9c4ce;border-radius:5px;cursor:pointer}button:disabled{color:#5a6672;cursor:default}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
+        [hidden]{display:none!important}ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}button{display:block;width:100%;margin:0 0 8px;padding:5px;font:inherit;color:#1b2631;background:#eef2f6;border:1px solid #b9c4ce;border-radius:5px;cursor:pointer}button.go{display:flex;align-items:center;gap:8px;margin:0;padding:1px 0;background:none;border:0;border-radius:3px;text-align:left}button.go:hover,button.go:focus-visible{background:#eef2f6}button.go span:first-of-type{color:#1f5fa8;text-decoration:underline}button:disabled{color:#5a6672;cursor:default}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
       box.className = 'box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', NAME); box.tabIndex = -1;
       if (map.getMapInfo()?.engine === 'google') { const p = el('p', 'Layers of extensions do not work on Google maps. Choose another map type, such as RWGPS Cycle.'); p.className = 'hint'; box.append(p); }
       const label = el('label'), shown = el('span', `Line strength: ${look.strength}%`), slider = el('input');
@@ -409,11 +456,12 @@
       const write = () => {
         const s = summaryOf(steps, look.day), rows = el('ul'), bar = el('div', '', 'display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 8px');
         const row = (colour, name, metres, title) => { if (metres < 50) return; const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', `${km(metres)} km`, 'margin-left:auto')); if (title) li.title = title; rows.append(li); bar.append(el('div', '', `background:${colour};flex:${metres} 0 0`)); };
-        LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title)); row(ROUTE, 'Paths and tracks', s.path); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
+        row(ROUTE, 'Paths and tracks', s.path); LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title)); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
         report.replaceChildren(el('b', `Last saved version: ${km(s.total)} km`), ...note(), bar, rows);
         if (s.stretches.length) {
-          const worst = el('ul'); report.append(el('b', 'Busiest stretches'), worst);
-          for (const t of s.stretches.slice(0, 5)) { const li = el('li'); li.append(el('i', '', `background:${LEVELS[t.level][2]}`), el('span', t.road), el('span', `km ${(t.from / 1000).toFixed(1)}–${(t.to / 1000).toFixed(1)}`, 'margin-left:auto;color:#5a6672')); li.title = LEVELS[t.level][1]; worst.append(li); }
+          const worst = el('ul'), fault = el('p', 'The map could not be moved. This works on maps that are not tilted, and not on Google maps.'); fault.className = 'hint'; fault.hidden = true; report.append(el('b', 'Busiest stretches'), worst, fault);
+          for (const t of s.stretches.slice(0, 5)) { const li = el('li'), go = el('button'); go.type = 'button'; go.className = 'go'; go.append(el('i', '', `background:${LEVELS[t.level][2]}`), el('span', t.road), el('span', `km ${(t.from / 1000).toFixed(1)}–${(t.to / 1000).toFixed(1)}`, 'margin-left:auto;color:#5a6672')); go.title = `${LEVELS[t.level][1]}: zoom in on this stretch`; li.append(go); worst.append(li);
+            go.addEventListener('click', async () => { const mine = journey + 1, there = await moveTo(map, t.area); fault.hidden = there || journey !== mine; }); }
         }
       };
       sum.addEventListener('click', async () => {
