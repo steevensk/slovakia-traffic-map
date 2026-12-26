@@ -15,20 +15,23 @@ const errors = spec.validateStyleMin({ version: 8, sources: Object.assign({}, ..
   layers: overlays.flatMap(o => o.layers.map(l => ({ ...l, id: `${o.id}:${l.id}`, source: `${o.id}:${l.source}` }))), glyphs: 'https://example.com/{fontstack}/{range}.pbf' });
 let bad = errors.length, checked = 0;
 errors.forEach(e => console.log('INVALID', e.message));
-for (const [id, adapter] of [['traffic-sk', 'SK'], ['traffic-cz', 'CZ']]) {
-  const overlay = overlays.find(o => o.id === id);
-  const lines = overlay.layers.filter(l => l.id.startsWith('road-')).map(l => ({
-    show: spec.featureFilter(l.filter, 'filter'), colour: spec.createExpression(l.paint['line-color'], 'line-color', spec.latest.paint_line['line-color']).value }));
-  const data = JSON.parse(readFileSync(new URL('data/' + overlay.sources.roads.data.split('/').pop(), root), 'utf8'));
-  for (const f of data.features) {
-    const n = ADAPTERS[adapter](f.properties), feature = { type: 2, properties: f.properties };
-    const drawn = lines.filter(l => l.show.filter({ zoom: 12 }, feature));
-    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null ? CYCLE_BANDS[bandIndexFor({ ...n, country: adapter }, 'AVG', true)].color : null;
-    const c = drawn[0]?.colour.evaluate({ zoom: 12 }, feature);
-    const got = c ? '#' + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : null;
+const FILES = { slovakia: 'SK', czech: 'CZ', hungary: 'HU', poland: 'PL', austria_burgenland: 'AT', austria_lower: 'ATN', austria_upper: 'ATO', austria_salzburg: 'ATS', austria_noise: 'ATM' };
+const seen = new Set(), hex = c => c && '#' + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+for (const overlay of overlays.filter(o => o.id.startsWith('traffic-'))) for (const [source, { data: url }] of Object.entries(overlay.sources)) {
+  const file = url.split('/').pop(), adapter = Object.entries(FILES).find(([k]) => file.startsWith(k))[1]; seen.add(adapter);
+  const layers = overlay.layers.filter(l => l.source === source).map(l => ({ kind: l.id.split('-')[0], show: spec.featureFilter(l.filter, 'filter'),
+    colour: l.type === 'line' && spec.createExpression(l.paint['line-color'], 'line-color', spec.latest.paint_line['line-color']).value,
+    text: l.type === 'symbol' && spec.createExpression(l.layout['text-field'], 'text-field', spec.latest.layout_symbol['text-field']).value }));
+  for (const f of JSON.parse(readFileSync(new URL('data/' + file, root), 'utf8')).features) {
+    const n = ADAPTERS[adapter](f.properties), feature = { type: 2, properties: f.properties }, at = { zoom: 12 };
+    const on = kind => layers.filter(l => l.kind === kind && l.show.filter(at, feature));
+    const wanted = ['I', 'II', 'III'].includes(n.cls) && n.aadt !== null ? [CYCLE_BANDS[bandIndexFor({ ...n, country: adapter.slice(0, 2) }, 'AVG', true)].color] : [];
+    const right = ['road', 'open'].every(kind => String(on(kind).map(l => hex(l.colour.evaluate(at, feature)))) === String(wanted));
+    const text = on('number').map(l => String(l.text.evaluate(at, feature)).replace(/,/g, ''));
     checked++;
-    if (drawn.length > 1 || got !== wanted) { if (bad++ < 10) console.log(id, n.road, 'extension', got, 'map', wanted, f.properties); }
+    if (!right || String(text) !== String(wanted.length ? [Math.round(n.aadt)] : [])) { if (bad++ < 10) console.log(adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
   }
 }
-console.log(`${checked} sections checked, ${bad} problems`);
+if (seen.size !== Object.keys(FILES).length) { bad++; console.log('MISSING FILES', [...seen]); }
+console.log(`${checked} sections in ${seen.size} files checked, ${bad} problems`);
 process.exit(bad ? 1 : 0);

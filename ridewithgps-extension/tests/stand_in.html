@@ -17,9 +17,10 @@ const apply = o => { for (const l of o.layers) map.setLayoutProperty(`ext:x:${o.
 const api = { version: Number(q.get('version') || 1), getMapInfo: () => ({ surface: 'planner', engine, basemapId: 'x', streetViewActive: false }),
   getViewport: () => ({ center: map.getCenter(), zoom: map.getZoom() }),
   registerExtension: ({ id, name }) => { window.testRegistered = { id, name }; return Object.freeze({
-    setOverlays: list => { list = structuredClone(list); for (const o of list) { overlays.set(o.id, o); visible[o.id] = o.visible ?? false; }
-      ready.then(() => { for (const o of list) {
-        for (const [k, s] of Object.entries(o.sources)) map.addSource(`ext:x:${o.id}:${k}`, s);
+    setOverlays: list => { list = structuredClone(list); for (const o of list) visible[o.id] = o.visible ?? visible[o.id] ?? false;
+      ready.then(() => { for (const l of map.getStyle().layers) if (l.id.startsWith('ext:')) map.removeLayer(l.id);
+        overlays.clear(); for (const o of list) { overlays.set(o.id, o);
+        for (const [k, s] of Object.entries(o.sources)) map.getSource(`ext:x:${o.id}:${k}`) || map.addSource(`ext:x:${o.id}:${k}`, s);
         for (const l of o.layers) map.addLayer({ ...l, id: `ext:x:${o.id}:${l.id}`, source: `ext:x:${o.id}:${l.source}` }, o.placement === 'below-routes' ? 'route' : undefined);
         apply(o); } window.testAdded = true; }); },
     onVisibilityChange: f => { listeners.push(f); }, getVisibility: () => ({ ...visible }),
