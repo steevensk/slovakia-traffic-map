@@ -2,7 +2,8 @@
 """Build poland_traffic_2025.geojson from the GDDKiA GPR 2025 tables and OpenStreetMap roads.
 
 Scope: national roads (DK, without motorways A and expressways S) and voivodeship roads (DW)
-in Podkarpackie, Małopolskie, Śląskie and Opolskie.
+in Podkarpackie, Małopolskie, Śląskie, Opolskie and (since V29.15) Dolnośląskie. --regions builds
+only some of them, for example --regions 2 for Dolnośląskie.
 
 Inputs
   --dk-sdrr / --dk-sdrdr / --dk-sdrl   GPR 2025 national-road tables: annual, workday, summer
@@ -24,6 +25,7 @@ Geometry (every vertex comes from OSM; nothing is drawn freehand)
     chainage is known; each section is cut out of that by its start/end chainage. Before the
     first and after the last measurement point the line is extended along OSM by the
     chainage distance.
+  * DW in Dolnośląskie: placed by the junctions named in the descriptions, see place_by_junctions.py.
   * Confidence: A = complete and length within 10% of the official length;
     B = complete within 25% or partly extended; sections that cannot be placed are
     left out and listed in the report.
@@ -33,6 +35,8 @@ Usage
       --dk-sections 2025_DK_OdcPom_Web.zip --dw-sections Tab01_25_dw_KRAJ_....xlsx --dw-traffic Tab02_25_dw_KRAJ_....xlsx \
       --osm malopolskie.osm.pbf slaskie.osm.pbf opolskie.osm.pbf podkarpackie-free.shp.zip \
       --output poland_traffic_2025.geojson [--report pl_report.csv] [--compare <V29.1 file>]
+One more region for a map version:  ... --regions 2 --add-to V29.15-candidate
+Then: python tools/prepare_data.py --out data --coverage-only   (in the folder of the map version)
 Needs: pip install openpyxl geopandas pyogrio shapely pyproj networkx scipy osmium
 """
 from __future__ import annotations
@@ -41,20 +45,29 @@ from collections import Counter, defaultdict
 
 warnings.filterwarnings('ignore')
 import openpyxl
+import shapely
 from shapely.geometry import shape, LineString, MultiLineString, Point
 from shapely.ops import transform, linemerge
 from pyproj import Transformer
 
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from osm_roads import load_ref_ways, RoadNetwork, LinearRoad
+from place_by_junctions import Roads, grade, inside, place_chain
 
 EPSG = 2180                                  # PUWG 1992, metres
 TO_M = Transformer.from_crs(4326, EPSG, always_xy=True).transform
 TO_DEG = Transformer.from_crs(EPSG, 4326, always_xy=True).transform
-VOIV = {12: 'Małopolskie', 16: 'Opolskie', 18: 'Podkarpackie', 24: 'Śląskie'}
+VOIV = {2: 'Dolnośląskie', 12: 'Małopolskie', 16: 'Opolskie', 18: 'Podkarpackie', 24: 'Śląskie'}
 # GPR 2025 lists the Rzeszów-Barwinek part of the E371 corridor (Podkarpackie) as road 9;
 # OSM still maps it as road 19. Tried only when the section cannot be placed on road 9.
 DK_ALIAS = {(18, '9'): ['19']}
+# Regions whose regional roads are placed by the junctions named in the section descriptions
+# (place_by_junctions.py). The older regions keep their lines from the chainage method.
+BY_JUNCTIONS = {2}
+# Roads the descriptions still call by an old number: DK 3 west of Bolków is DK 5 since the S3 opened.
+RENAMED = {2: {'3': '5'}}
+# Section ends whose description names only a street: DW 367 follows DW 320 through Kamienna Góra.
+END_HINTS = {'02171': {'320'}}
 SOURCE = 'GDDKiA GPR 2025'
 
 
@@ -270,6 +283,74 @@ def to_geojson(parts):
     return {'type': 'MultiLineString', 'coordinates': [r(l.coords) for l in lines]}
 
 
+def dw_properties(s, woj, code, tier, length_m, geometry_source, method, qa):
+    road, (at, ah) = osm_ref(code), s['annual']
+    official = 1000 * (s['pkEnd'] - s['pkStart'])
+    p = {'gpr_id': s['gpr_id'], 'section_id': s['gpr_id'], 'road': road, 'network': 'DW', 'road_class': 'II',
+         'roadDisplay': f'DW {road}', 'name': s['name'], 'voivodeship': VOIV[woj], 'town': s['town'],
+         'pkStart': s['pkStart'], 'pkEnd': s['pkEnd'], 'officialLengthKm': s['officialLengthKm'], 'mp': s['mp'],
+         'lat': s['lat'], 'lon': s['lon'], 'average': at, 'heavyCount': ah,
+         'heavyPct': round(100 * ah / at, 1) if at else None, 'source': SOURCE,
+         'geometrySource': geometry_source, 'geometryMethod': method, 'confidenceTier': tier,
+         'geometryLengthKm': round(length_m / 1000, 3), 'lengthErrorPct': round(100 * (length_m - official) / official, 1),
+         'alignmentQA': qa, 'searchKeys': [road, f'DW{road}'], '__country': 'PL'}
+    if code != road:
+        p['gprRoad'] = code          # GPR's own code for a separately chained part of the road
+    if s['note']:
+        p['note'] = str(s['note'])
+    return p
+
+
+def read_all_ways(extracts):
+    from functools import partial
+    from multiprocessing import Pool
+    from fill_czech_gaps import read_ways
+    with Pool(min(4, len(extracts))) as pool:
+        return [w for part in pool.map(partial(read_ways, to_m=TO_M), extracts, chunksize=1) for w in part]
+
+
+def point_misfit(s, line):
+    """Metres between the measurement point's place on the line and its kilometre."""
+    if s['lat'] is None or not inside(s, 0):
+        return 0
+    return abs(line.project(Point(TO_M(s['lon'], s['lat']))) - 1000 * (s['mp'] - s['pkStart']))
+
+
+def add_by_junctions(roads, woj, code, secs, feats, report):
+    """Regional roads of one chain, placed by the junctions named in their descriptions."""
+    road = osm_ref(code)
+    usable = [s for s in secs if s['pkStart'] is not None and s['pkEnd'] is not None and s['pkEnd'] > s['pkStart']]
+    renamed = RENAMED.get(woj, {})
+    named = lambda text: {x for r in crossing_refs(text, road) for x in (r, renamed.get(r, r))} - {road}
+    ends = [set() for _ in range(len(usable) + 1)]
+    for i, s in enumerate(usable):
+        first, last = s['name'].split(' - ')[0], s['name'].split(' - ')[-1]
+        ends[i] |= named(first) | END_HINTS.get(s['gpr_id'], set()); ends[i + 1] |= named(last)
+    placed = place_chain(roads, road, usable, ends, TO_M) if usable else {}
+    # (national roads come first in feats)
+    drawn = shapely.union_all([transform(TO_M, shape(f['geometry'])) for f in feats if f['properties']['network'] == 'NATIONAL']).buffer(12)
+    for s in secs:
+        if s['annual'][0] is None:
+            report.append((s['gpr_id'], f'DW {code}', 'no 2025 count', 'left out')); continue
+        got = placed.get(s['gpr_id'])
+        tier, why = grade(*got, s, TO_M) if got else (None, 'no way along OSM roads fits the named junctions, the measurement points and the length')
+        if tier is None:
+            report.append((s['gpr_id'], f'DW {code}', why, 'left out')); continue
+        line, info = got
+        # of two sections of one road that cover each other, the one whose measurement point fits its kilometres better stays
+        rivals = [t for t in usable if t is not s and t['gpr_id'] in placed and line.intersection(placed[t['gpr_id']][0].buffer(12)).length
+                  > 0.2 * min(line.length, placed[t['gpr_id']][0].length)]
+        if any(point_misfit(s, line) > point_misfit(t, placed[t['gpr_id']][0]) for t in rivals):
+            report.append((s['gpr_id'], f'DW {code}', 'the way found covers another section', 'left out')); continue
+        if info['own'] < 0.8 and line.intersection(drawn).length > 0.4 * line.length:
+            report.append((s['gpr_id'], f'DW {code}', 'the way found lies on a national road section', 'left out')); continue
+        p = dw_properties(s, woj, code, tier, line.length,
+                          'OSM road centreline through the GPR 2025 measurement point, between the junctions named in the section description',
+                          'GPR_JUNCTIONS_OSM_ROUTE', f"{info['fixed']} of 2 ends at a named junction; on road {info['renumbered'] or road}: {info['own']:.0%}"
+                          + (f"; OSM number {info['other']}: {info['other_share']:.0%}" if info['own'] < 0.8 and info['other'] else ''))
+        feats.append({'type': 'Feature', 'properties': p, 'geometry': to_geojson([line])})
+
+
 def build(a):
     connectors = []
     ways = load_ref_ways(a.osm, EPSG, connectors=connectors)
@@ -334,8 +415,12 @@ def build(a):
                 chains.append((woj, code, cur)); cur = []
             cur.append(s)
         chains.append((woj, code, cur))
+    roads = Roads(read_all_ways(a.osm)) if set(VOIV) & BY_JUNCTIONS else None
     for woj, code, secs in chains:
         road = osm_ref(code)
+        if woj in BY_JUNCTIONS:
+            add_by_junctions(roads, woj, code, secs, feats, report)
+            continue
         anchors = [(s['mp'] * 1000, TO_M(s['lon'], s['lat'])) for s in secs
                    if s['mp'] is not None and s['lat'] is not None and s['lon'] is not None]
         anchors += junction_anchors(net, road, secs)
@@ -362,20 +447,10 @@ def build(a):
             if tier is None:
                 why = '; '.join(sorted({w for c, w in model.problems if a_m - 20000 <= c <= b_m})) or 'could not place on OSM road'
                 report.append((s['gpr_id'], f'DW {code}', f'covered {cov:.0%}: {why}'[:200], 'left out')); continue
-            p = {'gpr_id': s['gpr_id'], 'section_id': s['gpr_id'], 'road': road, 'network': 'DW', 'road_class': 'II',
-                 'roadDisplay': f'DW {road}', 'name': s['name'], 'voivodeship': VOIV[woj], 'town': s['town'],
-                 'pkStart': s['pkStart'], 'pkEnd': s['pkEnd'], 'officialLengthKm': s['officialLengthKm'], 'mp': s['mp'],
-                 'lat': s['lat'], 'lon': s['lon'], 'average': at, 'heavyCount': ah,
-                 'heavyPct': round(100 * ah / at, 1) if at else None, 'source': SOURCE,
-                 'geometrySource': 'OSM road centreline anchored at official GPR 2025 measurement points and section chainage',
-                 'geometryMethod': 'GPR_MEASUREMENT_POINT_OSM_CHAINAGE', 'confidenceTier': tier,
-                 'geometryLengthKm': round(L / 1000, 3), 'lengthErrorPct': round(100 * (L - (b_m - a_m)) / (b_m - a_m), 1),
-                 'alignmentQA': f"coverage {cov:.0%}; {', '.join(sorted(methods))}; off road {road}: {off:.1%}",
-                 'searchKeys': [road, f'DW{road}'], '__country': 'PL'}
-            if code != road:
-                p['gprRoad'] = code          # GPR's own code for a separately chained part of the road
-            if s['note']:
-                p['note'] = str(s['note'])
+            p = dw_properties(s, woj, code, tier, L,
+                              'OSM road centreline anchored at official GPR 2025 measurement points and section chainage',
+                              'GPR_MEASUREMENT_POINT_OSM_CHAINAGE',
+                              f"coverage {cov:.0%}; {', '.join(sorted(methods))}; off road {road}: {off:.1%}")
             feats.append({'type': 'Feature', 'properties': p, 'geometry': to_geojson(parts)})
     return feats, report
 
@@ -402,15 +477,43 @@ def compare(feats, ref_path):
     return sorted(set(ref) - set(mine)), sorted(set(mine) - set(ref)), {k: x for k, x in zip(sorted(common), [])}
 
 
+def add_to_map(feats, folder):
+    """Replace the built regions in the map-ready file of one map version; other sections stay as they are."""
+    from pathlib import Path
+    root = Path(folder).resolve()
+    sys.path.insert(0, str(root / 'tools'))
+    from prepare_data import DATASETS, file_entry, kept_properties, slim_geometry, write_manifest
+    out = root / 'data'
+    manifest = json.loads((out / 'manifest.json').read_text(encoding='utf-8'))
+    entry = next(d for d in manifest['datasets'] if d['id'] == 'PL')
+    path = out / entry['file']
+    data = json.loads(path.read_text(encoding='utf-8'))
+    new = [{'type': 'Feature', 'properties': kept_properties('PL', f['properties']),
+            'geometry': slim_geometry(f['geometry'], 1.5, 5)} for f in feats]
+    data['features'] = [f for f in data['features'] if f['properties']['voivodeship'] not in VOIV.values()] + new
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    entry['features'] = len(data['features'])
+    entry['scope'] = next(d['scope'] for d in DATASETS if d['id'] == 'PL')
+    entry.update(file_entry('PL', path))
+    write_manifest(manifest, out)
+    print(f'{path}: {len(new)} sections added, {len(data["features"])} in all')
+
+
 def main():
     ap = argparse.ArgumentParser()
     for k in ('dk-sdrr', 'dk-sdrdr', 'dk-sdrl', 'dk-sections', 'dw-sections', 'dw-traffic', 'output'):
         ap.add_argument('--' + k, required=True)
     ap.add_argument('--osm', nargs='+', required=True)
+    ap.add_argument('--regions', nargs='+', type=int, choices=sorted(VOIV), help='voivodeship codes to build (default: all)')
+    ap.add_argument('--add-to', metavar='FOLDER', help='map version (with data/ and tools/): put the built regions into its '
+                    'data file as well and leave its other regions as they are')
     ap.add_argument('--report'); ap.add_argument('--compare')
     ap.add_argument('--carry-over', help='earlier published file: sections this build cannot place keep their '
                                          'earlier line (marked in geometryMethod), so nothing disappears')
     a = ap.parse_args()
+    if a.regions:
+        for code in set(VOIV) - set(a.regions):
+            del VOIV[code]
     feats, report = build(a)
     if a.carry_over:
         have = {str(f['properties']['gpr_id']) for f in feats}
@@ -428,6 +531,8 @@ def main():
               ensure_ascii=False, separators=(',', ':'))
     tiers = Counter((f['properties']['network'], f['properties']['confidenceTier']) for f in feats)
     print(f'wrote {len(feats)} sections to {a.output}; {dict(tiers)}; left out {sum(1 for r in report if r[3] == "left out")}')
+    if a.add_to:
+        add_to_map(feats, a.add_to)
     if a.report:
         with open(a.report, 'w', newline='', encoding='utf-8') as fh:
             w = csv.writer(fh); w.writerow(['gpr_id', 'road', 'problem', 'outcome']); w.writerows(report)

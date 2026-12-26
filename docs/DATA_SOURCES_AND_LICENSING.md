@@ -9,7 +9,7 @@ Items marked **To check** have not been confirmed against the publisher's own te
 |---|---|---|---|---|---|
 | Slovakia | Slovenská správa ciest (SSC) | Celoštátne sčítanie dopravy, section shapefile `shp_su_intenzity` | 2022/2023 | Published openly by SSC | **To check**: written licence or reuse statement |
 | Hungary | Magyar Közút Nonprofit Zrt. | Országos közúti keresztmetszeti forgalom (yearly PDF; 2025 edition published Oct 2026) | 2025 | Published openly | **To check**: reuse terms |
-| Poland | GDDKiA | Generalny Pomiar Ruchu (GPR) 2025, xlsx and DK section shapefile | 2025 | Published openly | **To check**: reuse terms |
+| Poland | GDDKiA | Generalny Pomiar Ruchu (GPR) 2025, xlsx and DK section shapefile (five voivodeships, Dolnośląskie since V29.15) | 2025 | Published openly | **To check**: reuse terms |
 | Czechia | ŘSD ČR | Celostátní sčítání dopravy (CSD) 2025, V2 xlsx (all 13 regions in the workbook used) | 2025 | Published openly | **To check**: reuse terms |
 | Czechia (section positions) | ŘSD ČR | Census map scitani.rsd.cz, 2020 section lines (simplified), used for section ends only | 2020 | Public web map; no reuse terms stated | Credit "ŘSD ČR"; **to check**: reuse terms |
 | Austria (Lower Austria, busy roads without a counter) | EU Environmental Noise Directive data, major roads (Umweltbundesamt / BMK) | MajorRoadSource.gpkg, annual traffic flow | not stated | CC BY 4.0 via data.gv.at | Credit "Umweltbundesamt" (EU noise mapping) |
