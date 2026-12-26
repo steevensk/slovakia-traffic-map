@@ -1,8 +1,26 @@
-# Traffic map for cyclists · V29.13 (production)
+# Traffic map for cyclists · V29.14 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 26 December 2026, replacing V29.11 (kept in `V29.11-candidate/` and in the project folder as `releases/prod_v29_11.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.13-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 26 December 2026, replacing V29.13 (kept in `V29.13-candidate/` and in the project folder as `releases/prod_v29_13.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.14-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.11
+## What changed since V29.13
+
+How Hungarian roads are drawn, and a slider for the strength of the traffic lines. Traffic values, ratings, colours and the other countries are the same.
+
+**Slider (second build)**
+- Under Map settings, "Strength of the traffic lines" fades them from 100% (the start, the look so far) to 30%, so the names and roads of the map underneath show through. The cycling routes keep their strength.
+- The choice is remembered on the device (`strength` in the browser's storage) and is not part of a shared link. The light edge of the lines fades faster than their colour.
+
+**Hungarian roads (first build)**
+
+- **890 of 6,333 Hungarian sections cleaned** on 477 roads. Magyar Közút's own lines had flaws that show in the open style of the Ride with GPS extension: 560 sections were drawn two or three times (once per direction and once as a rough centre line), 360 had places where the line jumps back and forth, 101 had loose dots, 65 cut corners.
+- **One line per section now.** The drawn length of these sections falls from 6,108 to 5,158 km; their official length is 5,185 km. 846 lines follow the OpenStreetMap road with the same number, 32 do so in part, 12 only lost their flaws.
+- **Three holes closed** (about 5 km), on roads 4, 7 and 38, where the old data had only dots.
+- **Left out on purpose:** where the two directions take different streets for a few hundred metres, only one is drawn (about 2.5 km in all, for example road 8 at km 7 and road 1 at km 65).
+- **Method:** `pipeline/clean_hungary_lines.py`; every section is listed in `docs/hungary_cleaned_sections_v29_14.csv`.
+- **Checks:** all properties of all sections are identical; no neighbouring sections that met before are more than 40 m apart; two sections keep a short double piece (before: 267 sections, 684 km too much); 7 jumps are left (before: 1,299).
+- The km on busy roads of the cycling routes were worked out again with the new lines; only the Tisza route Csongrád – Tiszasziget changed (3.5 instead of 3.4 km).
+
+## What changed in V29.13 (since V29.11)
 
 A new switch below the countries, **Cycling routes**, off by default. Traffic values, ratings, bands, colours and road lines are the same (`tests/ratings_test.mjs`).
 

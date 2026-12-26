@@ -61,6 +61,7 @@ function showTexts() {
   credits.forEach(x => map.attributionControl.addAttribution(x));
   $('searchMsg').textContent = t('search.help');
   showModeLabel();
+  showStrength();
   delete document.documentElement.dataset.wait;
 }
 // Changes the language in place: the view, the filters and an open road stay as they are.
@@ -157,6 +158,7 @@ function writeControls() {
   $('coverageMask').checked = state.coverageMask;
   $('routes').checked = state.routes;
   $('cvdPalette').checked = paletteName === 'cvd';
+  showStrength();
   document.querySelectorAll('.country').forEach(x => { x.checked = x.value.split(',').some(id => state.countries.has(id)); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
 }
@@ -284,6 +286,8 @@ function applyLink() {
   };
   let saved = null; try { saved = localStorage.getItem('palette'); } catch (e) {}
   applyPalette(p.get('palette') || saved);
+  let strength = 0; try { strength = Number(localStorage.getItem('strength')); } catch (e) {}
+  if (strength >= 30 && strength <= 100) state.strength = strength;
   state.day = read('day', v => { const d = OLD_DAY[v] || v; return DAY_CHOICES.includes(d) ? d : undefined; }, 'AVG');
   state.truckRisk = p.get('hv') !== '0';
   state.maxRating = read('max', v => /^[0-7]$/.test(v) ? ratingGroup(Number(v)) : undefined, 7);
@@ -609,6 +613,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') {
   else if (isMob() && $('side').classList.contains('open')) { openPanel(false); $('menu').focus(); }
   else closeSheet();
 } });
+// Strength of the traffic lines: follows the slider at once, redraws at most every 60 ms and is remembered on this device.
+let strengthTimer = 0;
+function showStrength() {
+  $('strength').value = state.strength;
+  $('strengthOut').textContent = state.strength + (lang === 'sk' ? ' %' : '%');
+}
+$('strength').addEventListener('input', e => {
+  state.strength = Number(e.target.value);
+  showStrength();
+  try { localStorage.setItem('strength', state.strength); } catch (e) {}
+  strengthTimer ||= setTimeout(() => { strengthTimer = 0; restyle(); }, 60);
+});
+
 // Legend: the shortcut to the colours for colour vision deficiency.
 document.addEventListener('click', e => {
   if (e.target.id !== 'legendCvd') return;

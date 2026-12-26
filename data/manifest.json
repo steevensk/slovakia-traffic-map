@@ -30,10 +30,10 @@
    "year": "2025",
    "source": "Magyar Közút Nonprofit Zrt., országos közúti forgalomszámlálás 2025",
    "file": "hungary_traffic_2025.geojson",
-   "sha256": "84d8ffcb0f40a85442f1a5a32f6302facfbb2d29e85d838a41d628dc7fa4aed2",
+   "sha256": "4a52fffd9854adc2c5a954232d7b6b5b1ce4b70e6e7aceb7f944d6eecc95b5bb",
    "features": 6333,
    "source_sha256": "de1f45db4f0bf02e13863061e76d4db68eb9d9b31699e21f6e6a0f7135ee1aa9",
-   "bytes": 5461976,
+   "bytes": 5832157,
    "fields": [
     "road",
     "road_display",
@@ -268,16 +268,16 @@
  "coverage": {
   "default": {
    "file": "coverage_default.geojson",
-   "sha256": "c2bfe955eda18a86fd2ee7bbcc927b18a8cb43939d4f110e01c434f2f333653d"
+   "sha256": "c41acde8222450d6eb22884d6296933c7c32965fb422918704b70ed59c7c60ec"
   },
   "full": {
    "file": "coverage.geojson",
-   "sha256": "4fdd567f2e9c6d85f59cee4f77adc7037a664274db02e3abb48b5b740a82302d"
+   "sha256": "2343d3648c1458f997b3fa18044b639f2f65ba2d7b53bfead7a78d073e65b93e"
   }
  },
  "cycling": {
   "file": "cycling_routes.geojson",
-  "sha256": "2c2d4dd39638869bda05c42bda52fab6713a67f034c202b867f27ee690c9e7a6",
+  "sha256": "f82835b85bb2f00190afd10cf27bedb82cdf286ba1d915bd5ee6340c66366283",
   "bytes": 1408034,
   "routes": 99,
   "source": "OpenStreetMap contributors (ODbL), regional extracts hungary-261216, jihocesky-261217, jihomoravsky-261210, karlovarsky-261217, kralovehradecky-261217, liberecky-261217, malopolskie-261201, moravskoslezky-261210, olomoucky-261212, opolskie-261201, pardubicky-261217, plzensky-261217, slaskie-261201, slovakia-261216, stredocesky-261217, ustecky-261217, vysocina-261210, zlinsky-261210; GIP.at (CC BY 4.0), surface partly from OpenStreetMap extracts of the Austrian states"
