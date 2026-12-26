@@ -193,7 +193,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('the busiest stretches name the road', 'Busiest stretches' in text and 'I/13' in text, text)
     check('the summary hides the other settings but not the day', not g.is_visible('input[type=range]') and not g.is_visible('input[type=checkbox]') and g.is_visible('input[value=WEEKEND]'))
     g.check('input[value=WEEKEND]'); g.wait_for_timeout(500); weekend = window_text(g)
-    check('the summary follows the day', re.search(r'(?<!Very )Busy\s+[\d.]+ km', text) and re.search(r'Calm\s+[\d.]+ km', weekend) and 'Busiest' not in weekend, weekend); g.check('input[value=AVG]')
+    check('the summary follows the day', re.search(r'Heavy\s+[\d.]+ km', text) and re.search(r'Calm\s+[\d.]+ km', weekend) and 'Busiest' not in weekend, weekend); g.check('input[value=AVG]')
     g.click('button:has-text("Back")'); check('back to the settings', g.is_visible('input[type=range]') and 'Last saved version' not in window_text(g))
     check('no errors with the summary', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
     g = show(path='routes/7'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Route summary")'); g.wait_for_selector('b:has-text("Last saved version")', timeout=30000)
