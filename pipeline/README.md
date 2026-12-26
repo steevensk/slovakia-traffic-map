@@ -19,6 +19,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Czechia · workday and weekend | `add_czech_day_values.py` | ŘSD CSD 2025 V2 workbook | Adds ŘSD's estimated workday and weekend values to the finished data file since V29.9, for all 7,397 sections. `build_czechia.py` writes the same values in a full rebuild |
 | Hungary · clean lines | `clean_hungary_lines.py` (uses `Roads` from `fill_czech_gaps.py`) | OSM extract of Hungary | Run after `build_hungary.py` on the map-ready file (since V29.14): 890 sections with doubled, jumping, rough or broken lines cleaned, traffic values untouched; list in `docs/hungary_cleaned_sections_v29_14.csv`. Then run `prepare_data.py --coverage-only` and rebuild the cycling routes |
 | Cycling routes | `build_cycling_routes.py`, `cycling_routes.json`; `austria_surface.py` writes `austria_surface.json` | OSM extracts of Slovakia, Hungary, the Czech regions and southern Poland, gip_reference_ogd.gpkg for Austria, for its surfaces also OSM extracts of the nine states + the finished traffic files | Since V29.13: 99 hand-picked routes, 10,953 km. Run again after a change of the traffic files, because the km on busy roads come from them |
+| "Probably not busy" (Slovakia, Czechia) | `quiet_roads/run.sh` | OpenStreetMap extracts, the two traffic data files | An estimate, not counts. Tested on hidden counts: see `quiet_roads/README.md` |
 
 ## Slovakia
 
