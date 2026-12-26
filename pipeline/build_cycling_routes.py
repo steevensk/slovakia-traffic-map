@@ -10,6 +10,8 @@ of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) 
 - A stretch used by several routes is written once, with all its routes in "r", so its line is drawn once.
 - Paved forest roads count like any other when there is good evidence for the surface (Stefan, 25 December 2026).
 - Gaps in a route stay gaps.
+- "only": "paved" (well-known routes with too much gravel, asked for by Stefan on 26 December 2026): gravel sections over 500 m are left out,
+  and so is what then remains as a piece under 3 km. "cut" in the result is the length left out.
 - Paved share: from the surface tag, otherwise from tracktype, smoothness and road type. GIP: from the surface of the piece of
   BIKE_INFO under the route; an unknown surface counts as paved on roads and cycle paths, not on mountain bike tracks.
 - "Apart" share: not on an ordinary road, or on one closed to motor traffic. GIP: only on cycle paths and lanes of their own,
@@ -42,6 +44,7 @@ PAVED_BY_TYPE = ORDINARY | {'living_street', 'service', 'pedestrian', 'road', 'c
 to_m, to_deg = Transformer.from_crs(4326, 3035, always_xy=True), Transformer.from_crs(3035, 4326, always_xy=True)
 metres = lambda g: transform(g, lambda a: np.column_stack(to_m.transform(a[:, 0], a[:, 1])))
 GEOD = Geod(ellps='WGS84')
+GRAVEL_KM, ISLAND_KM = .5, 3  # for "only": "paved"
 GIP_PIECE_M, GIP_MATCH_M = 50, 3
 GIP_PAVED, GIP_UNKNOWN = {4, 6}, {-1, None}  # LUT_SURFACE in the export: 3 unpaved, 4 paved, 6 setts, 8 terrain
 GIP_PATHS = {'RW', 'RWO', 'GRW_M', 'GRW_T', 'GRW_MO', 'GRW_TO', 'GRW_MOV', 'GRW_MV'}  # cycle paths, also shared with walkers
@@ -74,7 +77,7 @@ def read_osm(files, routes):
 
 
 def read_gip(path, stage):
-    """One stage of an Austrian route: its line in degrees and, for every piece of it, (metres, paved, on a cycle path, line, surface known)."""
+    """One stage of an Austrian route: its lines in degrees with the piece under each segment, and, for every piece of it, (metres, paved, on a cycle path, line, surface known)."""
     db = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
     line_of = lambda blob: from_wkb(blob[8 + (0, 32, 48, 48, 64)[blob[3] >> 1 & 7]:])  # GeoPackage header, then WKB
     found = db.execute('select geom from BIKE_ROUTE where ? in (external_id, object_id) and history_status = 1', (stage,)).fetchall()
@@ -85,17 +88,39 @@ def read_gip(path, stage):
         'select i.geom, coalesce(nullif(bike_feature_tow, \'\'), bike_feature_bkw), surface from BIKE_INFO i join rtree_BIKE_INFO_geom r on r.id = i.fid '
         'where r.maxx >= ? and r.minx <= ? and r.maxy >= ? and r.miny <= ?', (x0, x1, y0, y1))]
     tree = STRtree([i[0] for i in info])
-    pieces = []
+    pieces, lines = [], []
     for line in getattr(route, 'geoms', [route]):
-        length, line = GEOD.line_length(*zip(*[p[:2] for p in line.coords])), metres(line)
+        degrees = [p[:2] for p in line.coords]
+        length, line = GEOD.line_length(*zip(*degrees)), metres(line)
         n = max(1, round(line.length / GIP_PIECE_M))
+        steps = np.hypot(*np.diff(np.asarray(line.coords)[:, :2], axis=0).T)
+        lines.append((degrees, [len(pieces) + min(n - 1, int(x / line.length * n)) for x in np.cumsum(steps) - steps / 2]))
         for k in range(n):
             piece = substring(line, k / n, (k + 1) / n, normalized=True)
             ends = [piece.interpolate(q, normalized=True) for q in (.3, .7)]  # two points, so that a crossing road is not taken
             off, best = min(((max(info[i][0].distance(e) for e in ends), i) for i in tree.query(piece.buffer(GIP_MATCH_M))), default=(9e9, None))
             feature, surface = info[best][1:] if off <= GIP_MATCH_M else (None, None)
             pieces.append((length / n, surface in GIP_PAVED or (surface in GIP_UNKNOWN and feature != 'MTB'), feature in GIP_PATHS, piece, surface not in GIP_UNKNOWN))
-    return [[p[:2] for p in g.coords] for g in getattr(route, 'geoms', [route])], pieces
+    return lines, pieces
+
+
+def paved_stretches(units):
+    """The units, {key: (points, km, paved)}, that stay when a route is cut to its paved stretches."""
+    def groups(keys):
+        at, seen = defaultdict(list), set()
+        for k in keys:
+            for p in units[k][0]: at[p].append(k)
+        for k in keys:
+            if k in seen: continue
+            group, todo = [], [k]; seen.add(k)
+            while todo:
+                x = todo.pop(); group.append(x)
+                for p in units[x][0]:
+                    for y in at.pop(p, ()):
+                        if y not in seen: seen.add(y); todo.append(y)
+            yield group, sum(units[x][1] for x in group)
+    gravel = {k for g, km in groups([k for k, u in units.items() if not u[2]]) if km > GRAVEL_KM for k in g}
+    return {k for g, km in groups([k for k in units if k not in gravel]) if km >= ISLAND_KM for k in g}
 
 
 def is_paved(tags):
@@ -144,7 +169,11 @@ def main():
     for r in routes:
         total = paved = apart = known = 0
         busy = defaultdict(float)
-        for w in members[r['id']]:
+        cut, mine = 0, members[r['id']]
+        if r.get('only') == 'paved' and mine:
+            mine = paved_stretches({w: (ways[w][1], km[w], is_paved(ways[w][0])) for w in mine})
+            cut = sum(km[w] for w in members[r['id']] - mine)
+        for w in mine:
             tags, line = ways[w]
             used_by[w].append(r['id'])
             total += km[w]; paved += km[w] * is_paved(tags)
@@ -152,19 +181,27 @@ def main():
             road = counts.on(metres(LineString(line)))
             if road and road[0] > BUSY: busy[road[1]] += km[w]
         if 'gip' in r:
-            for stage in r['gip']:
-                lines, pieces = read_gip(a.gip, stage)
-                for line in lines:
-                    for p, q in zip(line, line[1:]): austrian[frozenset((p, q))].add(r['id'])
-                for m, is_hard, is_path, piece, is_known in pieces:
+            stages = [read_gip(a.gip, stage) for stage in r['gip']]
+            stay = None
+            if r.get('only') == 'paved':
+                ends = lambda g: [tuple(np.round(g.coords[i][:2])) for i in (0, -1)]
+                units = {(i, k): (ends(p[3]), p[0] / 1000, p[1]) for i, (_, pieces) in enumerate(stages) for k, p in enumerate(pieces)}
+                stay = paved_stretches(units)
+                cut = sum(u[1] for k, u in units.items() if k not in stay)
+            for i, (lines, pieces) in enumerate(stages):
+                for line, under in lines:
+                    for p, q, k in zip(line, line[1:], under):
+                        if stay is None or (i, k) in stay: austrian[frozenset((p, q))].add(r['id'])
+                for k, (m, is_hard, is_path, piece, is_known) in enumerate(pieces):
+                    if stay is not None and (i, k) not in stay: continue
                     total += m / 1000; paved += m / 1000 * is_hard; apart += m / 1000 * is_path; known += m / 1000 * is_known
                     road = None if is_path else counts.on(piece)
                     if road and road[0] > BUSY: busy[road[1]] += m / 1000
         if not total: raise SystemExit(f"route {r['id']}: nothing found in the sources")
         roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
         facts.append({'id': r['id'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
-                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
-        print(f"{r['id']:>2} {r['name'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}")
+                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), **({'cut': round(cut)} if 'only' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
+        print(f"{r['id']:>2} {r['name'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}{f' left out {cut:.0f} km' if cut else ''}")
 
     stretches = defaultdict(list)
     for w, ids in used_by.items(): stretches[tuple(sorted(ids))].append(metres(LineString(ways[w][1])))

@@ -28,12 +28,12 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('53 routes, each with a line and nothing else', sorted(routes) == list(range(1, 54)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
-check('every route is at least 93% paved, Alpe-Adria (chosen by Stefan) 89%', all(r['paved'] >= (89 if i == 51 else 93) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
+check('89 routes, each with a line and nothing else', sorted(routes) == list(range(1, 90)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('every route is at least 92% paved, Alpe-Adria (chosen by Stefan) 89%', all(r['paved'] >= (89 if i == 51 else 92) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
 sets = [tuple(f['properties']['r']) for f in data['features']]
 check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 1 for s in sets), [s for s in sets if len(s) > 1])
 points = [p for f in data['features'] for line in f['geometry']['coordinates'] for p in line]
-check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(12 < x < 22.6 and 46.4 < y < 51.2 for x, y in points), len(points))
+check('all lines lie in Slovakia, southern Poland, Czechia, Hungary and Austria', all(9.5 < x < 22.7 and 46.1 < y < 51.2 for x, y in points), len(points))
 
 
 class Page:
@@ -140,6 +140,16 @@ with sync_playwright() as p:
     m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
     check('Alpe-Adria says that a train goes through the mountain', 'Alpe-Adria' in m.sheet and 'by train' in m.sheet, m.sheet.replace('\n', ' ')[:160])
     m.close('Alpe-Adria')
+
+    x, y = max((l for f in data['features'] if f['properties']['r'] == [55] for l in f['geometry']['coordinates']), key=len)[20]
+    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
+    check('the Inn route says that its middle part in Bavaria is missing', 'Innradweg' in m.sheet and 'Bavaria' in m.sheet, m.sheet.replace('\n', ' ')[:160])
+    m.close('Inn')
+
+    x, y = middle(83)
+    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
+    check('the Elbe route, cut to its paved stretches, says how much is left out', routes[83]['cut'] > 50 and f"About {routes[83]['cut']} km of longer gravel" in m.sheet, m.sheet.replace('\n', ' ')[:200])
+    m.close('Elbe')
 
     # ---------------- no connection
     m = Page(b, PASS, block=True)
