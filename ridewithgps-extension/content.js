@@ -287,6 +287,9 @@
   const STEP = 25, REACH = 25, NEAR_STREET = 10, SHORT = 100; // metres
   // Road types of the route points (https://ridewithgps.com/api/v1/doc/reference/surface_and_road_types).
   const PATHS = new Set([14, 15, 21, 22, 25, 28]), STREETS = new Set([6, 12, 13]); // pedestrian, track, footway, bridleway, path, cycleway; residential, living street, service
+  // The summary puts the eight bands into three levels: [first band, name, colour, explanation]. Busy starts where "Highlight busy roads" does.
+  const LEVELS = [[0, 'Calm', '#1a9850', 'Blue and green roads'], [FIRST_BUSY, 'Busy', '#fdae61', 'Yellow and orange roads'], [6, 'Very busy', '#c4281c', 'Red and dark red roads']];
+  const levelOf = band => LEVELS.findLastIndex(l => band >= l[0]);
   const routeHere = () => /^\/routes\/(\d+)(?:\/edit)?\/?$/.exec(location.pathname)?.[1];
   async function savedRoute(id) {
     const code = new URLSearchParams(location.search).get('privacy_code');
@@ -335,21 +338,22 @@
     for (const [from, to, metres] of runs(s => s.road)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].road = null;
     return steps;
   }
-  // Metres per band, on paths and without a count, and the stretches on busy roads, worst first.
+  // Metres per level, on paths and without a count, and the stretches on busy roads, worst first.
   function summaryOf(steps, day) {
-    const bands = BANDS.map(() => 0), found = new Map(), stretches = []; let path = 0, unknown = 0, total = 0, last = null;
+    const levels = LEVELS.map(() => 0), found = new Map(), stretches = []; let path = 0, unknown = 0, total = 0, last = null;
     for (const { metres, road, path: onPath } of steps) {
       if (road && !found.has(road)) found.set(road, detailsOf(road.data, road.p, { day }));
       const d = road && found.get(road);
-      if (d) bands[d.band] += metres; else if (onPath) path += metres; else unknown += metres;
-      if (d && d.band >= FIRST_BUSY) {
-        // One stretch per road and colour; interruptions of up to 100 m do not cut it.
-        if (!last || last.road !== d.road || last.band !== d.band || total - last.to > SHORT) stretches.push(last = { road: d.road, band: d.band, from: total, to: total });
+      const level = d && levelOf(d.band);
+      if (d) levels[level] += metres; else if (onPath) path += metres; else unknown += metres;
+      if (d && level > 0) {
+        // One stretch per road and level; interruptions of up to 100 m do not cut it.
+        if (!last || last.road !== d.road || last.level !== level || total - last.to > SHORT) stretches.push(last = { road: d.road, level, from: total, to: total });
         last.to = total + metres;
       }
       total += metres;
     }
-    return { total, bands, path, unknown, stretches: stretches.sort((a, b) => b.band - a.band || (b.to - b.from) - (a.to - a.from)) };
+    return { total, levels, path, unknown, stretches: stretches.sort((a, b) => b.level - a.level || (b.to - b.from) - (a.to - a.from)) };
   }
 
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -398,18 +402,22 @@
       const rest = [only, label, unit, list, tip], sum = el('button', 'Route summary'), report = el('div'), id = routeHere(); let steps = null;
       sum.type = 'button'; sum.disabled = !id; sum.title = id ? 'How much of the route, as last saved, follows roads with traffic counts' : 'Save the route first';
       const km = metres => metres < 9950 ? (metres / 1000).toFixed(1) : String(Math.round(metres / 1000));
+      // While a route is edited, the summary still belongs to its saved version: say so.
+      const editing = /\/edit\/?$/.test(location.pathname), offer = editing && id ? 'Summary of the saved route' : 'Route summary';
+      const note = () => { if (!editing) return []; const p = el('p', 'Changes you have not saved are not included.'); p.className = 'hint'; return [p]; };
+      sum.textContent = offer;
       const write = () => {
         const s = summaryOf(steps, look.day), rows = el('ul'), bar = el('div', '', 'display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 8px');
         const row = (colour, name, metres, title) => { if (metres < 50) return; const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', `${km(metres)} km`, 'margin-left:auto')); if (title) li.title = title; rows.append(li); bar.append(el('div', '', `background:${colour};flex:${metres} 0 0`)); };
-        BANDS.forEach(([, colour, name], i) => row(colour, name, s.bands[i])); row(ROUTE, 'Paths and tracks', s.path); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
-        report.replaceChildren(el('b', `Saved route: ${km(s.total)} km`), bar, rows);
+        LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title)); row(ROUTE, 'Paths and tracks', s.path); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
+        report.replaceChildren(el('b', `Last saved version: ${km(s.total)} km`), ...note(), bar, rows);
         if (s.stretches.length) {
           const worst = el('ul'); report.append(el('b', 'Busiest stretches'), worst);
-          for (const t of s.stretches.slice(0, 5)) { const li = el('li'); li.append(el('i', '', `background:${BANDS[t.band][1]}`), el('span', t.road), el('span', `km ${(t.from / 1000).toFixed(1)}–${(t.to / 1000).toFixed(1)}`, 'margin-left:auto;color:#5a6672')); li.title = BANDS[t.band][2]; worst.append(li); }
+          for (const t of s.stretches.slice(0, 5)) { const li = el('li'); li.append(el('i', '', `background:${LEVELS[t.level][2]}`), el('span', t.road), el('span', `km ${(t.from / 1000).toFixed(1)}–${(t.to / 1000).toFixed(1)}`, 'margin-left:auto;color:#5a6672')); li.title = LEVELS[t.level][1]; worst.append(li); }
         }
       };
       sum.addEventListener('click', async () => {
-        if (!report.hidden && report.isConnected) { report.remove(); rest.forEach(n => { n.hidden = false; }); sum.textContent = 'Route summary'; steps = null; return; }
+        if (!report.hidden && report.isConnected) { report.remove(); rest.forEach(n => { n.hidden = false; }); sum.textContent = offer; steps = null; return; }
         sum.disabled = true; sum.textContent = 'Reading the route…'; let failed = '';
         try {
           const points = await savedRoute(id).catch(e => { throw new Error(`The saved route could not be read (${e.message}).`); });

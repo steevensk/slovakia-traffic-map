@@ -22,9 +22,10 @@ def answer(r):
     if path in ('/routes/new', '/embeds', '/routes/7', '/routes/7/edit', '/routes/8/edit'): return r.fulfill(body=(EXT / 'tests/stand_in.html').read_text(), content_type='text/html')
     r.fulfill(status=404, body='')
 
-# A made-up saved route along the longest line of road I/59 in the data, about 8 m beside it.
+# A made-up saved route along the section of road I/13 near Veľký Meder that is busy on average and calm at the weekend, about 8 m beside it.
 ROADS = json.loads((EXT.parent / 'data/slovakia_traffic_2022_2023.geojson').read_text())['features']
-line = max((l for f in ROADS if f['properties']['r'].lstrip('0') == '59' and f['properties']['c'] == 'I' for l in ([f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates'])), key=len)
+line = next(f for f in ROADS if f['properties']['r'].lstrip('0') == '13' and f['properties']['c'] == 'I' and 2600 < f['properties']['s'] < 2700)['geometry']['coordinates']
+line = line if isinstance(line[0][0], (int, float)) else line[0]
 def metres(l): return sum(math.hypot((b[0] - a[0]) * 111320 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111320) for a, b in zip(l, l[1:]))
 beside = lambda l, kind: [{'x': x + 8e-5, 'y': y + 3e-5, 'R': kind} for x, y in (c[:2] for c in l)]
 x, y = line[0][:2]
@@ -182,19 +183,22 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     window_text = lambda g: g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')?.innerText).find(Boolean) || ''")
     g = show(); settle(g); g.click('#bar button:last-child')
     check('a route that is not saved has no summary', g.is_disabled('button:has-text("Route summary")')); g.close()
-    g = show(f'at=11,{y},{x}&privacy_code=abc', 'routes/7/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Route summary")')
-    g.wait_for_selector('b:has-text("Saved route")', timeout=30000); text = window_text(g); shot(g, 'summary.png')
+    g = show(f'at=11,{y},{x}&privacy_code=abc', 'routes/7/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Summary of the saved route")')
+    g.wait_for_selector('b:has-text("Last saved version")', timeout=30000); text = window_text(g); shot(g, 'summary.png')
     check('the saved route is read with its privacy code', any(u.endswith('/routes/7.json?privacy_code=abc') for u in g.asked))
     number = lambda name: float((re.search(name + r'\s+([\d.]+) km', text) or [0, 0])[1])
-    busy = sum(number(n) for n in ('Busy', '(?<!Very )(?<!Extremely )Heavy', 'Very heavy', 'Extremely heavy')); quiet = sum(number(n) for n in ('Very quiet', '(?<!Very )Quiet', 'Moderate', 'Noticeable'))
-    check('the kilometres on the road and on the path beside it are right', abs(busy + quiet - ROAD_KM) < .2 and abs(number('Paths and tracks') - ROAD_KM) < .2 and .6 < number('No count') < 1.3, (ROAD_KM, text))
-    check('the busiest stretches name the road', 'Busiest stretches' in text and 'I/59' in text, text)
+    check('the kilometres on the road and on the path beside it are right', abs(number('Calm') + number('(?<!Very )Busy') + number('Very busy') - ROAD_KM) < .2 and abs(number('Paths and tracks') - ROAD_KM) < .2 and .6 < number('No count') < 1.3, (ROAD_KM, text))
+    check('three levels instead of eight colours', not any(n in text for n in ('Quiet', 'Moderate', 'Noticeable', 'eavy')), text)
+    check('while editing, the window says that unsaved changes are missing', 'Last saved version' in text and 'not saved are not included' in text, text)
+    check('the busiest stretches name the road', 'Busiest stretches' in text and 'I/13' in text, text)
     check('the summary hides the other settings but not the day', not g.is_visible('input[type=range]') and not g.is_visible('input[type=checkbox]') and g.is_visible('input[value=WEEKEND]'))
     g.check('input[value=WEEKEND]'); g.wait_for_timeout(500); weekend = window_text(g)
-    check('the summary follows the day', weekend != text and 'Saved route' in weekend, weekend); g.check('input[value=AVG]')
-    g.click('button:has-text("Back")'); check('back to the settings', g.is_visible('input[type=range]') and 'Saved route' not in window_text(g))
+    check('the summary follows the day', re.search(r'(?<!Very )Busy\s+[\d.]+ km', text) and re.search(r'Calm\s+[\d.]+ km', weekend) and 'Busiest' not in weekend, weekend); g.check('input[value=AVG]')
+    g.click('button:has-text("Back")'); check('back to the settings', g.is_visible('input[type=range]') and 'Last saved version' not in window_text(g))
     check('no errors with the summary', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
-    g = show('', 'routes/8/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Route summary")'); g.wait_for_selector('p:has-text("could not be read")', timeout=9000)
+    g = show(path='routes/7'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Route summary")'); g.wait_for_selector('b:has-text("Last saved version")', timeout=30000)
+    check('on the page of the route there is no warning about changes', 'not included' not in window_text(g)); g.close()
+    g = show('', 'routes/8/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Summary of the saved route")'); g.wait_for_selector('p:has-text("could not be read")', timeout=9000)
     check('a route that cannot be read says so', 'answer 404' in window_text(g), window_text(g)); g.close()
 
     g = show('engine=google'); settle(g); g.click('#bar button:last-child')
