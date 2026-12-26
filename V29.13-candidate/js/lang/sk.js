@@ -39,7 +39,7 @@ export default {
 
   'settings.heading': 'Nastavenia mapy',
   'settings.routes': 'Cyklotrasy',
-  'settings.routes.help': 'Vybrané trasy s prevažne spevneným povrchom na Slovensku, v Česku, na juhu Poľska, v Maďarsku a Rakúsku.',
+  'settings.routes.help': 'Ručne vybrané. Plná čiara: spevnený povrch. Čiarkovaná: nespevnený.',
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
   'settings.shade': 'Zatieniť oblasti bez údajov',
   'settings.cvd': 'Farby pri poruche farbocitu',
@@ -161,7 +161,6 @@ export default {
   'route.note.back': 'Cesta sa na konci končí, späť sa ide tou istou.',
   'route.note.train': 'Medzi obcami Böckstein a Mallnitz sa cez horu ide vlakom aj s bicyklom.',
   'route.note.bavaria': 'Medzi mestami Kufstein a Braunau vedie trasa cez Bavorsko. Táto časť na mape nie je.',
-  'route.note.paved': 'Zakreslené sú len spevnené úseky. Asi {km} km dlhších štrkových úsekov a krátkych kúskov medzi nimi na mape chýba.',
   'route.source': 'Trasa a povrch: © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli.',
   'route.source.gip': 'Trasa a povrch: © GIP.at (CC BY 4.0), apríl 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Povrch je zaznamenaný na {pct} % tejto trasy, zvyšok sa považuje za spevnený. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
   'route.relation': 'Trasa v OpenStreetMap',
@@ -221,7 +220,7 @@ export default {
   <h3>Pracovné dni a víkendy</h3>
   <p>Okrem ročného priemeru mapa ukazuje aj priemer <b>pracovného dňa</b> (pondelok až piatok) alebo <b>víkendu</b> (sobota a nedeľa). Slovenské, maďarské a české hodnoty sú <b>odhady</b>, nie samostatné sčítania na každej ceste. Slovensko používa oficiálne týždenné priebehy. Maďarsko používa pomer pracovných dní a víkendov, ktorý Magyar Közút nameral v roku 2025 na 200 stanovištiach, s osobitným priebehom pre ťažké vozidlá: cez víkend klesajú asi na 37 % ročného priemeru. Sčítače v Dolnom Rakúsku a Salzbursku merajú oboje, v Hornom Rakúsku pracovné dni. Česko používa hodnoty, ktoré pre každý úsek zverejňuje ŘSD; odvodzuje ich z krátkych sčítaní a priebehov automatických sčítačov, takže cesta s nezvyčajnou víkendovou premávkou, napríklad k obľúbenému výletnému cieľu, môže byť rušnejšia, než mapa ukazuje. České víkendové hodnoty nezahŕňajú sviatky. Poľsko má na časti ciest <b>nameraný</b> priemer pracovného dňa (GPR 2025), ale nemá víkendovú hodnotu. Cesty v Burgenlande zostávajú pri ročnom priemere.</p>
   <h3>Cyklotrasy</h3>
-  <p>V nastaveniach mapy sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarkovanou čiarou. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niektoré o niečo menej, najmenej 89 %. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
+  <p>Pod krajinami sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarou: plnou tam, kde majú spevnený povrch, čiarkovanou tam, kde je nespevnený úsek dlhší ako 100 m. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niekoľko známych trás výrazne menej, najmenej 78 %. V Rakúsku nie je povrch zaznamenaný všade a takéto úseky sú zakreslené ako spevnené. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

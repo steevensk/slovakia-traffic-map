@@ -28,11 +28,14 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('90 routes, each with a line and nothing else', sorted(routes) == list(range(1, 91)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('100 routes, each with a line and nothing else', sorted(routes) == list(range(1, 101)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
 check('every route brings its name in all three languages', all(set(r['names']) == {'en', 'sk', 'hu'} and all(r['names'].values()) for r in routes.values()))
-check('every route is at least 92% paved, Alpe-Adria (chosen by Stefan) 89%', all(r['paved'] >= (89 if i == 51 else 92) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
-sets = [tuple(f['properties']['r']) for f in data['features']]
-check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 1 for s in sets), [s for s in sets if len(s) > 1])
+LESS_PAVED = {51, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 100}  # chosen by Stefan although they have more gravel
+check('every route is at least 92% paved, the named exceptions 78%', all(r['paved'] >= (78 if i in LESS_PAVED else 92) for i, r in routes.items()), min(r['paved'] for r in routes.values()))
+rough = lambda route: any(f['properties'].get('g') for f in data['features'] if route in f['properties']['r'])
+check('unpaved sections are marked: on the Elbe route, not on Budapest - Balaton', rough(83) and not rough(49))
+sets = [(*f['properties']['r'], 'g' in f['properties']) for f in data['features']]
+check('a stretch shared by routes is one feature', len(set(sets)) == len(sets) and any(len(s) > 2 for s in sets), [s for s in sets if len(s) > 2])
 ends = lambda route: {tuple(p) for f in data['features'] if route in f['properties']['r'] for line in f['geometry']['coordinates'] for p in line}
 check('the Danube route goes on without a gap: Rajka - Komárno and Szob - Budapest meet the Slovak part', ends(39) & ends(1) and ends(90) & ends(1))
 points = [p for f in data['features'] for line in f['geometry']['coordinates'] for p in line]
@@ -89,11 +92,11 @@ with sync_playwright() as p:
 
     # ---------------- off by default, switched on by hand
     m = Page(b, PASS)
-    check('off by default: not downloaded, not drawn, not in the legend or the link', not m.pg.is_checked('#routes') and m.fetched == 0 and m.dashes == 0 and not m.pg.locator('.lg-route').count() and 'routes' not in m.pg.url)
+    check('off by default: not downloaded, not drawn, not in the legend or the link', not m.pg.is_checked('#routes') and m.fetched == 0 and m.dashes == 0 and not m.pg.locator('#legendBody .lg-route').count() and 'routes' not in m.pg.url)
     m.tap(*middle(25))
     check('while it is off, a tap there opens nothing', m.sheet == '', m.sheet[:60])
     m.pg.check('#routes'); m.pg.wait_for_timeout(900)
-    check('switched on: drawn, in the legend, in the chips and in the link', m.fetched == 1 and m.dashes > 200 and m.pg.locator('.lg-route').count() == 1 and 'Cycling routes' in m.pg.inner_text('#activeFilters') and 'routes=1' in m.pg.url, m.dashes)
+    check('switched on: drawn, in the legend, in the chips and in the link', m.fetched == 1 and m.dashes > 200 and m.pg.locator('#legendBody .lg-route').count() == 2 and 'Cycling routes' in m.pg.inner_text('#activeFilters') and 'routes=1' in m.pg.url, m.dashes)
     m.tap(*middle(25))
     check('a tap opens the route: name, kind, length, surface, traffic', all(x in m.sheet for x in ('Heľpa – Priehyba pass – Svarín', 'Paved forest road', '32 km', '100% paved', 'no counted road')), m.sheet.replace('\n', ' '))
     check('the whole route is marked', m.pg.evaluate("() => !!document.querySelector('.leaflet-hl-pane canvas')"))
@@ -149,9 +152,10 @@ with sync_playwright() as p:
     check('the Inn route says that its middle part in Bavaria is missing', 'Innradweg' in m.sheet and 'Bavaria' in m.sheet, m.sheet.replace('\n', ' ')[:160])
     m.close('Inn')
 
-    x, y = middle(83)
-    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
-    check('the Elbe route, cut to its paved stretches, says how much is left out', routes[83]['cut'] > 50 and f"About {routes[83]['cut']} km of longer gravel" in m.sheet, m.sheet.replace('\n', ' ')[:200])
+    m = Page(b, '#map=9/50.1/15.3&c=SK&routes=1'); m.pg.wait_for_timeout(600)
+    drawn = m.pg.evaluate("async () => { const { stretchesOf } = await import('./js/routes.js'); return stretchesOf([83]).map(f => !!f.properties.g); }")
+    check('the Elbe route is drawn whole, with paved and unpaved stretches', True in drawn and False in drawn, drawn)
+    check('the switch lies right below the countries', m.pg.evaluate("() => document.getElementById('countries').closest('fieldset').nextElementSibling.contains(document.getElementById('routes'))"))
     m.close('Elbe')
 
     # ---------------- no connection
