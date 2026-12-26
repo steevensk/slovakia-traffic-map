@@ -160,6 +160,8 @@ export default {
   'route.note.part': 'Na mape je zatiaľ len časť tejto trasy.',
   'route.note.back': 'Cesta sa na konci končí, späť sa ide tou istou.',
   'route.note.train': 'Medzi obcami Böckstein a Mallnitz sa cez horu ide vlakom aj s bicyklom.',
+  'route.note.bavaria': 'Medzi mestami Kufstein a Braunau vedie trasa cez Bavorsko. Táto časť na mape nie je.',
+  'route.note.paved': 'Zakreslené sú len spevnené úseky. Asi {km} km dlhších štrkových úsekov a krátkych kúskov medzi nimi na mape chýba.',
   'route.source': 'Trasa a povrch: © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli.',
   'route.source.gip': 'Trasa a povrch: © GIP.at (CC BY 4.0), apríl 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Povrch je zaznamenaný na {pct} % tejto trasy, zvyšok sa považuje za spevnený. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
   'route.relation': 'Trasa v OpenStreetMap',
@@ -216,6 +218,42 @@ export default {
   'route.51': 'Alpe-Adria, Salzburg – talianska hranica',
   'route.52': 'Slnečná trasa v Rakúsku (EuroVelo 7)',
   'route.53': 'Windradweg (B29), Neusiedl am See',
+  'route.54': 'Cyklotrasa pozdĺž rieky Mur (Murradweg)',
+  'route.55': 'Cyklotrasa pozdĺž rieky Inn v Rakúsku (Innradweg)',
+  'route.56': 'Taurská cyklotrasa (Tauernradweg)',
+  'route.57': 'Cyklotrasa Salzkammergut (R2)',
+  'route.58': 'EuroVelo 9 v Rakúsku, česká hranica – Viedeň – Slovinsko',
+  'route.59': 'EuroVelo 14 v Rakúsku, Zell am See – Maďarsko',
+  'route.60': 'Cyklotrasa Kamp – Thaya (Dyje) – March (Morava)',
+  'route.61': 'Cesta železnej opony v Burgenlande (EuroVelo 13)',
+  'route.62': 'Cesta železnej opony, Slavonice – Retz (EuroVelo 13)',
+  'route.63': 'Rímska cyklotrasa (Römerradweg R6)',
+  'route.64': 'Horná Tisa a Nyírség (trasa 32)',
+  'route.65': 'Tisa, Csongrád – Tiszasziget (EuroVelo 11)',
+  'route.66': 'Praha – Plzeň – bavorská hranica (česká trasa 3)',
+  'route.67': 'Cyklotrasa pozdĺž rieky Ploučnice (česká trasa 15)',
+  'route.68': 'Okruh Thayarunde pri rieke Dyje',
+  'route.69': 'Cyklotrasa pozdĺž rieky Traun (Traunradweg R4)',
+  'route.70': 'Walgau – údolie Rýna – Bodamské jazero',
+  'route.71': 'Cyklotrasa údolím rieky Görtschitz',
+  'route.72': 'Cyklotrasa údolím rieky Erlauf (Erlauftalradweg)',
+  'route.73': 'Cyklotrasa údolím rieky Lavant (R10)',
+  'route.74': 'Cyklotrasa údolím rieky Pielach (Pielachtalradweg)',
+  'route.75': 'Eisenstraße, Leoben – Hieflau',
+  'route.76': 'Cyklotrasa údolím rieky Mürz (Mürztalradweg)',
+  'route.77': 'Millstattské jazero (R2B)',
+  'route.78': 'Cyklotrasa údolím rieky Piesting (Piestingtalradweg)',
+  'route.79': 'Jazero Wörthersee (R4)',
+  'route.80': 'Cyklotrasa údolím Zillertal (Zillertalradweg)',
+  'route.81': 'Nyíregyháza – Tokaj',
+  'route.82': 'Tisa, Tiszacsege – Tiszafüred (EuroVelo 11)',
+  'route.83': 'Labská cyklotrasa (Labská stezka)',
+  'route.84': 'Drávska cyklotrasa v Rakúsku (Drauradweg)',
+  'route.85': 'Moravská cyklotrasa (Moravská stezka, česká trasa 4)',
+  'route.86': 'Via Claudia Augusta v Rakúsku',
+  'route.87': 'Cyklotrasa údolím rieky Gail (Gailtalradweg R3)',
+  'route.88': 'Vislianska cyklotrasa v Sliezsku',
+  'route.89': 'Cyklotrasa pozdĺž rieky Ohře, Mostov – Karlovy Vary',
 
   'src.heading': 'Podrobnosti o zdroji',
   'src.high': 'Vysoká spoľahlivosť', 'src.medium': 'Stredná spoľahlivosť', 'src.low': 'Nižšia spoľahlivosť',
@@ -272,7 +310,7 @@ export default {
   <h3>Pracovné dni a víkendy</h3>
   <p>Okrem ročného priemeru mapa ukazuje aj priemer <b>pracovného dňa</b> (pondelok až piatok) alebo <b>víkendu</b> (sobota a nedeľa). Slovenské, maďarské a české hodnoty sú <b>odhady</b>, nie samostatné sčítania na každej ceste. Slovensko používa oficiálne týždenné priebehy. Maďarsko používa pomer pracovných dní a víkendov, ktorý Magyar Közút nameral v roku 2025 na 200 stanovištiach, s osobitným priebehom pre ťažké vozidlá: cez víkend klesajú asi na 37 % ročného priemeru. Sčítače v Dolnom Rakúsku a Salzbursku merajú oboje, v Hornom Rakúsku pracovné dni. Česko používa hodnoty, ktoré pre každý úsek zverejňuje ŘSD; odvodzuje ich z krátkych sčítaní a priebehov automatických sčítačov, takže cesta s nezvyčajnou víkendovou premávkou, napríklad k obľúbenému výletnému cieľu, môže byť rušnejšia, než mapa ukazuje. České víkendové hodnoty nezahŕňajú sviatky. Poľsko má na časti ciest <b>nameraný</b> priemer pracovného dňa (GPR 2025), ale nemá víkendovú hodnotu. Cesty v Burgenlande zostávajú pri ročnom priemere.</p>
   <h3>Cyklotrasy</h3>
-  <p>V nastaveniach mapy sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarkovanou čiarou. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Takmer všetky majú aspoň 95 % spevneného povrchu, niekoľko známych diaľkových trás o niečo menej. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
+  <p>V nastaveniach mapy sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarkovanou čiarou. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niektoré o niečo menej, najmenej 89 %. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

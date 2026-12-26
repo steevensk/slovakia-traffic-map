@@ -42,7 +42,7 @@ function card(r, withSource) {
   const lines = [`<div class="key"><b>${fmt(r.km)} km</b> · ${t('route.paved', { pct: r.paved })}</div>`];
   if (r.kind !== 'forest') lines.push(`<div>${t('route.apart', { pct: r.apart })}</div>`);
   lines.push(`<div>${r.busy >= SHOW_BUSY_KM ? t('route.busy', { km: Math.max(1, Math.round(r.busy)) }) + (r.roads.length ? ` (${r.roads.map(esc).join(', ')})` : '') : t('route.noBusy')}</div>`);
-  if (r.note) lines.push(`<div class="caveat">${esc(t('route.note.' + r.note))}</div>`);
+  if (r.note) lines.push(`<div class="caveat">${esc(t('route.note.' + r.note, { km: r.cut }))}</div>`);
   if (withSource) {
     const links = r.osm.map(id => `<a href="https://www.openstreetmap.org/relation/${Number(id)}" target="_blank" rel="noopener">${Number(id)}</a>`).join(', ');
     lines.push(`<details class="src"><summary>${t('src.heading')}</summary><div>${t(r.src === 'gip' ? 'route.source.gip' : 'route.source', { pct: r.known })}${links ? `<br>${t('route.relation')}: ${links}` : ''}</div></details>`);

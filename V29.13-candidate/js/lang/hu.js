@@ -161,6 +161,8 @@ export default {
   'route.note.part': 'Az útvonalnak egyelőre csak egy része van a térképen.',
   'route.note.back': 'Az út a végén véget ér, visszafelé ugyanarra kell menni.',
   'route.note.train': 'Böckstein és Mallnitz között a hegyen vonattal lehet átjutni kerékpárral.',
+  'route.note.bavaria': 'Kufstein és Braunau között az útvonal Bajorországon át vezet. Ez a szakasz nincs a térképen.',
+  'route.note.paved': 'Csak a burkolt szakaszok láthatók. A hosszabb murvás szakaszok és a köztük lévő rövid darabok, összesen kb. {km} km, nincsenek a térképen.',
   'route.source': 'Útvonal és burkolat: © OpenStreetMap közreműködők (ODbL), 2026. december. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás.',
   'route.source.gip': 'Útvonal és burkolat: © GIP.at (CC BY 4.0), 2026. április. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás. A burkolat az útvonal {pct}%-án ismert, a többit burkoltnak vettük. A forrás nem jelzi, mely utak vannak lezárva az autók elől, ezért a közönséges utakon kívüli arány nagyobb lehet.',
   'route.relation': 'Útvonal az OpenStreetMapen',
@@ -217,6 +219,42 @@ export default {
   'route.51': 'Alpe-Adria, Salzburg – olasz határ',
   'route.52': 'Nap útvonal Ausztriában (EuroVelo 7)',
   'route.53': 'Windradweg (B29), Neusiedl am See',
+  'route.54': 'Mura menti kerékpárút (Murradweg)',
+  'route.55': 'Inn menti kerékpárút Ausztriában (Innradweg)',
+  'route.56': 'Tauern kerékpárút (Tauernradweg)',
+  'route.57': 'Salzkammergut kerékpárút (R2)',
+  'route.58': 'EuroVelo 9 Ausztriában, cseh határ – Bécs – Szlovénia',
+  'route.59': 'EuroVelo 14 Ausztriában, Zell am See – Magyarország',
+  'route.60': 'Kamp – Thaya – March (Morva) kerékpárút',
+  'route.61': 'Vasfüggöny kerékpárút Burgenlandban (EuroVelo 13)',
+  'route.62': 'Vasfüggöny kerékpárút, Slavonice – Retz (EuroVelo 13)',
+  'route.63': 'Római kerékpárút (Römerradweg R6)',
+  'route.64': 'Felső-Tisza és Nyírség (32-es útvonal)',
+  'route.65': 'Tisza, Csongrád – Tiszasziget (EuroVelo 11)',
+  'route.66': 'Prága – Plzeň – bajor határ (3-as cseh útvonal)',
+  'route.67': 'Ploučnice menti kerékpárút (15-ös cseh útvonal)',
+  'route.68': 'Thaya körút (Thayarunde)',
+  'route.69': 'Traun menti kerékpárút (Traunradweg R4)',
+  'route.70': 'Walgau – Rajna-völgy – Boden-tó',
+  'route.71': 'Görtschitz-völgyi kerékpárút',
+  'route.72': 'Erlauf-völgyi kerékpárút (Erlauftalradweg)',
+  'route.73': 'Lavant-völgyi kerékpárút (R10)',
+  'route.74': 'Pielach-völgyi kerékpárút (Pielachtalradweg)',
+  'route.75': 'Eisenstraße, Leoben – Hieflau',
+  'route.76': 'Mürz-völgyi kerékpárút (Mürztalradweg)',
+  'route.77': 'Millstatti-tó (R2B)',
+  'route.78': 'Piesting-völgyi kerékpárút (Piestingtalradweg)',
+  'route.79': 'Wörthi-tó (R4)',
+  'route.80': 'Zillertali kerékpárút (Zillertalradweg)',
+  'route.81': 'Nyíregyháza – Tokaj',
+  'route.82': 'Tisza, Tiszacsege – Tiszafüred (EuroVelo 11)',
+  'route.83': 'Elba menti kerékpárút (Labská stezka)',
+  'route.84': 'Dráva menti kerékpárút Ausztriában (Drauradweg)',
+  'route.85': 'Morva menti kerékpárút (Moravská stezka, 4-es cseh útvonal)',
+  'route.86': 'Via Claudia Augusta Ausztriában',
+  'route.87': 'Gail-völgyi kerékpárút (Gailtalradweg R3)',
+  'route.88': 'Visztula menti kerékpárút Sziléziában',
+  'route.89': 'Ohře menti kerékpárút, Mostov – Karlovy Vary',
 
   'src.heading': 'A forrás részletei',
   'src.high': 'Nagy megbízhatóság', 'src.medium': 'Közepes megbízhatóság', 'src.low': 'Kisebb megbízhatóság',
@@ -273,7 +311,7 @@ export default {
   <h3>Munkanapok és hétvégék</h3>
   <p>Az éves átlag mellett a térkép <b>munkanapi</b> (hétfő–péntek) és <b>hétvégi</b> (szombat–vasárnap) átlagot is tud mutatni. A szlovák, a magyar és a cseh értékek <b>becslések</b>, nem utankénti külön számlálások. Szlovákia a hivatalos heti lefutásokat használja. Magyarországon a Magyar Közút által 2025-ben 200 állomáson mért munkanapi és hétvégi arányokat használjuk, a nehézgépjárművekre külön: hétvégén az éves átlaguk mintegy 37%-ára csökkennek. Alsó-Ausztria és Salzburg számlálóállomásai mindkettőt mérik, Felső-Ausztriáéi a munkanapokat. Csehországban a ŘSD szakaszonként közzétett értékeit használjuk; ezeket rövid számlálásokból és automata állomások lefutásaiból származtatják, ezért egy szokatlan hétvégi forgalmú, például népszerű úti célhoz vezető út forgalmasabb lehet a jelzettnél. A cseh hétvégi értékek nem tartalmazzák az ünnepnapokat. Lengyelországban az utak egy részén van <b>mért</b> munkanapi átlag (GPR 2025), hétvégi érték nincs. Burgenland útjainál az éves átlag marad.</p>
   <h3>Kerékpáros útvonalak</h3>
-  <p>A térkép beállításai között bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila szaggatott vonal jelöl. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. Szinte mind legalább 95%-ban burkolt, néhány ismert távolsági útvonal valamivel kevésbé. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből, Ausztriában a GIP.at-ból származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes.</p>
+  <p>A térkép beállításai között bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila szaggatott vonal jelöl. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. A legtöbb legalább 95%-ban burkolt, néhány valamivel kevésbé, de legalább 89%-ban. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből, Ausztriában a GIP.at-ból származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes.</p>
   <h3>Források</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Ország</th><th>Év</th><th>Lefedettség</th><th>Forrás</th></tr>{rows}</table></div>
   <h3>Mennyire megbízható?</h3>

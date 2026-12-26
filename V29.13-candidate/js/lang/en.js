@@ -160,6 +160,8 @@ export default {
   'route.note.part': 'Only a part of this route is on the map so far.',
   'route.note.back': 'This road ends at the far end: you ride back the same way.',
   'route.note.train': 'Between Böckstein and Mallnitz, bicycles go through the mountain by train.',
+  'route.note.bavaria': 'Between Kufstein and Braunau the route runs through Bavaria. That part is not on this map.',
+  'route.note.paved': 'Only the paved stretches are drawn. About {km} km of longer gravel sections, and short pieces between them, are left out.',
   'route.source': 'Route and surface: © OpenStreetMap contributors (ODbL), December 2026. Traffic: the counts on this map. Many small roads have no count.',
   'route.source.gip': 'Route and surface: © GIP.at (CC BY 4.0), April 2026. Traffic: the counts on this map. Many small roads have no count. The surface is recorded for {pct}% of this route; the rest is assumed to be paved. The source does not say which roads are closed to cars, so the share off ordinary roads can be higher.',
   'route.relation': 'Route in OpenStreetMap',
@@ -216,6 +218,42 @@ export default {
   'route.51': 'Alpe-Adria, Salzburg – Italian border',
   'route.52': 'Sun Route in Austria (EuroVelo 7)',
   'route.53': 'Windradweg (B29), Neusiedl am See',
+  'route.54': 'Mur valley cycle route (Murradweg)',
+  'route.55': 'Inn cycle route in Austria (Innradweg)',
+  'route.56': 'Tauern cycle route (Tauernradweg)',
+  'route.57': 'Salzkammergut cycle route (R2)',
+  'route.58': 'EuroVelo 9 in Austria, Czech border – Vienna – Slovenia',
+  'route.59': 'EuroVelo 14 in Austria, Zell am See – Hungary',
+  'route.60': 'Kamp – Thaya – March cycle route',
+  'route.61': 'Iron Curtain Trail in Burgenland (EuroVelo 13)',
+  'route.62': 'Iron Curtain Trail, Slavonice – Retz (EuroVelo 13)',
+  'route.63': 'Roman cycle route (Römerradweg R6)',
+  'route.64': 'Upper Tisza and Nyírség (route 32)',
+  'route.65': 'Tisza, Csongrád – Tiszasziget (EuroVelo 11)',
+  'route.66': 'Prague – Plzeň – Bavarian border (Czech route 3)',
+  'route.67': 'Ploučnice cycle route (Czech route 15)',
+  'route.68': 'Thaya circle (Thayarunde)',
+  'route.69': 'Traun cycle route (Traunradweg R4)',
+  'route.70': 'Walgau – Rhine valley – Lake Constance',
+  'route.71': 'Görtschitz valley cycle route',
+  'route.72': 'Erlauf valley cycle route (Erlauftalradweg)',
+  'route.73': 'Lavant valley cycle route (R10)',
+  'route.74': 'Pielach valley cycle route (Pielachtalradweg)',
+  'route.75': 'Eisenstraße, Leoben – Hieflau',
+  'route.76': 'Mürz valley cycle route (Mürztalradweg)',
+  'route.77': 'Lake Millstatt (R2B)',
+  'route.78': 'Piesting valley cycle route (Piestingtalradweg)',
+  'route.79': 'Wörthersee (R4)',
+  'route.80': 'Zillertal cycle route (Zillertalradweg)',
+  'route.81': 'Nyíregyháza – Tokaj',
+  'route.82': 'Tisza, Tiszacsege – Tiszafüred (EuroVelo 11)',
+  'route.83': 'Elbe cycle route (Labská stezka)',
+  'route.84': 'Drava cycle route in Austria (Drauradweg)',
+  'route.85': 'Morava cycle route (Moravská stezka, Czech route 4)',
+  'route.86': 'Via Claudia Augusta in Austria',
+  'route.87': 'Gail valley cycle route (Gailtalradweg R3)',
+  'route.88': 'Vistula Cycle Route in Silesia',
+  'route.89': 'Ohře cycle route, Mostov – Karlovy Vary',
 
   'src.heading': 'Source details',
   'src.high': 'High confidence', 'src.medium': 'Moderate confidence', 'src.low': 'Lower confidence',
@@ -262,7 +300,7 @@ export default {
   <h3>Workdays and weekends</h3>
   <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak, Hungarian and Czech values are <b>estimates</b>, not separate counts on each road. Slovakia uses the official weekly profiles. Hungary uses the workday and weekend pattern that Magyar Közút measured at 200 stations in 2025, with a separate pattern for heavy vehicles: at weekends they fall to about 37% of their yearly average. The counters in Lower Austria and Salzburg measure both; Upper Austria's measure workdays. Czechia uses the values the road authority ŘSD publishes for each section; ŘSD derives them from short counts and the patterns of automatic counters, so a road with unusual weekend traffic, such as one to a popular destination, can be busier than shown. Czech weekend values leave out public holidays. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Burgenland roads stay on the annual average.</p>
   <h3>Cycling routes</h3>
-  <p>Under Map settings you can switch on <b>cycling routes</b>, drawn as violet dashes. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Nearly all are at least 95% paved; a few well-known long routes have a little less. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
+  <p>Under Map settings you can switch on <b>cycling routes</b>, drawn as violet dashes. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Most are at least 95% paved; some have a little less, down to 89%. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
   <h3>Sources</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>{rows}</table></div>
   <h3>How reliable is it?</h3>
