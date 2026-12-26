@@ -97,7 +97,7 @@ export default {
   'legend.heading': 'Hodnotenie premávky pre cyklistov',
   'legend.unit': 'Vozidlá za deň, oba smery spolu',
   'legend.noData': 'Bez údajov',
-  'legend.routes': 'Cyklotrasa',
+  'legend.routes': 'Cyklotrasa', 'legend.unpaved': 'Nespevnený úsek',
   'legend.upTo': 'do {value}', 'legend.over': 'nad {value}',
   'legend.toCvd': 'Farby pri poruche farbocitu', 'legend.toStandard': 'Štandardné farby',
 

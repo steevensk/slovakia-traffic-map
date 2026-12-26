@@ -97,7 +97,7 @@ export default {
   'legend.heading': 'Traffic rating for cycling',
   'legend.unit': 'Vehicles per day, both directions',
   'legend.noData': 'No data',
-  'legend.routes': 'Cycling route',
+  'legend.routes': 'Cycling route', 'legend.unpaved': 'Unpaved part',
   'legend.upTo': 'up to {value}', 'legend.over': 'over {value}',
   'legend.toCvd': 'CVD-friendly colours', 'legend.toStandard': 'Standard colours',
 

@@ -98,7 +98,7 @@ export default {
   'legend.heading': 'A forgalom értékelése kerékpárosoknak',
   'legend.unit': 'Jármű naponta, mindkét irányban',
   'legend.noData': 'Nincs adat',
-  'legend.routes': 'Kerékpáros útvonal',
+  'legend.routes': 'Kerékpáros útvonal', 'legend.unpaved': 'Burkolatlan szakasz',
   'legend.upTo': '≤ {value}', 'legend.over': '> {value}',
   'legend.toCvd': 'Színtévesztőbarát színek', 'legend.toStandard': 'Alapszínek',
 

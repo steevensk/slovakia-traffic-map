@@ -135,7 +135,7 @@ function buildLegend() {
   const row = (b, i) => `<li><i style="background:${b.color}"></i><span>${esc(t('band.' + i))}</span><b>${t(i === last ? 'legend.over' : 'legend.upTo', { value: i === last ? CYCLE_BANDS[i - 1].max : b.max })}</b></li>`;
   const cvd = paletteName === 'cvd';
   $('legendBody').innerHTML = `<div class="lg-unit">${t('legend.unit')}</div><ul class="lg-bands">${CYCLE_BANDS.map(row).join('')}</ul>
-    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}${state.routes ? `<span class="lg-row"><span class="lg-route"></span>${t('legend.routes')}</span>` : ''}</div>`;
+    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}${state.routes ? `<span class="lg-row"><span class="lg-route"></span>${t('legend.routes')}</span><span class="lg-row"><span class="lg-route unpaved"></span>${t('legend.unpaved')}</span>` : ''}</div>`;
 }
 
 function readControls() {

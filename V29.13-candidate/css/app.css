@@ -329,6 +329,9 @@ button.wide:hover { filter: brightness(1.06); }
 .scroll { overflow-x: auto; }
 
 /* cycling routes: legend sample, kind of route in the details */
-.lg-route { flex: 0 0 auto; width: 26px; height: 9px; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--route) 0 6px, transparent 6px 10px) center / 100% 3px no-repeat, color-mix(in srgb, var(--route) 28%, transparent); }
+.lg-route { flex: 0 0 auto; width: 26px; height: 9px; border-radius: 5px; background: linear-gradient(var(--route), var(--route)) center / 100% 2.6px no-repeat, color-mix(in srgb, var(--route) 28%, transparent); }
+.lg-route.unpaved { background: repeating-linear-gradient(90deg, var(--route) 0 6px, transparent 6px 10px) center / 100% 2.6px no-repeat, color-mix(in srgb, var(--route) 28%, transparent); }
+.route-switch { margin: -4px 0 14px; }
+.route-switch .lg-route { display: inline-block; margin-right: 8px; vertical-align: 1px; }
 .route-kind { background: var(--route); color: var(--route-ink); }
 .sheet hr, .leaflet-tooltip hr { margin: 14px 0; border: 0; border-top: 1px solid var(--border); }
