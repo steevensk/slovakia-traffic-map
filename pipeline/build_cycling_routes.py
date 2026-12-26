@@ -2,7 +2,7 @@
 """Build data/cycling_routes.geojson: the hand-picked cycling routes shown by "Long-distance cycling routes".
 
 pip install osmium shapely pyproj numpy
-python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --gip gip_reference_ogd.gpkg --data V29.13-candidate/data
+python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --gip gip_reference_ogd.gpkg --data V29.14-candidate/data
 
 The routes are listed in pipeline/cycling_routes.json, chosen by Stefan on 25 December 2026. A route is an
 OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways; "without" lists ways of the relation that are left out. Austrian routes ("gip": a list

@@ -51,8 +51,8 @@ MAX_MOTORWAY = 0.2
 MAX_OVERLAP = 0.4
 
 
-def read_ways(path):
-    """Drivable ways of one extract: [(way id, highway, ref, [node ids], xy)] in metres (S-JTSK)."""
+def read_ways(path, to_m=TO_M):
+    """Drivable ways of one extract: [(way id, highway, ref, [node ids], xy)] in metres (S-JTSK unless to_m says otherwise)."""
     import osmium
     fp = (osmium.FileProcessor(path, osmium.osm.NODE | osmium.osm.WAY).with_locations()
           .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.KeyFilter('highway')))
@@ -67,21 +67,24 @@ def read_ways(path):
                 ids.append(n.ref); lon.append(n.lon); lat.append(n.lat)
         if len(ids) - first >= 2:
             meta.append((w.id, hw, w.tags.get('ref') or '', first, len(ids)))
-    xy = np.column_stack(TO_M(np.array(lon), np.array(lat)))
+    xy = np.column_stack(to_m(np.array(lon), np.array(lat)))
     return [(i, hw, ref, ids[a:b], xy[a:b]) for i, hw, ref, a, b in meta]
 
 
 class Roads:
-    def __init__(self, extracts):
-        with Pool(4) as pool:
-            ways = {w[0]: w for part in pool.imap_unordered(read_ways, extracts, chunksize=1) for w in part}
+    def __init__(self, extracts, ways=None):
+        if ways is None:
+            with Pool(4) as pool:
+                ways = [w for part in pool.imap_unordered(read_ways, extracts, chunksize=1) for w in part]
+        ways = {w[0]: w for w in ways}
         self.ways = [ways[i][1:] for i in sorted(ways)]
         self.tree = STRtree([LineString(w[3]) for w in self.ways])
 
     def graph(self, guide, road):
         """Roads near the guide line; distance from it and (with `road`) another number cost extra."""
         G, added = nx.Graph(), 0
-        base = re.match(r'\d+', road).group() if road else None
+        digits = re.match(r'\d+', road or '')
+        base = digits.group() if digits else road
         for i in sorted(self.tree.query(guide.buffer(400))):
             hw, ref, ids, xy = self.ways[i]
             same = bool(road) and bool({road, base} & set(split_refs(ref)))
@@ -104,7 +107,7 @@ class Roads:
                     G.nodes[n]['xy'] = p
         return G
 
-    def place(self, guide, road, want):
+    def place(self, guide, road, want, max_dev=MAX_DEV_M):
         """(line, facts, None) or (None, None, reason). road=None ignores road numbers (self-test)."""
         G = self.graph(guide, road)
         if not G:
@@ -134,7 +137,7 @@ class Roads:
         ratio = line.length / want
         if not (0.85 <= ratio <= 1.2 or (want < 500 and abs(line.length - want) <= 100)):
             return None, None, f'line {line.length:.0f} m for {want:.0f} m'
-        if dev > MAX_DEV_M:
+        if dev > max_dev:
             return None, None, f'line strays {dev:.0f} m from the ŘSD line'
         if share('motorway') > MAX_MOTORWAY:
             return None, None, 'now a motorway'

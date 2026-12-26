@@ -1,6 +1,6 @@
 # Traffic map for cyclists · V29.12 candidate
 
-Test version of 24 December 2026, second build, for review. It builds on V29.11 (production).
+**Dropped: this version did not go live (Stefan, 25 December 2026).** Test version of 24 December 2026, second build, for review. It builds on V29.11 (production).
 
 ## What changed since V29.11
 
