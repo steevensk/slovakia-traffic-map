@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Traffic Map for Cyclists – Slovakia, Czechia, Poland, Hungary, Austria",
+  "short_name": "Traffic Map for Cyclists",
+  "version": "0.1.0",
+  "description": "Trial: road traffic rated for cyclists (Slovakia, Czechia) and hand-picked cycling routes, as map layers on Ride with GPS.",
+  "minimum_chrome_version": "111",
+  "icons": { "128": "icon128.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://ridewithgps.com/*"],
+      "exclude_matches": ["https://ridewithgps.com/embeds*"],
+      "js": ["content.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
+}

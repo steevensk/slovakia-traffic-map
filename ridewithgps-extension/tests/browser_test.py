@@ -1,0 +1,78 @@
+"""Loads the extension into Chromium and opens a stand-in for the Ride with GPS planner at its address.
+
+Usage:  CHROME=<path> python tests/browser_test.py <folder maplibre-gl/dist> [folder for pictures]
+Nothing is requested from ridewithgps.com; the road and route files come from the live map. Exit code 1 if any check fails.
+"""
+import json, os, re, sys, tempfile, time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+EXT = Path(__file__).resolve().parent.parent
+LIB, OUT = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None
+DATA = 'https://steevensk.github.io/slovakia-traffic-map/data/'
+results = []
+def check(name, ok, detail=''): results.append((name, bool(ok), str(detail)))
+def answer(r):
+    path = r.request.url.split('ridewithgps.com', 1)[1].split('?')[0]
+    if path.startswith('/test/'):
+        f = LIB / path[6:]
+        return r.fulfill(body=f.read_bytes(), content_type='text/css' if f.suffix == '.css' else 'text/javascript')
+    if path in ('/routes/new', '/embeds'): return r.fulfill(body=(EXT / 'tests/stand_in.html').read_text(), content_type='text/html')
+    r.fulfill(status=404, body='')
+
+with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
+    c = p.chromium.launch_persistent_context(profile, headless=False, executable_path=os.environ.get('CHROME'), viewport={'width': 1300, 'height': 850},
+        args=['--headless=new', f'--disable-extensions-except={EXT}', f'--load-extension={EXT}', '--use-angle=swiftshader', '--proxy-bypass-list=ridewithgps.com', '--host-resolver-rules=MAP ridewithgps.com ~NOTFOUND', '--enable-unsafe-swiftshader'])
+    c.route('https://ridewithgps.com/**', answer)
+    def show(query='', path='routes/new'):
+        g = c.new_page(); g.bad = []; g.asked = []
+        g.on('pageerror', lambda e: g.bad.append(str(e))); g.on('request', lambda r: g.asked.append(r.url))
+        g.goto(f'https://ridewithgps.com/{path}?{query}'); return g
+    def settle(g):
+        g.wait_for_function('() => window.testAdded', timeout=30000); t = time.time()
+        g.wait_for_function('() => testMap.loaded() && testMap.areTilesLoaded()', timeout=90000); return time.time() - t
+    drawn = lambda g, overlay, kind='': g.evaluate('([o, k]) => testMap.queryRenderedFeatures().filter(f => f.layer.id.startsWith(`ext:x:${o}:${k}`)).length', [overlay, kind])
+    shot = lambda g, name: OUT and g.screenshot(path=str(OUT / name))
+
+    g = show(); settle(g)
+    check('the extension registers under its name', g.evaluate('testRegistered.name') == 'Traffic Map for Cyclists')
+    check('Slovak roads and cycling routes are drawn', drawn(g, 'traffic-sk', 'road') > 100 and drawn(g, 'cycling-routes') > 0, (drawn(g, 'traffic-sk', 'road'), drawn(g, 'cycling-routes')))
+    check('Czechia starts switched off', g.evaluate('testVisible["traffic-cz"]') is False)
+    order = g.evaluate('testMap.getStyle().layers.map(l => l.id)')
+    check('our layers lie below the route of the rider', order[-1] == 'route', order[-2:])
+    shot(g, 'overview.png')
+    g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(300)
+    check('a layer can be switched off', drawn(g, 'cycling-routes') == 0)
+    g.click('#bar button')
+    text = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')")
+    check('the button opens the legend with colours, sources and link', all(s in text for s in ('Very quiet', 'over 20,000', 'OpenStreetMap', 'GIP.at', 'Open the full map here')) and 'Google' not in text, text[-200:])
+    link = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('a')?.href).find(Boolean)")
+    check('the link opens the map at the same place, one zoom level higher', re.search(r'#map=10/48\.75\d*/19\.40\d*$', link), link)
+    shot(g, 'legend.png'); g.keyboard.press('Escape')
+    check('Escape closes the legend', not g.evaluate("() => [...document.body.children].some(e => e.shadowRoot)"))
+    check('no errors', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); 
+    other = [u for u in g.asked if not u.startswith(('https://ridewithgps.com/', DATA, 'blob:', 'data:'))]
+    check('requests go only to the data of the live map', not other, other[:3])
+    g.close()
+
+    g = show('at=12.5,48.735,19.15&wait=1500'); settle(g)
+    check('the choice of layers is remembered, also when Ride with GPS is ready late', g.evaluate('testVisible["cycling-routes"]') is False and drawn(g, 'traffic-sk') > 0)
+    check('numbers are written along the roads when zoomed in', drawn(g, 'traffic-sk', 'number') > 0, drawn(g, 'traffic-sk', 'number'))
+    g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(1500); settle(g); shot(g, 'close.png'); g.close()
+
+    g = show('at=7,49.8,15.5'); settle(g); t = time.time(); g.evaluate('testToggle("traffic-cz")')
+    g.wait_for_function("() => testMap.queryRenderedFeatures().filter(f => f.layer.id.startsWith('ext:x:traffic-cz:road')).length > 500", timeout=90000); settle(g); took = time.time() - t
+    check('Czechia, the largest file, is drawn', drawn(g, 'traffic-cz', 'road') > 500, drawn(g, 'traffic-cz', 'road'))
+    check('Czechia is ready within 30 seconds without a graphics card', took < 30, f'{took:.1f} s'); print(f'Czechia ready after {took:.1f} s'); shot(g, 'czechia.png'); g.close()
+
+    g = show('engine=google'); settle(g); g.click('#bar button')
+    check('the legend explains Google maps', 'do not work on Google maps' in g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')")); g.close()
+    g = show('version=2'); g.wait_for_timeout(1500)
+    check('an unknown version of the interface switches the extension off', g.evaluate('window.testRegistered === undefined') and not g.bad); g.close()
+    g = show(path='embeds'); g.wait_for_timeout(1500)
+    check('embedded maps are left alone', g.evaluate('window.testRegistered === undefined')); g.close()
+    c.close()
+
+for name, ok, detail in results: print('PASS' if ok else 'FAIL', name, '' if ok else f'-> {detail}')
+print(f'{sum(r[1] for r in results)} of {len(results)} checks passed')
+sys.exit(not all(r[1] for r in results))

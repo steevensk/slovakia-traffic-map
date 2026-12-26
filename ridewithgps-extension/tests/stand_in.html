@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Stand-in for the Ride with GPS planner</title>
+<link rel="stylesheet" href="/test/maplibre-gl.css"><style>body{margin:0}#map{position:fixed;inset:0}#bar{position:fixed;top:10px;right:60px;z-index:2}</style>
+<div id="map"></div><div id="bar"></div>
+<script type="module">
+// Behaves as the Ride with GPS documentation describes: https://ridewithgps.com/api/v1/doc/browser_extensions/overview
+import * as maplibregl from '/test/maplibre-gl.mjs';
+maplibregl.setWorkerUrl?.('/test/maplibre-gl-worker.mjs');
+const q = new URLSearchParams(location.search), at = (q.get('at') || '9,48.75,19.4').split(',').map(Number);
+const route = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: JSON.parse(q.get('route') || '[[19.15,48.73],[19.2,48.75]]') } };
+const map = window.testMap = new maplibregl.Map({ container: 'map', zoom: at[0], center: [at[2], at[1]], fadeDuration: 0,
+  style: { version: 8, glyphs: 'https://ridewithgps.com/no-fonts/{fontstack}/{range}.pbf', sources: { route: { type: 'geojson', data: route } },
+    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#f3f0e8' } }, { id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#e2231a', 'line-width': 4 } }] } });
+const errors = window.testErrors = []; map.on('error', e => errors.push(String(e.error?.message || e)));
+const engine = q.get('engine') || 'maplibre', overlays = new Map(), visible = window.testVisible = {}, listeners = [];
+let ready = new Promise(r => map.on('load', r));
+const apply = o => { for (const l of o.layers) map.setLayoutProperty(`ext:x:${o.id}:${l.id}`, 'visibility', visible[o.id] ? 'visible' : 'none'); };
+const api = { version: Number(q.get('version') || 1), getMapInfo: () => ({ surface: 'planner', engine, basemapId: 'x', streetViewActive: false }),
+  getViewport: () => ({ center: map.getCenter(), zoom: map.getZoom() }),
+  registerExtension: ({ id, name }) => { window.testRegistered = { id, name }; return Object.freeze({
+    setOverlays: list => { list = structuredClone(list); for (const o of list) { overlays.set(o.id, o); visible[o.id] = o.visible ?? false; }
+      ready.then(() => { for (const o of list) {
+        for (const [k, s] of Object.entries(o.sources)) map.addSource(`ext:x:${o.id}:${k}`, s);
+        for (const l of o.layers) map.addLayer({ ...l, id: `ext:x:${o.id}:${l.id}`, source: `ext:x:${o.id}:${l.source}` }, o.placement === 'below-routes' ? 'route' : undefined);
+        apply(o); } window.testAdded = true; }); },
+    onVisibilityChange: f => { listeners.push(f); }, getVisibility: () => ({ ...visible }),
+    setControls: list => { bar.replaceChildren(...list.map(c => { const b = document.createElement('button'); b.textContent = c.label; b.title = c.title; b.onclick = () => c.onClick({ anchorRect: b.getBoundingClientRect() }); return b; })); } }); } };
+// A click of the rider in the Layers menu.
+window.testToggle = id => { visible[id] = !visible[id]; apply(overlays.get(id)); listeners.forEach(f => f({ ...visible })); };
+setTimeout(() => { window.ridewithgps = Object.freeze({ map: api }); dispatchEvent(new Event('ridewithgps:ready')); }, Number(q.get('wait') || 0));
+</script></html>
