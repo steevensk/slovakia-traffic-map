@@ -158,6 +158,11 @@ with sync_playwright() as p:
     check('the switch lies right below the countries', m.pg.evaluate("() => document.getElementById('countries').closest('fieldset').nextElementSibling.contains(document.getElementById('routes'))"))
     m.close('Elbe')
 
+    x, y = max((l for f in data['features'] if f['properties']['r'] == [92] and f['properties'].get('g') for l in f['geometry']['coordinates']), key=len)[20]
+    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
+    check('the Feistritz route names its gravel section', routes[92]['paved'] < 80 and 'Ratten – Birkfeld is a gravel path' in m.sheet, m.sheet.replace('\n', ' ')[:200])
+    m.close('Feistritz')
+
     # ---------------- no connection
     m = Page(b, PASS, block=True)
     m.pg.click('#routes'); m.pg.wait_for_timeout(600)  # not check(): the switch goes off again at once

@@ -161,6 +161,7 @@ export default {
   'route.note.back': 'This road ends at the far end: you ride back the same way.',
   'route.note.train': 'Between Böckstein and Mallnitz, bicycles go through the mountain by train.',
   'route.note.bavaria': 'Between Kufstein and Braunau the route runs through Bavaria. That part is not on this map.',
+  'route.note.feistritz': 'Ratten – Birkfeld is a gravel path on an old railway. Between Birkfeld and Koglhof the route uses a busy road. Two fords in the gorge are closed at high water.',
   'route.source': 'Route and surface: © OpenStreetMap contributors (ODbL), December 2026. Traffic: the counts on this map. Many small roads have no count.',
   'route.source.gip': 'Route and surface: © GIP.at (CC BY 4.0), April 2026. Traffic: the counts on this map. Many small roads have no count. The surface is recorded for {pct}% of this route; the rest is assumed to be paved. The source does not say which roads are closed to cars, so the share off ordinary roads can be higher.',
   'route.relation': 'Route in OpenStreetMap',

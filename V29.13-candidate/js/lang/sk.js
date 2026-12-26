@@ -161,6 +161,7 @@ export default {
   'route.note.back': 'Cesta sa na konci končí, späť sa ide tou istou.',
   'route.note.train': 'Medzi obcami Böckstein a Mallnitz sa cez horu ide vlakom aj s bicyklom.',
   'route.note.bavaria': 'Medzi mestami Kufstein a Braunau vedie trasa cez Bavorsko. Táto časť na mape nie je.',
+  'route.note.feistritz': 'Úsek Ratten – Birkfeld je štrková cesta na bývalej železnici. Medzi Birkfeldom a Koglhofom vedie trasa po rušnej ceste. Dva brody v tiesňave sú pri vysokej vode uzavreté.',
   'route.source': 'Trasa a povrch: © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli.',
   'route.source.gip': 'Trasa a povrch: © GIP.at (CC BY 4.0), apríl 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Povrch je zaznamenaný na {pct} % tejto trasy, zvyšok sa považuje za spevnený. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
   'route.relation': 'Trasa v OpenStreetMap',
