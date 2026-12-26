@@ -37,14 +37,19 @@
  {"id": 36, "kind": "long", "name": "Ybbstalradweg", "gip": ["AT3_5019_Mostviertel_2"]},
  {"id": 37, "kind": "long", "name": "Balaton circle", "relations": [2518726]},
  {"id": 38, "kind": "long", "name": "Tisza, Tiszafüred-Szolnok (EuroVelo 11)", "relations": [17493986, 17493977]},
- {"id": 39, "kind": "long", "name": "Danube, Rajka-Győr (EuroVelo 6)", "relations": [17490776]},
+ {"id": 39, "kind": "long", "name": "Danube, Rajka-Győr-Budapest (EuroVelo 6)", "relations": [17490776, 17490821, 17490921, 17490932, 17493310, 5285400], "note": "gap"},
  {"id": 40, "kind": "short", "name": "Ohře cycle path", "relations": [1605875]},
  {"id": 41, "kind": "short", "name": "Bečva, Rožnov branch", "relations": [15585123]},
  {"id": 42, "kind": "short", "name": "Old railway Olesno-Praszka (-Wieluń)", "ways": [155182300, 317408721, 319780260, 349543286, 370626175, 371604824, 371604835, 374236234, 374236237, 376839373, 376839374, 376839375, 440729112, 440729113, 585404010, 585404014, 657619184, 734561035, 734561040, 734561042, 779380453, 779380454, 779380455, 779380456, 1097063119, 1097063120, 1102790397, 1102790398, 1155917696, 1155917699, 1155917703, 1155917704, 1233834675, 1233834676, 1282423852, 1282423853, 1335116847, 1378162581, 1378162582, 1424470328, 1424470331, 1424470332, 1424470333, 1424470341, 1424667262, 1424667263, 1424667271, 1424667272], "note": "part"},
  {"id": 43, "kind": "long", "name": "Iron Cycle Route (Żelazny Szlak Rowerowy)", "relations": [8495727]},
- {"id": 44, "kind": "long", "name": "Danube, Passau-Vienna, right bank (EuroVelo 6)", "gip": ["EV6_S_E1", "EV6_S_E2", "EV6_S_E3", "EV6_S_3", "EV6_S_4", "EV6_S_5", "EV6_S_6", "EV6_S_7"]},
+ {"id": 44, "kind": "long", "name": "Danube, Passau-Vienna-Bratislava (EuroVelo 6)", "gip": ["EV6_S_E1", "EV6_S_E2", "EV6_S_E3", "EV6_S_3", "EV6_S_4", "EV6_S_5", "EV6_S_6", "EV6_S_7", "EV6_S_7a", "ad67c36c-924f-37fe-9493-ab16eba6300d", "EV6_N_9"]},
  {"id": 45, "kind": "long", "name": "Lake Neusiedl circle (B10)", "gip": ["AT1_5019_B10"]},
  {"id": 46, "kind": "long", "name": "Iron Curtain Trail, Retz-Bratislava (EuroVelo 13)", "gip": ["AT3_EV13_E7", "AT3_EV13_E8", "AT3_EV13_E9", "AT3_EV13_E10"]},
  {"id": 47, "kind": "long", "name": "Traisentalradweg", "gip": ["AT3_5019_Mostviertel_4"]},
- {"id": 48, "kind": "long", "name": "Triesting-Gölsental-Radweg", "gip": ["AT3_5019_Mostviertel_5"]}
+ {"id": 48, "kind": "long", "name": "Triesting-Gölsental-Radweg", "gip": ["AT3_5019_Mostviertel_5"]},
+ {"id": 49, "kind": "long", "name": "Budapest-Balaton (BuBa)", "relations": [11141949]},
+ {"id": 50, "kind": "long", "name": "Ennsradweg", "gip": ["AT5_ARR_AR7_HR01", "AT6_R7", "1ac17163-6559-3d42-a8d3-f47446e38f92"]},
+ {"id": 51, "kind": "long", "name": "Alpe-Adria, Salzburg-Italian border", "gip": ["AT5_ARR_AR6_HR01", "AT02_CAAR001"], "note": "train"},
+ {"id": 52, "kind": "long", "name": "EuroVelo 7, Austria", "gip": ["89634ed9-69f3-366e-8c87-3984aaa34a5a", "AT5_ERR_EV07_HR100", "AT02_eurovelo7", "EV7"], "note": "train"},
+ {"id": 53, "kind": "long", "name": "Windradweg (B29)", "gip": ["AT1_5019_B29"]}
 ]

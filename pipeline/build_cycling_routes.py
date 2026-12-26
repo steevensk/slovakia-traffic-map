@@ -6,7 +6,7 @@ python3 pipeline/build_cycling_routes.py --osm-dir <folder with *.osm.pbf> --gip
 
 The routes are listed in pipeline/cycling_routes.json, chosen by Stefan on 25 December 2026. A route is an
 OpenStreetMap route relation, or, for shorter paths without one of their own, a list of ways. Austrian routes ("gip": a list
-of external_id in the BIKE_ROUTE layer) come from the official road graph GIP.at instead. Nothing else is added.
+of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) come from the official road graph GIP.at instead. Nothing else is added.
 - A stretch used by several routes is written once, with all its routes in "r", so its line is drawn once.
 - Paved forest roads count like any other when there is good evidence for the surface (Stefan, 25 December 2026).
 - Gaps in a route stay gaps.
@@ -73,12 +73,12 @@ def read_osm(files, routes):
     return {k: v & ways.keys() for k, v in members.items()}, ways
 
 
-def read_gip(path, external_id):
-    """One stage of an Austrian route: its line in degrees and, for every piece of it, (metres, paved, on a cycle path, line)."""
+def read_gip(path, stage):
+    """One stage of an Austrian route: its line in degrees and, for every piece of it, (metres, paved, on a cycle path, line, surface known)."""
     db = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
     line_of = lambda blob: from_wkb(blob[8 + (0, 32, 48, 48, 64)[blob[3] >> 1 & 7]:])  # GeoPackage header, then WKB
-    found = db.execute('select geom from BIKE_ROUTE where external_id = ? and history_status = 1', (external_id,)).fetchall()
-    if len(found) != 1: raise SystemExit(f'GIP route {external_id}: found {len(found)} times')
+    found = db.execute('select geom from BIKE_ROUTE where ? in (external_id, object_id) and history_status = 1', (stage,)).fetchall()
+    if len(found) != 1: raise SystemExit(f'GIP route {stage}: found {len(found)} times')
     route = line_of(found[0][0])
     x0, y0, x1, y1 = route.bounds
     info = [(metres(line_of(g)), feature, surface) for g, feature, surface in db.execute(
@@ -94,7 +94,7 @@ def read_gip(path, external_id):
             ends = [piece.interpolate(q, normalized=True) for q in (.3, .7)]  # two points, so that a crossing road is not taken
             off, best = min(((max(info[i][0].distance(e) for e in ends), i) for i in tree.query(piece.buffer(GIP_MATCH_M))), default=(9e9, None))
             feature, surface = info[best][1:] if off <= GIP_MATCH_M else (None, None)
-            pieces.append((length / n, surface in GIP_PAVED or (surface in GIP_UNKNOWN and feature != 'MTB'), feature in GIP_PATHS, piece))
+            pieces.append((length / n, surface in GIP_PAVED or (surface in GIP_UNKNOWN and feature != 'MTB'), feature in GIP_PATHS, piece, surface not in GIP_UNKNOWN))
     return [[p[:2] for p in g.coords] for g in getattr(route, 'geoms', [route])], pieces
 
 
@@ -142,7 +142,7 @@ def main():
     if not a.gip and any('gip' in r for r in routes): ap.error('--gip is needed for the Austrian routes')
     facts, used_by, austrian = [], defaultdict(list), defaultdict(set)  # austrian: a segment of GIP, which routes share, and its routes
     for r in routes:
-        total = paved = apart = 0
+        total = paved = apart = known = 0
         busy = defaultdict(float)
         for w in members[r['id']]:
             tags, line = ways[w]
@@ -156,14 +156,14 @@ def main():
                 lines, pieces = read_gip(a.gip, stage)
                 for line in lines:
                     for p, q in zip(line, line[1:]): austrian[frozenset((p, q))].add(r['id'])
-                for m, is_hard, is_path, piece in pieces:
-                    total += m / 1000; paved += m / 1000 * is_hard; apart += m / 1000 * is_path
+                for m, is_hard, is_path, piece, is_known in pieces:
+                    total += m / 1000; paved += m / 1000 * is_hard; apart += m / 1000 * is_path; known += m / 1000 * is_known
                     road = None if is_path else counts.on(piece)
                     if road and road[0] > BUSY: busy[road[1]] += m / 1000
         if not total: raise SystemExit(f"route {r['id']}: nothing found in the sources")
         roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
         facts.append({'id': r['id'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
-                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip'} if 'gip' in r else {})})
+                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
         print(f"{r['id']:>2} {r['name'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}")
 
     stretches = defaultdict(list)
@@ -185,7 +185,7 @@ def main():
     manifest['cycling'] = {'file': out.name, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'routes': len(facts),
                            'source': 'OpenStreetMap contributors (ODbL), regional extracts ' + ', '.join(f.name.removesuffix('.osm.pbf') for f in files) + ('; GIP.at (CC BY 4.0)' if austrian else '')}
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    print(f"{len(facts)} routes, {sum(km[w] for w in used_by) + sum(f['km'] for f in facts if f.get('src') == 'gip'):.0f} km of lines in {len(features)} features, {len(raw) / 1000:.0f} kB")
+    print(f"{len(facts)} routes, {sum(km[w] for w in used_by) + sum(GEOD.line_length(*zip(*e)) for e in austrian) / 1000:.0f} km of lines in {len(features)} features, {len(raw) / 1000:.0f} kB")
 
 
 if __name__ == '__main__':
