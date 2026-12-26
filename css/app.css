@@ -102,6 +102,11 @@ select:hover, .search-row input:hover { border-color: var(--muted); }
 .chips label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chips label:hover { border-color: var(--muted); }
 
+/* slider: strength of the traffic lines */
+label.slider.slider { font-size: var(--fs-body); font-weight: 400; color: var(--text); display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 9px 0 12px; }
+.slider output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
 /* switches: on/off settings */
 .switches small { display: block; margin-top: 1px; font-size: var(--fs-small); color: var(--muted); line-height: 1.4; }
 .switches label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin: 9px 0; cursor: pointer; }

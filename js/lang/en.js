@@ -38,6 +38,7 @@ export default {
   'day.Mon': 'Mon', 'day.Tue': 'Tue', 'day.Wed': 'Wed', 'day.Thu': 'Thu', 'day.Fri': 'Fri', 'day.Sat': 'Sat', 'day.Sun': 'Sun',
 
   'settings.heading': 'Map settings',
+  'settings.strength': 'Strength of the traffic lines',
   'settings.routes': 'Cycling routes',
   'settings.routes.help': 'Hand-picked. Full line: paved. Dashed line: unpaved.',
   'settings.heavy': 'Heavy-vehicle impact on rating',
@@ -220,7 +221,7 @@ export default {
   <p><b>Road lines:</b> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (Open Database Licence, ODbL), SSC, Magyar Közút, <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Salzburg and Land Oberösterreich (CC BY 4.0).</p>
   <p><b>Map tiles:</b> © OpenStreetMap contributors. <b>Town search:</b> OpenStreetMap Nominatim. <b>Map software:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
   <h3 id="about-privacy">Privacy</h3>
-  <p>This map has no accounts, no cookies, no advertising and no visitor statistics. Your language, light or dark mode and colour choice are remembered only in your browser.</p>
+  <p>This map has no accounts, no cookies, no advertising and no visitor statistics. Your language, light or dark mode, colour choice and line strength are remembered only in your browser.</p>
   <ul>
     <li><b>Map images</b> come from OpenStreetMap, so its servers see your IP address and which area you look at (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap privacy policy</a>).</li>
     <li><b>Search:</b> road numbers are looked up in your browser. Anything else, such as a town name, is sent to OpenStreetMap's place search (Nominatim) with your chosen language.</li>

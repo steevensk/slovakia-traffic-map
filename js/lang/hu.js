@@ -39,6 +39,7 @@ export default {
   'day.Mon': 'H', 'day.Tue': 'K', 'day.Wed': 'Sze', 'day.Thu': 'Cs', 'day.Fri': 'P', 'day.Sat': 'Szo', 'day.Sun': 'V',
 
   'settings.heading': 'Térképbeállítások',
+  'settings.strength': 'Forgalmi vonalak erőssége',
   'settings.routes': 'Kerékpáros útvonalak',
   'settings.routes.help': 'Kézzel válogatva. Folytonos vonal: burkolt. Szaggatott: burkolatlan.',
   'settings.heavy': 'Nehézgépjárművek hatása az értékelésre',
@@ -231,7 +232,7 @@ export default {
   <p><b>Útvonalak:</b> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> közreműködők (Open Database Licence, ODbL), SSC, Magyar Közút, <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Salzburg és Land Oberösterreich (CC BY 4.0).</p>
   <p><b>Alaptérkép:</b> © OpenStreetMap közreműködők. <b>Településkeresés:</b> OpenStreetMap Nominatim. <b>Térképszoftver:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
   <h3 id="about-privacy">Adatvédelem</h3>
-  <p>A térképen nincs felhasználói fiók, süti, hirdetés és látogatottsági statisztika. A választott nyelvet, a világos vagy sötét módot és a színeket csak az Ön böngészője jegyzi meg.</p>
+  <p>A térképen nincs felhasználói fiók, süti, hirdetés és látogatottsági statisztika. A választott nyelvet, a világos vagy sötét módot, a színeket és a vonalak erősségét csak az Ön böngészője jegyzi meg.</p>
   <ul>
     <li><b>A térképképek</b> az OpenStreetMaptől érkeznek, így annak kiszolgálói látják az Ön IP-címét és a megtekintett területet (<a href="https://osmfoundation.org/wiki/Privacy_Policy">az OpenStreetMap adatvédelmi szabályzata</a>, angolul).</li>
     <li><b>Keresés:</b> az útszámokat az Ön böngészője keresi meg. Minden mást, például a településneveket, a választott nyelvvel együtt az OpenStreetMap helykeresője (Nominatim) kapja meg.</li>
