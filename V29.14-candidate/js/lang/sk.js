@@ -38,6 +38,7 @@ export default {
   'day.Mon': 'Po', 'day.Tue': 'Ut', 'day.Wed': 'St', 'day.Thu': 'Št', 'day.Fri': 'Pi', 'day.Sat': 'So', 'day.Sun': 'Ne',
 
   'settings.heading': 'Nastavenia mapy',
+  'settings.strength': 'Sýtosť čiar dopravy',
   'settings.routes': 'Cyklotrasy',
   'settings.routes.help': 'Ručne vybrané. Plná čiara: spevnený povrch. Čiarkovaná: nespevnený.',
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
@@ -230,7 +231,7 @@ export default {
   <p><b>Línie ciest:</b> © prispievatelia <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (Open Database Licence, ODbL), SSC, Magyar Közút, <a href="https://www.gip.gv.at/">GIP.at</a> (CC BY 4.0), Land Salzburg a Land Oberösterreich (CC BY 4.0).</p>
   <p><b>Mapový podklad:</b> © prispievatelia OpenStreetMap. <b>Vyhľadávanie miest:</b> OpenStreetMap Nominatim. <b>Mapový softvér:</b> <a href="https://leafletjs.com">Leaflet</a>.</p>
   <h3 id="about-privacy">Súkromie</h3>
-  <p>Mapa nemá používateľské účty, súbory cookie, reklamu ani štatistiky návštevnosti. Zvolený jazyk, svetlý alebo tmavý režim a výber farieb si pamätá len váš prehliadač.</p>
+  <p>Mapa nemá používateľské účty, súbory cookie, reklamu ani štatistiky návštevnosti. Zvolený jazyk, svetlý alebo tmavý režim, výber farieb a sýtosť čiar si pamätá len váš prehliadač.</p>
   <ul>
     <li><b>Mapový podklad</b> pochádza z OpenStreetMap, preto jeho servery vidia vašu IP adresu a oblasť, ktorú si prezeráte (<a href="https://osmfoundation.org/wiki/Privacy_Policy">zásady ochrany súkromia OpenStreetMap</a>, v angličtine).</li>
     <li><b>Vyhľadávanie:</b> čísla ciest sa hľadajú vo vašom prehliadači. Všetko ostatné, napríklad názov mesta, sa odosiela do vyhľadávania OpenStreetMap (Nominatim) spolu so zvoleným jazykom.</li>

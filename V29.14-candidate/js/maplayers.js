@@ -43,6 +43,8 @@ function colourOf(n) {
 function widthIndex(n) {
   return n.band;
 }
+// The reader's own line strength. The halo fades faster, so the map underneath shows through.
+const strength = () => state.strength / 100;
 const HIDDEN = { weight: 0, opacity: 0 };
 // Overview zooms: busy bands recede (thinner, fainter, no halo) so quiet roads stand out.
 const CALM = [1, 1, 1, 1, .85, .6, .45, .4];
@@ -56,16 +58,16 @@ function haloStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
   const c = calm(f.n);
-  if (needsRim(f.n)) return { color: RIM, weight: lineStyle(f).weight + 2.4 * p.s, opacity: p.o * c, lineCap: 'round' };
+  if (needsRim(f.n)) return { color: RIM, weight: lineStyle(f).weight + 2.4 * p.s, opacity: p.o * c * strength(), lineCap: 'round' };
   if (c < .7) return HIDDEN; // receded busy roads get no halo (weight 0 is not drawn at all)
-  return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * c, lineCap: 'round' };
+  return { color: HALO, weight: (c < 1 ? 4.5 : 6 + Math.min(3, widthIndex(f.n) * .45)) * p.s, opacity: p.o * .85 * c * strength() ** 2, lineCap: 'round' };
 }
 function lineStyle(f) {
   if (!isShown(f.n)) return HIDDEN;
   const p = prominence(f.n.cls, f.n); if (!p) return HIDDEN;
   const c = calm(f.n);
   const w = (c < 1 ? 3.2 * (.55 + .45 * c) : 3.2 + Math.min(2.8, widthIndex(f.n) * .4)) * p.s;
-  return { color: colourOf(f.n), weight: w, opacity: p.o * c, lineCap: 'round' };
+  return { color: colourOf(f.n), weight: w, opacity: p.o * c * strength(), lineCap: 'round' };
 }
 // Panes keep the shading and the search highlight underneath the roads.
 export function initPanes(m) {

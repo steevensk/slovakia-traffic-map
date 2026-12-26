@@ -1,10 +1,16 @@
 # Traffic map for cyclists · V29.14 candidate
 
-Test version of 26 December 2026, first build, for review. It builds on V29.13 (production).
+Test version of 26 December 2026, second build, for review. It builds on V29.13 (production).
 
 ## What changed since V29.13
 
-Only how Hungarian roads are drawn. Traffic values, ratings, colours, the other countries and the page itself are the same.
+How Hungarian roads are drawn, and a slider for the strength of the traffic lines. Traffic values, ratings, colours and the other countries are the same.
+
+**Slider (second build)**
+- Under Map settings, "Strength of the traffic lines" fades them from 100% (the start, the look so far) to 30%, so the names and roads of the map underneath show through. The cycling routes keep their strength.
+- The choice is remembered on the device (`strength` in the browser's storage) and is not part of a shared link. The light edge of the lines fades faster than their colour.
+
+**Hungarian roads (first build)**
 
 - **890 of 6,333 Hungarian sections cleaned** on 477 roads. Magyar Közút's own lines had flaws that show in the open style of the Ride with GPS extension: 560 sections were drawn two or three times (once per direction and once as a rough centre line), 360 had places where the line jumps back and forth, 101 had loose dots, 65 cut corners.
 - **One line per section now.** The drawn length of these sections falls from 6,108 to 5,158 km; their official length is 5,185 km. 846 lines follow the OpenStreetMap road with the same number, 32 do so in part, 12 only lost their flaws.
