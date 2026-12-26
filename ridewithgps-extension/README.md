@@ -1,7 +1,8 @@
-# Traffic Map for Cyclists: extension for Ride with GPS (0.8.0)
+# Traffic Map for Cyclists: extension for Ride with GPS (0.8.1)
 
 Shows the traffic of the [map](https://steevensk.github.io/slovakia-traffic-map/) and its hand-picked cycling routes as layers on ridewithgps.com: Slovakia, Czechia, Hungary, southern Poland and Austria (incomplete, off at first, as on the map). Google base maps are left out (Stefan, 26 December 2026): Ride with GPS draws layers of extensions only on its other maps.
 
+- **0.8.1** (26 December 2026): the third level of the route summary is called "Heavy" (Stefan).
 - **0.8.0** (26 December 2026): the route summary has three traffic levels (calm: blue and green; busy: yellow and orange; very busy: red) instead of eight colours, and says that it describes the last saved version; in edit mode also that unsaved changes are not included.
 - **0.7.0** (26 December 2026): Shift also describes cycling routes: name, length and paved share. Where a route and a counted road lie together, both are shown.
 - **0.6.0** (26 December 2026, trial): "Route summary" in the settings window of a saved route: kilometres per colour, on paths and without a count, and the busiest stretches, for the chosen day. "Busy roads only" became "Highlight busy roads": calm roads stay thin and faint instead of vanishing, because a hidden road looked like a missing one (Stefan, I/13 at the weekend).

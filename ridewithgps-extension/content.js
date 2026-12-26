@@ -288,7 +288,7 @@
   // Road types of the route points (https://ridewithgps.com/api/v1/doc/reference/surface_and_road_types).
   const PATHS = new Set([14, 15, 21, 22, 25, 28]), STREETS = new Set([6, 12, 13]); // pedestrian, track, footway, bridleway, path, cycleway; residential, living street, service
   // The summary puts the eight bands into three levels: [first band, name, colour, explanation]. Busy starts where "Highlight busy roads" does.
-  const LEVELS = [[0, 'Calm', '#1a9850', 'Blue and green roads'], [FIRST_BUSY, 'Busy', '#fdae61', 'Yellow and orange roads'], [6, 'Very busy', '#c4281c', 'Red and dark red roads']];
+  const LEVELS = [[0, 'Calm', '#1a9850', 'Blue and green roads'], [FIRST_BUSY, 'Busy', '#fdae61', 'Yellow and orange roads'], [6, 'Heavy', '#c4281c', 'Red and dark red roads']];
   const levelOf = band => LEVELS.findLastIndex(l => band >= l[0]);
   const routeHere = () => /^\/routes\/(\d+)(?:\/edit)?\/?$/.exec(location.pathname)?.[1];
   async function savedRoute(id) {
