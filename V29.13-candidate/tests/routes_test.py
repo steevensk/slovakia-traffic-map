@@ -28,10 +28,10 @@ def check(name, ok, detail=''):
 
 # ---------------- the data
 routes = {r['id']: r for r in data['routes']}
-check('100 routes, each with a line and nothing else', sorted(routes) == list(range(1, 101)) and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
+check('99 routes, each with a line and nothing else', sorted(routes) == [i for i in range(1, 101) if i != 92] and {i for f in data['features'] for i in f['properties']['r']} == set(routes))
 check('every route brings its name in all three languages', all(set(r['names']) == {'en', 'sk', 'hu'} and all(r['names'].values()) for r in routes.values()))
 LESS_PAVED = {50: 90, 51: 80, 52: 84, 54: 90, 55: 86, 56: 77, 58: 91, 59: 87, 60: 91, 70: 91, 83: 84, 84: 77, 85: 78, 86: 76, 87: 77, 88: 82, 89: 81, 91: 86,
-              92: 66, 93: 79, 94: 90, 95: 80, 96: 87, 100: 88}  # chosen by Stefan although they have more gravel
+              93: 79, 94: 90, 95: 80, 96: 87, 100: 88}  # chosen by Stefan although they have more gravel
 check('every route is at least 92% paved, the named exceptions as recorded', all(r['paved'] >= LESS_PAVED.get(i, 92) for i, r in routes.items()), [(i, r['paved']) for i, r in routes.items() if r['paved'] < LESS_PAVED.get(i, 92)])
 check('in Austria the surface is recorded for at least 80% of every route', all(r['known'] >= 80 for r in routes.values() if 'known' in r))
 rough = lambda route: any(f['properties'].get('g') for f in data['features'] if route in f['properties']['r'])
@@ -159,11 +159,6 @@ with sync_playwright() as p:
     check('the Elbe route is drawn whole, with paved and unpaved stretches', True in drawn and False in drawn, drawn)
     check('the switch lies right below the countries', m.pg.evaluate("() => document.getElementById('countries').closest('fieldset').nextElementSibling.contains(document.getElementById('routes'))"))
     m.close('Elbe')
-
-    x, y = max((l for f in data['features'] if f['properties']['r'] == [92] and f['properties'].get('g') for l in f['geometry']['coordinates']), key=len)[20]
-    m = Page(b, f'#map=14/{y}/{x}&c=SK&routes=1'); m.pg.wait_for_timeout(600); m.tap(x, y)
-    check('the Feistritz route names its gravel section', routes[92]['paved'] < 80 and 'Ratten – Birkfeld is a gravel path' in m.sheet, m.sheet.replace('\n', ' ')[:200])
-    m.close('Feistritz')
 
     # ---------------- no connection
     m = Page(b, PASS, block=True)

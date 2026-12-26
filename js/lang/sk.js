@@ -38,6 +38,8 @@ export default {
   'day.Mon': 'Po', 'day.Tue': 'Ut', 'day.Wed': 'St', 'day.Thu': 'Št', 'day.Fri': 'Pi', 'day.Sat': 'So', 'day.Sun': 'Ne',
 
   'settings.heading': 'Nastavenia mapy',
+  'settings.routes': 'Cyklotrasy',
+  'settings.routes.help': 'Ručne vybrané. Plná čiara: spevnený povrch. Čiarkovaná: nespevnený.',
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
   'settings.shade': 'Zatieniť oblasti bez údajov',
   'settings.cvd': 'Farby pri poruche farbocitu',
@@ -95,6 +97,7 @@ export default {
   'legend.heading': 'Hodnotenie premávky pre cyklistov',
   'legend.unit': 'Vozidlá za deň, oba smery spolu',
   'legend.noData': 'Bez údajov',
+  'legend.routes': 'Cyklotrasa', 'legend.unpaved': 'Nespevnený úsek',
   'legend.upTo': 'do {value}', 'legend.over': 'nad {value}',
   'legend.toCvd': 'Farby pri poruche farbocitu', 'legend.toStandard': 'Štandardné farby',
 
@@ -146,6 +149,21 @@ export default {
   'caveat.neighbour': 'V roku 2025 sa tu nesčítavalo: hodnota susedného úseku',
   'caveat.counted': 'Sčítané v roku {year}',
   'caveat.sourceNote': 'K sčítaniu je poznámka zdroja (pozri podrobnosti o zdroji)',
+
+  // cycling routes: their names come with the data (pipeline/cycling_routes.json)
+  'route.kind.long': 'Diaľková trasa', 'route.kind.quiet': 'Pokojná spojovacia trasa', 'route.kind.short': 'Samostatná cyklocesta', 'route.kind.forest': 'Asfaltová lesná cesta',
+  'route.paved': '{pct} % spevnený povrch',
+  'route.apart': '{pct} % mimo bežných ciest: cyklocesty, poľné, uzavreté alebo obslužné cesty',
+  'route.busy': 'Približne {km} km po rušných cestách s viac ako 5 000 vozidlami denne',
+  'route.noBusy': 'Nevedie po žiadnej sčítanej ceste s viac ako 5 000 vozidlami denne',
+  'route.note.gap': 'Trasa má medzeru, v ktorej zatiaľ nie je vyznačená.',
+  'route.note.part': 'Na mape je zatiaľ len časť tejto trasy.',
+  'route.note.back': 'Cesta sa na konci končí, späť sa ide tou istou.',
+  'route.note.train': 'Medzi obcami Böckstein a Mallnitz sa cez horu ide vlakom aj s bicyklom.',
+  'route.note.bavaria': 'Medzi mestami Kufstein a Braunau vedie trasa cez Bavorsko. Táto časť na mape nie je.',
+  'route.source': 'Trasa a povrch: © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli.',
+  'route.source.gip': 'Trasa: © GIP.at (CC BY 4.0), apríl 2026. Povrch: GIP.at a tam, kde ho neuvádza, © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Povrch je zaznamenaný na {pct} % tejto trasy, zvyšok sa považuje za spevnený. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
+  'route.relation': 'Trasa v OpenStreetMap',
 
   'src.heading': 'Podrobnosti o zdroji',
   'src.high': 'Vysoká spoľahlivosť', 'src.medium': 'Stredná spoľahlivosť', 'src.low': 'Nižšia spoľahlivosť',
@@ -201,6 +219,8 @@ export default {
   <p><b>Klávesnicou:</b> na mapu sa dostanete klávesom Tab. Šípky ju posúvajú, plus a mínus menia priblíženie a Enter otvorí cestu najbližšie ku krížiku. Escape detail zavrie.</p>
   <h3>Pracovné dni a víkendy</h3>
   <p>Okrem ročného priemeru mapa ukazuje aj priemer <b>pracovného dňa</b> (pondelok až piatok) alebo <b>víkendu</b> (sobota a nedeľa). Slovenské, maďarské a české hodnoty sú <b>odhady</b>, nie samostatné sčítania na každej ceste. Slovensko používa oficiálne týždenné priebehy. Maďarsko používa pomer pracovných dní a víkendov, ktorý Magyar Közút nameral v roku 2025 na 200 stanovištiach, s osobitným priebehom pre ťažké vozidlá: cez víkend klesajú asi na 37 % ročného priemeru. Sčítače v Dolnom Rakúsku a Salzbursku merajú oboje, v Hornom Rakúsku pracovné dni. Česko používa hodnoty, ktoré pre každý úsek zverejňuje ŘSD; odvodzuje ich z krátkych sčítaní a priebehov automatických sčítačov, takže cesta s nezvyčajnou víkendovou premávkou, napríklad k obľúbenému výletnému cieľu, môže byť rušnejšia, než mapa ukazuje. České víkendové hodnoty nezahŕňajú sviatky. Poľsko má na časti ciest <b>nameraný</b> priemer pracovného dňa (GPR 2025), ale nemá víkendovú hodnotu. Cesty v Burgenlande zostávajú pri ročnom priemere.</p>
+  <h3>Cyklotrasy</h3>
+  <p>Pod krajinami sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarou: plnou tam, kde majú spevnený povrch, čiarkovanou tam, kde je nespevnený úsek dlhší ako 100 m. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niektoré známe trasy výrazne menej, najmenej asi tri štvrtiny. V Rakúsku nie je povrch malej časti zaznamenaný a takéto úseky sú zakreslené ako spevnené. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

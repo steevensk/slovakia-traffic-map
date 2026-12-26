@@ -74,10 +74,15 @@ export function initPanes(m) {
   map.createPane('hlPane').style.zIndex = 390;
 }
 
+// The one canvas for roads and cycling routes, made by whichever is there first.
+export function roadCanvas() {
+  if (!renderer) { renderer = makeRenderer(); readTheme(); map.on('zoomend', restyle); }
+  return renderer;
+}
 // Adds a batch of roads: the default countries at the start, Austria or a retried country later.
 export function addRoads(feats, onPick, tooltipHtml) {
   if (!feats.length) return;
-  if (!renderer) { renderer = makeRenderer(); readTheme(); map.on('zoomend', restyle); }
+  roadCanvas();
   // Draw busier roads first so quiet roads sit on top where lines cross.
   const order = feats.slice().sort((a, b) => b.n.band - a.n.band);
   const fc = { type: 'FeatureCollection', features: order };
@@ -113,16 +118,18 @@ export function highlightFeatures(fs) {
 }
 export function clearHighlight() { if (highlight) { map.removeLayer(highlight); highlight = null; } }
 
-// The visible road nearest to a point of the map, at most `reach` pixels away (for the keyboard).
-export function nearestRoad(point, reach = 60) {
+// The visible road, or cycling route, nearest to a point of the map, at most `reach` pixels away (for the keyboard).
+export function nearestLine(point, eachRoute, reach = 60) {
   const p = map.containerPointToLayerPoint(point);
   const near = L.latLngBounds(map.containerPointToLatLng(point.subtract([reach, reach])), map.containerPointToLatLng(point.add([reach, reach])));
   let best = null, distance = reach;
-  for (const { line } of layers) line.eachLayer(l => {
-    if (!isVisible(l.feature) || !near.intersects(l.getBounds())) return;
+  const look = route => l => {
+    if (!(route || isVisible(l.feature)) || !near.intersects(l.getBounds())) return;
     const c = l.closestLayerPoint(p);
-    if (c && c.distance < distance) { best = l.feature; distance = c.distance; }
-  });
+    if (c && c.distance < distance) { best = { feature: l.feature, route }; distance = c.distance; }
+  };
+  for (const { line } of layers) line.eachLayer(look(false));
+  eachRoute(look(true));
   return best;
 }
 

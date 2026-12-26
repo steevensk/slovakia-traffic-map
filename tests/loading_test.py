@@ -133,8 +133,15 @@ with sync_playwright() as p:
     # ---------------- nothing matches
     for x in ('I', 'II', 'III'): m.pg.uncheck(f'.cat[value="{x}"]', force=True)
     check('no matching roads: a message with a reset', 'No roads match these filters.' in m.notice and m.sections == '0', m.notice)
-    m.pg.click('#notice button'); m.pg.wait_for_timeout(500)
+    m.pg.click('#notice .x'); m.pg.wait_for_timeout(200)
+    check('the message can be closed', m.notice == '', m.notice)
+    m.pg.check('.cat[value="I"]', force=True); m.pg.wait_for_timeout(300); m.pg.uncheck('.cat[value="I"]', force=True); m.pg.wait_for_timeout(300)
+    check('it comes back when the roads disappear again', 'No roads match' in m.notice, m.notice)
+    m.pg.click('#notice .act'); m.pg.wait_for_timeout(500)
     check('the reset brings the roads back', m.notice == '' and m.sections == '17,979', m.sections)
+    for c in ('SK', 'HU', 'PL', 'CZ'): m.pg.uncheck(f'.country[value="{c}"]', force=True)
+    m.pg.wait_for_timeout(300)
+    check('all countries switched off: no roads and no message', m.notice == '' and m.sections == '0', m.notice)
     m.close('nothing matches')
 
     # ---------------- failed downloads
@@ -142,7 +149,7 @@ with sync_playwright() as p:
     m = Page(b, '#map=8/48/19.5&c=SK,HU', special=fail)
     check('one country fails: message, and the others are shown', 'Hungary could not be loaded (error 503)' in m.notice and m.sections == '2,608', m.notice)
     fail.clear()
-    m.pg.click('#notice button'); wait_until(m.pg, "() => document.getElementById('n').textContent === '8,941'")
+    m.pg.click('#notice .act'); wait_until(m.pg, "() => document.getElementById('n').textContent === '8,941'")
     check('Try again loads it', m.notice == '', m.sections)
     m.close('failed country')
     for what, answer in (('damaged file', lambda r: r.fulfill(status=200, body='{"features": [')), ('no connection', lambda r: r.abort())):

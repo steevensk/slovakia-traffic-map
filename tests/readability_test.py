@@ -111,6 +111,22 @@ with sync_playwright() as p:
                 check(f'{name}: no script errors or missing texts', not pg.errors, '; '.join(pg.errors)[:200])
                 ctx.close()
 
+    # ---------------- cycling routes: legend, switch and an open route (since V29.13)
+    for code in ('en', 'sk', 'hu'):
+        for mode in ('light', 'dark'):
+            ctx, pg = open_map(b, f'#map=12/48.925/19.90&c=SK&routes=1&lang={code}&mode={mode}', **(PHONE if code == 'hu' else {}))
+            pg.wait_for_timeout(500)
+            for _ in range(4):  # move until the cross is near the route over Priehyba
+                pg.focus('#map'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+                if pg.locator('#sheet .route-kind').count(): break
+                pg.keyboard.press('Escape'); pg.focus('#map'); pg.keyboard.press('ArrowLeft' if code != 'hu' else 'ArrowRight'); pg.wait_for_timeout(500)
+            opened = pg.locator('#sheet .route-kind').count() == 1
+            if opened: pg.click('.src summary')
+            bad = pg.evaluate(AUDIT); text = pg.inner_text('body')
+            left = [x for x in text.split('\n') if ENGLISH.search(re.sub(r'\(.*?\)', '', x)) and not re.search(r'GitHub|Licence|EN', x)] if code != 'en' else []
+            check(f'{code}, {mode}: an open cycling route is readable and in the right language', opened and not bad and not left and not pg.errors, '; '.join(bad + left + pg.errors)[:300] or f'opened: {opened}')
+            ctx.close()
+
     # ---------------- switching
     ctx, pg = open_map(b, SK, locale='en-US')
     open_road_by_keyboard(pg)
