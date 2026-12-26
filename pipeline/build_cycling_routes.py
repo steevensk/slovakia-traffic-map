@@ -13,8 +13,9 @@ of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) 
 - The names in the three languages go into the result, so that a browser never shows new routes with an older list of names.
 - Unpaved sections over 100 m are written as features of their own ("g": 1), which the map draws dashed; shorter ones count as part of the line.
 - Paved share: from the surface tag, otherwise from tracktype, smoothness and road type. GIP: from the surface of the piece of
-  BIKE_INFO under the route; an unknown surface counts as paved on roads and cycle paths, not on mountain bike tracks.
-- "gravel": [from, to] marks km of an Austrian route as unpaved where GIP does not record the surface but another source does
+  BIKE_INFO under the route, where it is unknown from OpenStreetMap (austria_surface.json, made by austria_surface.py);
+  a surface that neither knows counts as paved on roads and cycle paths, not on mountain bike tracks.
+- "gravel": [from, to] marks km of an Austrian route as unpaved where neither records the surface everywhere but another source does
   (Feistritz: steiermark.com, "Der Weg ist geschottert" between Ratten and Birkfeld).
 - "Apart" share: not on an ordinary road, or on one closed to motor traffic. GIP: only on cycle paths and lanes of their own,
   because it does not say which roads are closed; the true share can be higher.
@@ -167,6 +168,7 @@ def main():
 
     if not a.gip and any('gip' in r for r in routes): ap.error('--gip is needed for the Austrian routes')
     unpaved = unpaved_sections({w: (line, km[w], is_paved(tags)) for w, (tags, line) in ways.items()})  # ids of ways, later also GIP segments
+    surface = json.loads(Path(__file__).with_name('austria_surface.json').read_text(encoding='utf-8'))
     facts, used_by, austrian = [], defaultdict(list), defaultdict(set)  # austrian: a segment of GIP, which routes share, and its routes
     for r in routes:
         total = paved = apart = known = 0
@@ -180,6 +182,10 @@ def main():
             if road and road[0] > BUSY: busy[road[1]] += km[w]
         if 'gip' in r:
             stages = [read_gip(a.gip, stage) for stage in r['gip']]
+            for stage, (_, pieces) in zip(r['gip'], stages):
+                if len(surface.get(stage, '')) != len(pieces): raise SystemExit(f'GIP route {stage}: run austria_surface.py again')
+                for k, (m, _, is_path, piece, is_known) in enumerate(pieces):
+                    if not is_known and surface[stage][k] != '-': pieces[k] = (m, surface[stage][k] == 'p', is_path, piece, True)
             if 'gravel' in r:  # a section that another source calls unpaved, in km from the start of the first stage
                 a_km, b_km = r['gravel']; at = 0
                 for k, (m, _, is_path, piece, _) in enumerate(stages[0][1]):
@@ -219,7 +225,7 @@ def main():
     path = a.data / 'manifest.json'
     manifest = json.loads(path.read_text(encoding='utf-8'))
     manifest['cycling'] = {'file': out.name, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'routes': len(facts),
-                           'source': 'OpenStreetMap contributors (ODbL), regional extracts ' + ', '.join(f.name.removesuffix('.osm.pbf') for f in files) + ('; GIP.at (CC BY 4.0)' if austrian else '')}
+                           'source': 'OpenStreetMap contributors (ODbL), regional extracts ' + ', '.join(f.name.removesuffix('.osm.pbf') for f in files) + ('; GIP.at (CC BY 4.0), surface partly from OpenStreetMap extracts of the Austrian states' if austrian else '')}
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f"{len(facts)} routes, {sum(km[w] for w in used_by) + sum(GEOD.line_length(*zip(*e)) for e in austrian) / 1000:.0f} km of lines in {len(features)} features, {len(raw) / 1000:.0f} kB")
 
