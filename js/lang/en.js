@@ -38,6 +38,8 @@ export default {
   'day.Mon': 'Mon', 'day.Tue': 'Tue', 'day.Wed': 'Wed', 'day.Thu': 'Thu', 'day.Fri': 'Fri', 'day.Sat': 'Sat', 'day.Sun': 'Sun',
 
   'settings.heading': 'Map settings',
+  'settings.routes': 'Cycling routes',
+  'settings.routes.help': 'Hand-picked. Full line: paved. Dashed line: unpaved.',
   'settings.heavy': 'Heavy-vehicle impact on rating',
   'settings.shade': 'Shade areas without data',
   'settings.cvd': 'CVD-friendly colours',
@@ -95,6 +97,7 @@ export default {
   'legend.heading': 'Traffic rating for cycling',
   'legend.unit': 'Vehicles per day, both directions',
   'legend.noData': 'No data',
+  'legend.routes': 'Cycling route', 'legend.unpaved': 'Unpaved part',
   'legend.upTo': 'up to {value}', 'legend.over': 'over {value}',
   'legend.toCvd': 'CVD-friendly colours', 'legend.toStandard': 'Standard colours',
 
@@ -147,6 +150,21 @@ export default {
   'caveat.counted': 'Counted in {year}',
   'caveat.sourceNote': 'The count has a source note (see source details)',
 
+  // cycling routes: their names come with the data (pipeline/cycling_routes.json)
+  'route.kind.long': 'Long-distance route', 'route.kind.quiet': 'Quiet connecting route', 'route.kind.short': 'Separate cycle path', 'route.kind.forest': 'Paved forest road',
+  'route.paved': '{pct}% paved',
+  'route.apart': '{pct}% off ordinary roads: cycle paths, tracks, closed or service roads',
+  'route.busy': 'About {km} km on busy roads, over 5,000 vehicles a day',
+  'route.noBusy': 'On no counted road with over 5,000 vehicles a day',
+  'route.note.gap': 'The route has a gap where nothing is marked yet.',
+  'route.note.part': 'Only a part of this route is on the map so far.',
+  'route.note.back': 'This road ends at the far end: you ride back the same way.',
+  'route.note.train': 'Between Böckstein and Mallnitz, bicycles go through the mountain by train.',
+  'route.note.bavaria': 'Between Kufstein and Braunau the route runs through Bavaria. That part is not on this map.',
+  'route.source': 'Route and surface: © OpenStreetMap contributors (ODbL), December 2026. Traffic: the counts on this map. Many small roads have no count.',
+  'route.source.gip': 'Route: © GIP.at (CC BY 4.0), April 2026. Surface: GIP.at and, where it has none, © OpenStreetMap contributors (ODbL), December 2026. Traffic: the counts on this map. Many small roads have no count. The surface is recorded for {pct}% of this route; the rest is assumed to be paved. The source does not say which roads are closed to cars, so the share off ordinary roads can be higher.',
+  'route.relation': 'Route in OpenStreetMap',
+
   'src.heading': 'Source details',
   'src.high': 'High confidence', 'src.medium': 'Moderate confidence', 'src.low': 'Lower confidence',
   'src.year': 'data year {year}', 'src.yearUnknown': 'not stated', 'src.preliminary': '{year} (preliminary)',
@@ -191,6 +209,8 @@ export default {
   <p><b>With a keyboard:</b> move to the map with Tab. The arrow keys move it, plus and minus zoom, and Enter opens the road nearest to the cross. Escape closes the details.</p>
   <h3>Workdays and weekends</h3>
   <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak, Hungarian and Czech values are <b>estimates</b>, not separate counts on each road. Slovakia uses the official weekly profiles. Hungary uses the workday and weekend pattern that Magyar Közút measured at 200 stations in 2025, with a separate pattern for heavy vehicles: at weekends they fall to about 37% of their yearly average. The counters in Lower Austria and Salzburg measure both; Upper Austria's measure workdays. Czechia uses the values the road authority ŘSD publishes for each section; ŘSD derives them from short counts and the patterns of automatic counters, so a road with unusual weekend traffic, such as one to a popular destination, can be busier than shown. Czech weekend values leave out public holidays. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Burgenland roads stay on the annual average.</p>
+  <h3>Cycling routes</h3>
+  <p>Under the countries you can switch on <b>cycling routes</b>, drawn as violet lines: a full line where they are paved, a dashed one where a section of more than 100 m is not. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Most are at least 95% paved; some well-known ones have clearly less, at least about three quarters. In Austria a small part has no recorded surface and is drawn as paved. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
   <h3>Sources</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>{rows}</table></div>
   <h3>How reliable is it?</h3>

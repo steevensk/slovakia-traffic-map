@@ -2,7 +2,8 @@
 import { CYCLE_BANDS, DEFAULT_VIEW, DAY_CHOICES, OLD_DAY, applyPalette, paletteName } from './config.js';
 import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
-import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible, nearestRoad } from './maplayers.js';
+import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible, nearestLine, roadCanvas } from './maplayers.js';
+import { addRoutes, showRoutes, restyleRoutes, routeHtml, stretchesOf, eachRoute } from './routes.js';
 import { detailsHtml, tooltipHtml, roadHtml, esc } from './popup.js';
 import { t, fmt, fmt1, has, lang, LANGS, loadLang, listNames, translatePage } from './i18n.js';
 import { parseRoad, findRoads, townSearch, roadResultHtml, roadName } from './search.js';
@@ -93,6 +94,11 @@ function showSheet(choice) {
   $('sheet').classList.add('open'); $('sheet').scrollTop = 0;
 }
 const openSheet = f => showSheet({ features: [f], html: () => detailsHtml(f) });
+// A cycling route, or several that share this stretch; the whole route is marked for a moment.
+function openRoute(f) {
+  showSheet({ features: [], shown: () => state.routes, html: () => routeHtml(f) });
+  highlightFeatures(stretchesOf(f.properties.r));
+}
 const openRoad = g => g.features.length === 1 ? openSheet(g.features[0]) : showSheet({ features: g.features, html: () => roadHtml(roadName(g), g.features) });
 function closeSheet() {
   if ($('sheet').contains(document.activeElement)) $('map').focus({ preventScroll: true }); // back to where the keyboard was
@@ -129,7 +135,7 @@ function buildLegend() {
   const row = (b, i) => `<li><i style="background:${b.color}"></i><span>${esc(t('band.' + i))}</span><b>${t(i === last ? 'legend.over' : 'legend.upTo', { value: i === last ? CYCLE_BANDS[i - 1].max : b.max })}</b></li>`;
   const cvd = paletteName === 'cvd';
   $('legendBody').innerHTML = `<div class="lg-unit">${t('legend.unit')}</div><ul class="lg-bands">${CYCLE_BANDS.map(row).join('')}</ul>
-    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}</div>`;
+    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}${state.routes ? `<span class="lg-row"><span class="lg-route"></span>${t('legend.routes')}</span><span class="lg-row"><span class="lg-route unpaved"></span>${t('legend.unpaved')}</span>` : ''}</div>`;
 }
 
 function readControls() {
@@ -137,6 +143,7 @@ function readControls() {
   state.truckRisk = $('truckRisk').checked;
   state.maxRating = ratingGroup(Number(document.querySelector('input[name=maxRating]:checked')?.value ?? 7));
   state.coverageMask = $('coverageMask').checked;
+  state.routes = $('routes').checked;
   applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
   try { localStorage.setItem('palette', paletteName); } catch (e) {}
   state.countries = new Set([...document.querySelectorAll('.country:checked')].flatMap(x => x.value.split(',')));
@@ -148,6 +155,7 @@ function writeControls() {
   $('truckRisk').checked = state.truckRisk;
   writeRating();
   $('coverageMask').checked = state.coverageMask;
+  $('routes').checked = state.routes;
   $('cvdPalette').checked = paletteName === 'cvd';
   document.querySelectorAll('.country').forEach(x => { x.checked = x.value.split(',').some(id => state.countries.has(id)); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
@@ -159,10 +167,12 @@ function update() {
   restyle();
   updateCoverage();
   loadCoverage();
+  showRoutes(state.routes);
+  loadRoutes();
   buildLegend();
   updateSummary();
   writeRating();
-  if (selected) { if (selected.features.some(isVisible)) $('sheetc').innerHTML = selected.html(); else closeSheet(); }
+  if (selected) { if (selected.shown ? selected.shown() : selected.features.some(isVisible)) $('sheetc').innerHTML = selected.html(); else closeSheet(); }
   updateFilterCount();
   renderActiveFilters();
   renderNotice();
@@ -181,6 +191,7 @@ function activeChips() {
   }
   chips.push({ key: 'day', text: t(state.day === 'AVG' ? 'day.AVG.long' : 'day.' + state.day), target: 'day', changed: state.day !== 'AVG', reset: () => { state.day = 'AVG'; } });
   if (!state.truckRisk) chips.push({ key: 'hv', text: t('chip.noHeavy'), target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
+  if (state.routes) chips.push({ key: 'routes', text: t('settings.routes'), target: 'routes', changed: true, reset: () => { state.routes = false; } });
   if (state.commonHeavy) chips.push({ key: 'common', text: t('chip.preview'), target: 'truckRisk', changed: true, reset: () => { state.commonHeavy = false; } });
   return chips;
 }
@@ -224,7 +235,7 @@ function nonDefaultFilters() {
 function updateFilterCount() { const c = nonDefaultFilters(); $('menu').textContent = t('head.filters') + (c ? ` (${c})` : ''); }
 
 // ---------- shareable link (#map=zoom/lat/lng&day=...)
-const DEFAULTS = { day: 'AVG', hv: '1', max: '7', mask: '1' };
+const DEFAULTS = { day: 'AVG', hv: '1', max: '7', mask: '1', routes: '0' };
 // Austria is work in progress: off unless the person turns it on.
 const isWip = id => id.startsWith('AT');
 const defaultCountries = () => new Set(manifest.datasets.filter(d => !isWip(d.id)).map(d => d.id));
@@ -233,7 +244,7 @@ function stateParams() {
   const c = map.getCenter();
   const p = new URLSearchParams();
   p.set('map', `${map.getZoom()}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
-  const vals = { day: state.day, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0' };
+  const vals = { day: state.day, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0', routes: state.routes ? '1' : '0' };
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
   if (manifest && !sameSet(state.countries, defaultCountries())) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
@@ -278,6 +289,7 @@ function applyLink() {
   state.maxRating = read('max', v => /^[0-7]$/.test(v) ? ratingGroup(Number(v)) : undefined, 7);
   state.commonHeavy = p.get('heavy') === 'common';
   state.coverageMask = p.get('mask') !== '0';
+  state.routes = p.get('routes') === '1';
   state.countries = read('c', listOf(manifest.datasets.map(d => d.id)), defaultCountries());
   state.cats = read('cls', listOf(['I', 'II', 'III']), new Set(['I', 'II', 'III']));
   const view = read('map', parseView, null);
@@ -460,13 +472,16 @@ function showLoading() {
 }
 
 // One message at a time in the middle of the map: a country is missing, data is loading, or nothing matches.
+// With a close button it can be put away; it stays away until there is something else to say.
 let noticeKey = '';
-function showNotice(text, button, action) {
+function showNotice(text, button, action, canClose = false) {
   const box = $('notice');
   if (text + button === noticeKey) return;
   noticeKey = text + button;
-  box.innerHTML = text ? `<span>${esc(text)}</span><span class="pct" aria-hidden="true"></span>${button ? `<button type="button">${esc(button)}</button>` : ''}` : '';
-  if (button) box.querySelector('button').onclick = action;
+  box.innerHTML = text ? `${canClose ? `<button type="button" class="x" aria-label="${esc(t('close'))}" title="${esc(t('close'))}">×</button>` : ''}<span>${esc(text)}</span><span class="pct" aria-hidden="true"></span>${button ? `<button type="button" class="act">${esc(button)}</button>` : ''}` : '';
+  box.classList.toggle('closable', !!text && canClose);
+  if (button) box.querySelector('.act').onclick = action;
+  if (text && canClose) box.querySelector('.x').onclick = () => { box.innerHTML = ''; $('map').focus({ preventScroll: true }); };
 }
 function renderNotice() {
   const on = groups.filter(g => g.ids.some(id => state.countries.has(id)));
@@ -481,12 +496,12 @@ function renderNotice() {
   } else if (failed.length) {
     const names = listNames(failed.map(g => groupIs(g, 'ok') ? t('load.partOf', { name: label(g) }) : label(g)));
     const why = failed.flatMap(groupStates).find(l => l.error).error;
-    showNotice(t('load.missing', { names, why }), t('load.again'), () => loadRoads(failed.flatMap(g => g.ids), true));
-  } else if (!FEATURES.some(f => isShown(f.n))) {
+    showNotice(t('load.missing', { names, why }), t('load.again'), () => loadRoads(failed.flatMap(g => g.ids), true), true);
+  } else if (state.countries.size && !FEATURES.some(f => isShown(f.n))) {
     showNotice(t('load.noMatch'), t('load.reset'), () => {
       state.countries = defaultCountries(); state.cats = new Set(['I', 'II', 'III']); state.maxRating = 7;
       writeControls(); update(); loadRoads();
-    });
+    }, true);
   } else showNotice('', '');
 }
 
@@ -497,6 +512,23 @@ function loadCoverage() {
   if (!c || !state.coverageMask || coverageAsked.has(kind)) return;
   coverageAsked.add(kind);
   fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`).then(g => setCoverage(kind, g)).catch(() => coverageAsked.delete(kind));
+}
+
+// Cycling routes are downloaded when they are first switched on. If that fails, the switch goes off again.
+let routesAsked = false;
+async function loadRoutes() {
+  const c = manifest?.cycling;
+  if (!state.routes || routesAsked || !c) return;
+  routesAsked = true;
+  try {
+    const data = await fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`);
+    addRoutes(map, roadCanvas(), data, openRoute);
+    showRoutes(state.routes);
+  } catch (e) {
+    console.error(e);
+    routesAsked = false; state.routes = false; writeControls(); update();
+    toastStatus(`${t('settings.routes')}: ${t('load.failed', { why: e.text || e.message })}`);
+  }
 }
 
 // ---------- start
@@ -599,9 +631,10 @@ window.addEventListener('resize', placeCross);
 $('map').addEventListener('keydown', e => {
   if (e.target !== $('map') || e.key !== 'Enter') return;
   e.preventDefault();
-  const f = nearestRoad(crossPoint());
-  if (!f) return toastStatus(t('map.noRoad'));
-  openSheet(f); highlightFeatures([f]); $('close').focus();
+  const near = nearestLine(crossPoint(), eachRoute);
+  if (!near) return toastStatus(t('map.noRoad'));
+  if (near.route) openRoute(near.feature); else { openSheet(near.feature); highlightFeatures([near.feature]); }
+  $('close').focus();
 });
 $('skip').addEventListener('click', e => { e.preventDefault(); $('map').focus(); });
 $('legend').addEventListener('toggle', () => setTimeout(() => map.invalidateSize(false), 50));
@@ -619,7 +652,7 @@ function setMode(m) {
   r.dataset.scheme = m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
   try { localStorage.setItem('mode', m); } catch (e) {}
   showModeLabel();
-  refreshTheme();
+  refreshTheme(); restyleRoutes();
 }
 function showModeLabel() {
   const text = t(document.documentElement.dataset.scheme === 'dark' ? 'head.toLight' : 'head.toDark');

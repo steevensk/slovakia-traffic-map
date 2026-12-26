@@ -15,8 +15,6 @@ of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) 
 - Paved share: from the surface tag, otherwise from tracktype, smoothness and road type. GIP: from the surface of the piece of
   BIKE_INFO under the route, where it is unknown from OpenStreetMap (austria_surface.json, made by austria_surface.py);
   a surface that neither knows counts as paved on roads and cycle paths, not on mountain bike tracks.
-- "gravel": [from, to] marks km of an Austrian route as unpaved where neither records the surface everywhere but another source does
-  (Feistritz: steiermark.com, "Der Weg ist geschottert" between Ratten and Birkfeld).
 - "Apart" share: not on an ordinary road, or on one closed to motor traffic. GIP: only on cycle paths and lanes of their own,
   because it does not say which roads are closed; the true share can be higher.
 - Busy km: ways on ordinary roads within 18 m of a counted road of the map with over 5,000 vehicles a day.
@@ -186,11 +184,6 @@ def main():
                 if len(surface.get(stage, '')) != len(pieces): raise SystemExit(f'GIP route {stage}: run austria_surface.py again')
                 for k, (m, _, is_path, piece, is_known) in enumerate(pieces):
                     if not is_known and surface[stage][k] != '-': pieces[k] = (m, surface[stage][k] == 'p', is_path, piece, True)
-            if 'gravel' in r:  # a section that another source calls unpaved, in km from the start of the first stage
-                a_km, b_km = r['gravel']; at = 0
-                for k, (m, _, is_path, piece, _) in enumerate(stages[0][1]):
-                    if a_km <= at < b_km: stages[0][1][k] = (m, False, is_path, piece, True)
-                    at += m / 1000
             ends = lambda g: [tuple(np.round(g.coords[i][:2])) for i in (0, -1)]
             rough = unpaved_sections({(i, k): (ends(p[3]), p[0] / 1000, p[1]) for i, (_, pieces) in enumerate(stages) for k, p in enumerate(pieces)})
             for i, (lines, pieces) in enumerate(stages):
