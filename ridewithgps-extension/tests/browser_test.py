@@ -45,9 +45,12 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('a layer can be switched off', drawn(g, 'cycling-routes') == 0)
     g.click('#bar button:last-child')
     text = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')")
-    check('the button opens the legend with colours, sources and link', all(s in text for s in ('Very quiet', 'over 20,000', 'OpenStreetMap', 'GIP.at', 'Open the full map here')) and 'Google' not in text, text[-200:])
+    check('the button opens the legend with colours and link', all(s in text for s in ('Very quiet', 'over 20,000', 'dashed: unpaved', 'Full map and sources')) and 'Google' not in text, text[-200:])
     link = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('a')?.href).find(Boolean)")
     check('the link opens the map at the same place, one zoom level higher', re.search(r'#map=10/48\.75\d*/19\.40\d*$', link), link)
+    credit = g.evaluate("document.querySelector('.maplibregl-ctrl-attrib')?.textContent || ''")
+    check('the map itself names the sources', all(s in credit for s in ('SSC', 'ŘSD', 'Magyar Közút', 'GDDKiA')), credit)
+    check('the window needs no scrolling', g.evaluate("() => { const b = [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')).find(Boolean); return b.scrollHeight <= b.clientHeight }"))
     shot(g, 'legend.png')
     strength = lambda: g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')")
     check('the lines start at 45% strength', strength() == .45, strength())
@@ -96,6 +99,33 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('the strength is remembered', g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')") == .6)
     check('zoomed in, roads are two edges with an open middle', drawn(g, 'traffic-sk', 'open') > 0 and drawn(g, 'traffic-sk', 'road') == 0)
     check('numbers are written along the roads when zoomed in', drawn(g, 'traffic-sk', 'number') > 0, drawn(g, 'traffic-sk', 'number'))
+    # road details while Shift is held
+    note = lambda: g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('[role=status]')?.innerText).find(Boolean) || ''")
+    ON_ROAD = '''() => { // a point on a road, in the free part of the map, with its number
+      for (const f of testMap.queryRenderedFeatures().filter(f => f.layer.id.startsWith('ext:x:traffic-sk:open'))) {
+        const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+        for (const c of lines.flat()) { const p = testMap.project(c); if (p.x > 200 && p.x < 900 && p.y > 150 && p.y < 700) return [p.x, p.y, f.properties.r.replace(/^0+/, ''), f.properties.c]; } } }'''
+    def point(shift=True):
+        px, py, number, cls = g.evaluate(ON_ROAD); g.mouse.move(px - 5, py - 5)
+        if shift: g.keyboard.down('Shift')
+        g.mouse.move(px, py); g.wait_for_timeout(1500); text = note(); return text, f'{cls}/{number} ·'
+    text, road = point(False); check('pointing alone shows nothing', text == '', text)
+    text, road = point(); check('with Shift held, the road under the pointer is described', text.startswith(road) and 'vehicles a day (yearly average)' in text and 'heavy vehicles (' in text, (road, text)); shot(g, 'details.png')
+    g.keyboard.up('Shift'); g.wait_for_timeout(200); check('letting go hides the details', note() == '')
+    for turn in ('testMap.setBearing(40)', 'testMap.setPadding({ left: 300 })', 'testMap.setZoom(11)'):
+        g.evaluate(turn); settle(g); g.wait_for_timeout(300)
+        if 'Zoom' in turn: g.evaluate('testMap.setBearing(0)')
+        spot = g.evaluate(ON_ROAD.replace('sk:open', 'sk:road') if 'Zoom' in turn else ON_ROAD); g.mouse.move(spot[0] - 5, spot[1]); g.keyboard.down('Shift'); g.mouse.move(spot[0], spot[1]); g.wait_for_timeout(500); text = note(); g.keyboard.up('Shift')
+        check(f'the right road after {turn}', text.startswith(f'{spot[3]}/{spot[2]} ·'), (spot, text))
+    g.evaluate('testMap.jumpTo({ zoom: 12.5, bearing: 0, pitch: 50, padding: { left: 0 } })'); settle(g); text, _ = point(); check('a tilted map says why there are no details', 'not tilted' in text, text); g.keyboard.up('Shift')
+    g.evaluate('testMap.setPitch(0)'); settle(g)
+    g.evaluate("() => { const p = document.createElement('div'); p.id = 'panel'; p.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:850px;background:#fff'; p.innerHTML = '<input id=field>'; document.body.append(p); }")
+    text, _ = point(); check('no details over a panel of the page', text == '', text); g.keyboard.up('Shift')
+    g.evaluate("document.getElementById('panel').style.cssText = 'position:fixed;left:0;top:800px;background:none'"); g.focus('#field')
+    text, _ = point(); check('no details while a text is written', text == '', text); g.keyboard.up('Shift'); g.evaluate("document.getElementById('panel').remove()")
+    g.click('#bar button:first-child'); g.wait_for_timeout(300); g.evaluate("window.hidden = 1")
+    g.mouse.move(500, 400); g.keyboard.down('Shift'); g.mouse.move(505, 405); g.wait_for_timeout(500); check('no details while traffic is off', note() == '', note()); g.keyboard.up('Shift'); g.click('#bar button:first-child'); g.wait_for_timeout(300)
+    check('no errors with the details', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors'))
     g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(1500); settle(g); shot(g, 'close.png'); g.close()
 
     g = show('at=6,48.6,16.5'); t = time.time(); settle(g); g.evaluate('testToggle("traffic-at")')

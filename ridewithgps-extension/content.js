@@ -40,22 +40,22 @@
     const counted = ['all', has('sat'), has('sunhol')];
     return { total: ['case', counted, mean(number('sat'), number('sunhol')), yearly.total], heavy: ['case', counted, mean(number('sat_heavy'), number('sunhol_heavy')), yearly.heavy] };
   };
-  const austrian = (file, day = {}) => ({ file, total: get('average'), heavy: number('heavyCount'), cls: ['case', ['==', get('network'), 'L'], 'II', 'I'], day });
+  const austrian = (file, day = {}) => ({ file, total: get('average'), heavy: number('heavyCount'), cls: ['case', ['==', get('network'), 'L'], 'II', 'I'], day, road: p => p.roadDisplay });
   const COUNTRIES = [
     { id: 'traffic-sk', name: 'Traffic: Slovakia', on: true, credit: 'Traffic: SSC 2022/2023', files: [
-      { file: 'slovakia_traffic_2022_2023.geojson', total: get('s'), heavy: number('t'), cls: get('c'),
-        day: { WORK: slovak(1.032, 1.01, 1.216, 1.212667), WEEKEND: slovak(.895, .973333, .465, .468333) } }] },
+      { file: 'slovakia_traffic_2022_2023.geojson', total: get('s'), heavy: number('t'), cls: get('c'), road: p => `${p.c}/${String(p.r).replace(/^0+(?=\d)/, '')}`, estimated: true,
+        day: { WORK: slovak(1.032, 1.01, 1.216, 1.21266667), WEEKEND: slovak(.895, .97333333, .465, .46833333) } }] },
     { id: 'traffic-cz', name: 'Traffic: Czechia', on: true, credit: 'Traffic: ŘSD CSD 2025 / © OpenStreetMap', files: [
-      { file: 'czech_traffic_2025.geojson', total: get('average'), heavy: number('heavyCount'), cls: get('network'),
+      { file: 'czech_traffic_2025.geojson', total: get('average'), heavy: number('heavyCount'), cls: get('network'), road: p => p.roadNow ? `${p.roadNow} (was ${p.roadDisplay})` : p.roadDisplay, estimated: true,
         day: { WORK: own('workday', 'workday_heavy'), WEEKEND: own('weekend', 'weekend_heavy') } }] },
     { id: 'traffic-hu', name: 'Traffic: Hungary', on: true, credit: 'Traffic: Magyar Közút 2025 / © OpenStreetMap', files: [
       { file: 'hungary_traffic_2025.geojson', total: ['case', ['>', number('aadt_motor'), 0], get('aadt_motor'), get('aadt_total')],
         // A total of 0 next to buses and trucks is a gap in the table: their columns are summed instead.
         heavy: ['case', ['>', number('aadt_heavy_motor'), 0], number('aadt_heavy_motor'), ['+', ...['bus_single', 'bus_articulated', 'truck_solo', 'truck_trailer', 'truck_artic_special'].map(number)]],
-        cls: ['match', get('category'), 'I. rendű főút', 'I', 'II. rendű főút', 'II', ['autópálya', 'autóút'], 'motorway', 'III'],
+        cls: ['match', get('category'), 'I. rendű főút', 'I', 'II. rendű főút', 'II', ['autópálya', 'autóút'], 'motorway', 'III'], road: p => p.road_display, estimated: true,
         day: { WORK: hungarian({ a: 1.075, b: 1.048, c: 1.037, d: 1.042, e: .977, f: .956 }, 1.252), WEEKEND: HU_WEEKEND } }] },
     { id: 'traffic-pl', name: 'Traffic: southern Poland', on: true, credit: 'Traffic: GDDKiA GPR 2025 / © OpenStreetMap', files: [
-      { file: 'poland_traffic_2025.geojson', total: get('average'), heavy: number('heavyCount'), cls: ['case', ['==', get('network'), 'NATIONAL'], 'I', 'II'],
+      { file: 'poland_traffic_2025.geojson', total: get('average'), heavy: number('heavyCount'), cls: ['case', ['==', get('network'), 'NATIONAL'], 'I', 'II'], road: p => p.roadDisplay,
         day: { WORK: own('workday_total', 'workday_heavy') } }] },
     { id: 'traffic-at', name: 'Traffic: Austria (incomplete)', on: false, credit: 'Traffic: Austrian states and EU noise mapping, CC BY 4.0; lines GIP.at', files: [
       austrian('austria_burgenland_traffic_2023.geojson'), austrian('austria_lower_traffic_2025.geojson', { WORK: own('workday', 'workday_heavy'), WEEKEND: satSun }),
@@ -126,6 +126,135 @@
     };
   }
 
+  // The value of one of the expressions above for a road, so that the details follow the same rules as the colours.
+  function valueOf(x, p, vars = {}) {
+    if (!Array.isArray(x)) return x;
+    const [op, ...args] = x, v = i => valueOf(args[i], p, vars);
+    switch (op) {
+      case 'get': return p[args[0]] ?? null;
+      case 'literal': return args[0];
+      case 'var': return vars[args[0]];
+      case 'let': { const more = { ...vars }; for (let i = 0; i < args.length - 1; i += 2) more[args[i]] = v(i + 1); return valueOf(args.at(-1), p, more); }
+      case 'case': for (let i = 0; i < args.length - 1; i += 2) if (v(i)) return v(i + 1); return v(args.length - 1);
+      case 'match': { const key = v(0); for (let i = 1; i < args.length - 1; i += 2) if ([].concat(args[i]).includes(key)) return v(i + 1); return v(args.length - 1); }
+      case 'all': return args.every((_, i) => v(i));
+      case 'coalesce': for (let i = 0; i < args.length; i++) if (v(i) !== null) return v(i); return null;
+      case 'typeof': return v(0) === null ? 'null' : typeof v(0);
+      case 'to-number': { const n = Number(v(0)); return Number.isNaN(n) ? v(1) : n; }
+      case 'to-string': return String(v(0));
+      case 'downcase': return v(0).toLowerCase();
+      case 'slice': return v(0).slice(v(1), v(2));
+      case '==': return v(0) === v(1);
+      case '>': return v(0) > v(1);
+      case '>=': return v(0) >= v(1);
+      case '<=': return v(0) <= v(1);
+      case '+': return args.reduce((sum, _, i) => sum + v(i), 0);
+      case '*': return args.reduce((product, _, i) => product * v(i), 1);
+      case '-': return v(0) - v(1);
+      case '/': return v(0) / v(1);
+      case 'min': return Math.min(...args.map((_, i) => v(i)));
+      case 'max': return Math.max(...args.map((_, i) => v(i)));
+      default: throw new Error(`unknown expression ${op}`);
+    }
+  }
+  // What the details show for a road, or null when it is not on the map.
+  function detailsOf(data, p, look) {
+    const cls = valueOf(data.cls, p), day = data.day?.[look.day]?.(data), values = day ?? data;
+    if (typeof valueOf(data.total, p) !== 'number' || !CLASSES.some(c => c[0] === cls)) return null;
+    const band = valueOf(bandOf(values), p), total = valueOf(values.total, p), heavy = valueOf(values.heavy, p);
+    if (look.busy && band < FIRST_BUSY) return null;
+    // A road without a value of its own for the day keeps the average, and says so.
+    const average = look.day === 'AVG' || !day || (!data.estimated && total === valueOf(data.total, p));
+    return { cls, band, total, heavy: 'heavyCount' in p && p.heavyCount === null ? null : heavy, road: data.road(p), when: average ? 'yearly average' : DAYS[look.day].toLowerCase() + (data.estimated ? ', estimate' : '') };
+  }
+
+  // Road details: hold Shift and point at a road. Ride with GPS reports no pointer events of the map to extensions,
+  // so the place under the pointer is worked out from the area that the map shows.
+  const mercator = (lng, lat) => [(lng + 180) / 360, .5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+  function placeUnder(rect, view, x, y) {
+    const [left, top] = mercator(view.bounds.west, view.bounds.north), [right, bottom] = mercator(view.bounds.east, view.bounds.south);
+    const scale = Math.abs(view.bearing) < .01 ? rect.width / (right - left) : 512 * 2 ** view.zoom; // pixels for the width of the world
+    const angle = view.bearing * Math.PI / 180, dx = x - rect.left - rect.width / 2, dy = y - rect.top - rect.height / 2;
+    return { at: [(left + right) / 2 + (dx * Math.cos(angle) - dy * Math.sin(angle)) / scale, (top + bottom) / 2 + (dx * Math.sin(angle) + dy * Math.cos(angle)) / scale], scale };
+  }
+  const loaded = new Map(); // file name: promise of its roads, [{ p, box, lines }] in Mercator coordinates
+  function roadsOf(file) {
+    if (!loaded.has(file)) loaded.set(file, fetch(`${SITE}data/${file}`).then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))).then(({ features }) => features.map(f => {
+      const lines = (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).map(l => l.map(c => mercator(c[0], c[1])));
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const l of lines) for (const [x, y] of l) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
+      return { p: f.properties, box, lines };
+    })).catch(e => { loaded.delete(file); throw e; }));
+    return loaded.get(file);
+  }
+  function distance([x, y], lines) {
+    let best = Infinity;
+    for (const l of lines) for (let i = 1; i < l.length; i++) {
+      const [ax, ay] = l[i - 1], bx = l[i][0] - ax, by = l[i][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by || 1)));
+      best = Math.min(best, Math.hypot(x - ax - t * bx, y - ay - t * by));
+    }
+    return best;
+  }
+  async function nearestRoad({ at, scale }, zoom, look, countries) {
+    const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at;
+    const files = countries.flatMap(c => c.files), all = await Promise.allSettled(files.map(f => roadsOf(f.file)));
+    let best = null, near = reach;
+    all.forEach(({ value = [] }, i) => { for (const { p, box, lines } of value) {
+      if (x < box[0] - reach || x > box[2] + reach || y < box[1] - reach || y > box[3] + reach) continue;
+      const d = distance(at, lines); if (d >= near) continue;
+      const found = detailsOf(files[i], p, look);
+      if (found && zoom >= CLASSES.find(c => c[0] === found.cls)[1]) { best = found; near = d; }
+    } });
+    return best || (all.some(a => a.status === 'rejected') ? { failed: true } : null);
+  }
+  function roadDetails(map, look, shownCountries) {
+    let host = null, x = 0, y = 0, turn = 0, waiting = false;
+    const hide = () => { turn++; host?.remove(); host = null; };
+    function show(lines, colour) {
+      host?.remove();
+      host = document.createElement('div'); host.style.cssText = 'position:fixed;z-index:2147483000;pointer-events:none;left:0;top:0';
+      const root = host.attachShadow({ mode: 'open' }), box = document.createElement('div');
+      box.style.cssText = 'font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:6px;box-shadow:0 2px 10px #0005;padding:7px 10px;white-space:nowrap' + (colour ? `;border-left:6px solid ${colour}` : '');
+      box.setAttribute('role', 'status');
+      lines.forEach((text, i) => { const n = document.createElement('div'); n.textContent = text; if (!i && colour) n.style.fontWeight = '600'; box.append(n); });
+      root.append(box); document.body.append(host);
+      const { width, height } = box.getBoundingClientRect();
+      host.style.left = `${x + 18 + width > innerWidth ? x - 18 - width : x + 18}px`; host.style.top = `${Math.max(4, Math.min(y + 14, innerHeight - height - 4))}px`;
+    }
+    // The map's canvas under the pointer, unless a panel or a button lies over it there.
+    function canvasHere() {
+      for (const n of document.elementsFromPoint(x, y)) {
+        if (n.tagName === 'CANVAS' && n.clientWidth > 300) return n;
+        if (n.tagName === 'BUTTON' || !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(n).backgroundColor)) return null;
+      }
+      return null;
+    }
+    async function inspect() {
+      const mine = ++turn, canvas = canvasHere(), view = canvas && map.getViewport(), countries = shownCountries();
+      if (!view || !countries.length || map.getMapInfo()?.engine === 'google') return hide();
+      if (view.pitch > .5) return show(['Road details work only while the map is not tilted']);
+      const late = setTimeout(() => { if (mine === turn) show(['Loading…']); }, 250);
+      const road = await nearestRoad(placeUnder(canvas.getBoundingClientRect(), view, x, y), view.zoom, look, countries);
+      clearTimeout(late);
+      if (mine !== turn) return;
+      if (!road) return hide();
+      if (road.failed) return show(['The traffic data could not be loaded']);
+      const n = v => Math.round(v).toLocaleString('en-US');
+      show([`${road.road} · ${BANDS[road.band][2]}`, `${n(road.total)} vehicles a day (${road.when})`,
+        road.heavy === null ? 'Heavy vehicles: not known' : `${n(road.heavy)} heavy vehicles (${Math.round(100 * road.heavy / (road.total || 1))}%)`], BANDS[road.band][1]);
+    }
+    const writing = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a?.isContentEditable || a?.tagName === 'TEXTAREA' || (a?.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(a.type)); };
+    // At most once per frame.
+    const soon = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; if (held) inspect(); }); } };
+    let held = false;
+    const hold = on => { if (on === held) return; held = on; if (on) soon(); else hide(); };
+    addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; hold(e.shiftKey && !e.buttons && e.pointerType === 'mouse' && !writing()); if (held) soon(); }, { capture: true, passive: true });
+    addEventListener('keydown', e => hold(e.key === 'Shift' && !writing()), true);
+    addEventListener('keyup', e => { if (e.key === 'Shift') hold(false); }, true);
+    addEventListener('pointerdown', () => hold(false), true);
+    addEventListener('blur', () => hold(false));
+  }
+
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is off: the settings last until the page closes */ } };
 
@@ -144,10 +273,9 @@
       button = anchor;
       host = el('div', '', `position:fixed;z-index:2147483000;top:${Math.min(anchor.bottom + 8, innerHeight - 120)}px;right:${Math.max(8, innerWidth - anchor.right)}px`);
       const root = host.attachShadow({ mode: 'open' }), box = el('div');
-      const css = el('style', `div.box{font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0005;padding:12px 14px;width:270px;max-height:70vh;overflow:auto}
-        h2{font-size:15px;margin:0 0 6px}ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
+      const css = el('style', `div.box{font:13px/1.45 system-ui,sans-serif;color:#1b2631;background:#fff;border-radius:8px;box-shadow:0 2px 14px #0005;padding:12px 14px;width:230px;max-height:70vh;overflow:auto}
+        ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;gap:8px}i{flex:none;width:26px;height:6px;border-radius:3px}p{margin:6px 0}a{color:#1f5fa8}label{display:block;font-weight:600;margin:4px 0 8px}input{accent-color:#1f5fa8}input[type=range]{display:block;width:100%;margin:4px 0 0}fieldset{display:flex;flex-wrap:wrap;gap:2px 12px;border:0;margin:0 0 6px;padding:0}legend{font-weight:600;padding:0;margin-bottom:2px}fieldset label,label.check{display:flex;align-items:center;gap:5px;font-weight:400;margin:0;cursor:pointer}label.check{margin-bottom:8px}fieldset input,.check input{margin:0}.hint{background:#fff3cd;padding:6px 8px;border-radius:5px}`);
       box.className = 'box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', NAME); box.tabIndex = -1;
-      box.append(el('h2', NAME));
       if (map.getMapInfo()?.engine === 'google') { const p = el('p', 'Layers of extensions do not work on Google maps. Choose another map type, such as RWGPS Cycle.'); p.className = 'hint'; box.append(p); }
       const label = el('label'), shown = el('span', `Line strength: ${look.strength}%`), slider = el('input');
       Object.assign(slider, { type: 'range', min: 30, max: 100, step: 5, value: look.strength });
@@ -161,26 +289,23 @@
       }
       const only = el('label'), busy = el('input'); only.className = 'check';
       Object.assign(busy, { type: 'checkbox', checked: look.busy }); busy.addEventListener('change', () => { look.busy = busy.checked; onChange(); });
-      only.append(busy, el('span', 'Busy roads only (hides blue and green)'));
+      only.append(busy, el('span', 'Busy roads only')); only.title = 'Hides the blue and green roads';
       box.append(days, only, label);
-      box.append(el('p', 'Workday and weekend are estimates in Slovakia, Czechia and Hungary, and counts in parts of Austria and, for workdays, Poland. Roads without them stay on the average.'));
-      box.append(el('p', 'Vehicles per day. Many trucks and buses move a road up to three colours higher.'));
+      days.title = 'Workday and weekend are estimates in Slovakia, Czechia and Hungary. Roads without such values keep the average.';
+      const unit = el('b', 'Vehicles per day'); unit.title = 'Many trucks and buses move a road up to three colours higher.'; box.append(unit);
       const list = el('ul');
-      BANDS.forEach(([, colour, name], i) => { const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', `${name}, ${range(i)}`)); list.append(li); });
-      for (const [style, name] of [[`background:${ROUTE};height:3px`, 'Cycling route, paved'], [`background:repeating-linear-gradient(90deg,${ROUTE} 0 7px,transparent 7px 12px);height:3px`, 'Cycling route, unpaved section']]) {
-        const li = el('li'); li.append(el('i', '', style), el('span', name)); list.append(li);
-      }
-      box.append(list, el('p', 'Switch the layers on and off in the Layers menu. Roads without a count are not shown.'));
-      const link = el('a', 'Open the full map here');
+      BANDS.forEach(([, colour, name], i) => { const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', range(i), 'margin-left:auto;color:#5a6672')); list.append(li); });
+      const route = el('li'); route.append(el('i', '', `background:${ROUTE};height:3px`), el('span', 'Cycling route'), el('span', 'dashed: unpaved', 'margin-left:auto;color:#5a6672')); list.append(route);
+      const tip = el('p', 'Hold Shift and point at a road for details.');
+      box.append(list, tip);
+      const link = el('a', 'Full map and sources');
       const aim = () => { // Leaflet counts zoom levels one higher than this map.
         const view = map.getViewport();
         link.href = SITE + (view ? `#map=${Math.round(view.zoom + 1)}/${view.center.lat.toFixed(4)}/${view.center.lng.toFixed(4)}${look.day === 'AVG' ? '' : `&day=${look.day}`}` : '');
       };
       aim(); box.addEventListener('change', aim);
       link.target = '_blank'; link.rel = 'noopener';
-      const osm = el('a', '© OpenStreetMap contributors'); osm.href = 'https://www.openstreetmap.org/copyright'; osm.target = '_blank'; osm.rel = 'noopener';
-      const p = el('p'); p.append(link); box.append(p);
-      const src = el('p', 'Sources: SSC, ŘSD, Magyar Közút, GDDKiA, Land Burgenland, Niederösterreich, Oberösterreich and Salzburg, Umweltbundesamt / BMIMI, GIP.at (CC BY 4.0), '); src.append(osm, ' (ODbL). Not made or endorsed by Ride with GPS.'); box.append(src);
+      box.append(link);
       root.append(css, box); document.body.append(host); box.focus({ preventScroll: true });
       addEventListener('keydown', onKey, true); addEventListener('pointerdown', onOutside, true);
     }
@@ -217,6 +342,7 @@
     }
     draw(true);
     controls();
+    roadDetails(map, look, () => { const now = ext.getVisibility(); return COUNTRIES.filter(c => now[c.id]); });
     // Only the rider's own clicks in the Layers menu arrive here. Switching on a layer there also ends "off".
     ext.onVisibilityChange(() => { chosen = ext.getVisibility(); save(STORE, chosen); if (off) { off = false; save(OFF, off); controls(); } });
   }

@@ -13,7 +13,9 @@ for (const [day, busy] of [['AVG', false], ['WORK', false], ['WEEKEND', false], 
 let overlays;
 const handle = { setOverlays: o => { overlays = JSON.parse(JSON.stringify(o)); }, onVisibilityChange() {}, getVisibility: () => ({}), setControls() {}, setOverlayVisibility() {} };
 const stored = { 'traffic-map-for-cyclists:day': JSON.stringify(day), 'traffic-map-for-cyclists:busy': String(busy) };
-vm.runInNewContext(readFileSync(new URL('../content.js', import.meta.url), 'utf8'), { window: { ridewithgps: { map: { version: 1, registerExtension: () => handle } } }, localStorage: { getItem: key => stored[key] ?? null }, console });
+// The details shown while Shift is held use the same rules in plain JavaScript: hand them out for the comparison.
+const script = readFileSync(new URL('../content.js', import.meta.url), 'utf8').replace(/\}\)\(\);\s*$/, 'inside.detailsOf = detailsOf; inside.COUNTRIES = COUNTRIES; })();'), inside = {};
+vm.runInNewContext(script, { inside, addEventListener() {}, window: { ridewithgps: { map: { version: 1, registerExtension: () => handle } } }, localStorage: { getItem: key => stored[key] ?? null }, console });
 
 const errors = spec.validateStyleMin({ version: 8, sources: Object.assign({}, ...overlays.map(o => Object.fromEntries(Object.entries(o.sources).map(([k, s]) => [`${o.id}:${k}`, s])))),
   layers: overlays.flatMap(o => o.layers.map(l => ({ ...l, id: `${o.id}:${l.id}`, source: `${o.id}:${l.source}` }))), glyphs: 'https://example.com/{fontstack}/{range}.pbf' });
@@ -33,6 +35,9 @@ for (const overlay of overlays.filter(o => o.id.startsWith('traffic-'))) for (co
     const right = ['road', 'open'].every(kind => String(on(kind).map(l => hex(l.colour.evaluate(at, feature)))) === String(wanted));
     const text = on('number').map(l => String(l.text.evaluate(at, feature)).replace(/,/g, ''));
     checked++;
+    const data = inside.COUNTRIES.flatMap(c => c.files).find(d => d.file === file), d = inside.detailsOf(data, f.properties, { day, busy }), v = valuesFor(n, day);
+    const same = wanted.length ? d && CYCLE_BANDS[d.band].color === wanted[0] && Math.abs(d.total - v.total) < .01 && (v.heavy === null ? !d.heavy : Math.abs(d.heavy - v.heavy) < .01) && d.road && !/undefined|null/.test(d.road) : !d;
+    if (!same && bad++ < 10) console.log('DETAILS', day, adapter, n.road, d, v, wanted);
     if (!right || text.length !== wanted.length || (text.length && Math.abs(text[0] - valuesFor(n, day).total) > .51)) { if (bad++ < 10) console.log(day, adapter, n.road, on('road').map(l => hex(l.colour.evaluate(at, feature))), 'map', wanted, text, f.properties); }
   }
 }
