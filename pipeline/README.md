@@ -11,6 +11,7 @@ Each script can compare its output with the file currently in use (`--compare`),
 | Austria · Lower Austria | `build_lower_austria.py` | JDTV 2025 workbook + GIP extract (AT_NOE_BGLD_BL.gpkg) + EU noise-mapping roads (MajorRoadSource.gpkg) | 128 counters: 110 B-road stretches (1,459 km), 18 L-road counters as 1 km stretches; values copied exactly. Plus 50 busy stretches (115 km) with no counter from the noise file, annual value only |
 | Austria · Upper Austria | `build_upper_austria.py` (uses `build_lower_austria.py`) | VERKEHRSZAEHLUNGEN_GEO.zip + STRASSEN.zip (Land Oberösterreich, DORIS, CC BY 4.0) | 134 counters with a full-year count since 2015: 107 B-road stretches (1,299 km), 27 L-road counters as 1 km stretches; 15 counters with older counts left out |
 | Austria · Salzburg | `build_salzburg.py` (uses `build_lower_austria.py`, `osm_roads.py`) | Verkehrsstärken 2025 PDF + KM-Tafeln (data.gv.at) + gip_reference_ogd.gpkg + noise file | 247 of 248 counters: 112 B-road stretches (645 km), 135 L-road counters as 1 km stretches (124 km); values copied exactly |
+| Austria · Carinthia, Tyrol, Vorarlberg, 2020 sections | `build_austria_west.py` | Carinthia 2024 PDFs, Tyrol 2025 report and hourly files, ministry 2020 table, gip_reference_ogd.gpkg, OSM extract of Austria | Since V29.17 (candidate): 1,359 values; also draws the L-road counters of Lower Austria, Upper Austria and Salzburg to the next numbered road or town, and cuts Upper Austria's counter lines where a 2020 section takes over |
 | Austria · other states | `build_austria_noise.py` | MajorRoadSource.gpkg (EU noise mapping 2025) + the other Austrian outputs (to skip roads they already draw) | 1,446 features, 2,052 km of busy B/L/P roads (1,559 and 2,371 km before Salzburg's counters); 2,495 town streets without a road number left out |
 | Austria · Burgenland | `build_burgenland.py` (uses `osm_roads.py`) | Dauerzaehlstellen_OGD_Liste_2008-2023.xlsx (data.gv.at) + GIP extract + noise file (optional, for anchors) | 263 of 327 official sections placed (1,093 of 1,291 km); latest count per section copied exactly; replaces the 2025 pilot |
 | Poland (national + regional roads) | `build_poland.py` (uses `osm_roads.py`) | GPR 2025 tables, official DK section lines, OSM extracts | Traffic values identical to production for all 1,188 shared sections; 1,117 placed by the script, 83 lines carried over from V29.1. Dolnośląskie since V29.15: 423 of 440 sections, its regional roads placed by `place_by_junctions.py` |
@@ -182,6 +183,25 @@ The PDF gives each counter's road and kilometre; the state's own kilometre plate
 lines run from plate to plate on official lines and are accepted only when their length matches the plates. 180 of the 247
 counters were read by side radar for one to four weeks and extrapolated to the year by the state; the details say so.
 On stretches also in the noise file the values agree (median ratio 1.0, 10th to 90th percentile 0.8 to 1.4).
+
+## Austria · Carinthia, Tyrol, Vorarlberg and the 2020 sections (since V29.17)
+
+```
+osmium tags-filter austria-latest.osm.pbf w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,motorway_link,trunk_link,primary_link,secondary_link,tertiary_link -o roads.pbf
+python3 pipeline/build_austria_west.py --carinthia B2024.pdf L2024.pdf --tyrol Jahresbericht_Tirol_2025.pdf --tyrol-hours <folder with 12 xlsx> \
+    --ece ECE2020_nationalerBericht_Tabellenteil.xlsx --gip gip_reference_ogd.gpkg --osm roads.pbf --places places.json \
+    --upper austria_upper_traffic.geojson --extend austria_lower_traffic_2025.geojson austria_salzburg_traffic_2025.geojson \
+    --output <out>/austria_west_traffic.geojson --upper-output <out>/austria_upper_traffic.geojson --report west_report.csv
+```
+
+`places.json` holds the place nodes of the same extract: `[name, kind, longitude, latitude]`. The rewritten files of the other states
+are for the map only; keep the originals as input. Afterwards run `build_austria_noise.py` with the new files under `--exclude`,
+`tools/prepare_data.py --only ATN ATO ATS ATR ATM` and `build_cycling_routes.py --refresh-busy`.
+
+The kilometre is the one on the plate (`feature_name`), not `incoming_meter`, which counts from the start of a chain in some states.
+Rules for how far a value is drawn: see the top of the script. Checks: where a stretch is also in the noise file, the median ratio is
+1.01 in Carinthia (95% within 20%) and 0.96 in Vorarlberg; 68 of 69 Carinthian sections of the 2020 count hold a 2024 value, median 13% higher.
+Left out: 15 values, 11 of them on the B 70c in Klagenfurt (no kilometre points with that number). 12 L-road counters of Lower Austria and Salzburg could not be extended and keep their 1 km.
 
 ## Austria · other states (EU noise mapping)
 
