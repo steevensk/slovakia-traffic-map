@@ -23,11 +23,11 @@ Marks class III roads in Slovakia and Czechia that likely carry at most 3,000 ve
 
 | Threshold for | Length right | Likely range | Over 5,000 | Counted length marked |
 |---|---|---|---|---|
-| 97% | 97.2% | 96.1 to 98.1% | 0.1% | 59% |
-| **98% (used)** | **98.0%** | **97.1 to 98.8%** | **0.04%** | **50%** |
-| 99% | 99.0% | 98.1 to 99.7% | 0.04% | 30% |
+| 97% | 97.0% | 95.9 to 98.1% | 0.1% | 59% |
+| **98% (used)** | **98.0%** | **97.1 to 98.9%** | **0.04%** | **48%** |
+| 99% | 98.7% | 97.7 to 99.5% | 0.08% | 26% |
 
-**What the test cannot prove:** counted class III roads are not typical of uncounted ones; they were chosen for the census. 9,054 of the 28,148 km are less like counted roads than 98% of the counted ones are (`m: 1` in the data; the road's details say so). With a limit of 3,000, a model trained only on the most typical counted roads was still right on about 98% of the least typical ones, so remote roads are expected to be calm, but that is an inference.
+**What the test cannot prove:** counted class III roads are not typical of uncounted ones; they were chosen for the census. 8,848 of the 27,588 km are less like counted roads than 98% of the counted ones are (`m: 1` in the data; the road's details say so). With a limit of 3,000, a model trained only on the most typical counted roads was still right on about 98% of the least typical ones, so remote roads are expected to be calm, but that is an inference.
 
 **Second check:** counted Czech sections that could not be placed on the map (`docs/czech_added_moved_sections_v29_11.csv`). Seven marked roads have such a count; on two it is slightly over 3,000 (3,576 and 3,752). These two roads are left out.
 

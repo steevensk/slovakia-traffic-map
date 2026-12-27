@@ -284,9 +284,9 @@
  },
  "estimates": {
   "file": "estimated_quiet_roads.geojson",
-  "sha256": "9be6a07834732d9b1c1c1e075095a8ee6b22d2900d7a3220da363a11fa01974a",
-  "bytes": 5089968,
-  "roads": 8899,
+  "sha256": "13fb5b9a3eb5d04e9e45647383334778b9c7e61d055ec63b4c8bd152d7c1532f",
+  "bytes": 4995080,
+  "roads": 8738,
   "source": "Own estimate from OpenStreetMap contributors (ODbL), extracts of December 2026, and the counts of SSC 2022/2023 and ŘSD 2025; pipeline/quiet_roads"
  }
 }
