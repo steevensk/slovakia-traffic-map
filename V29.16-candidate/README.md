@@ -1,14 +1,14 @@
 # Traffic map for cyclists · V29.16 candidate
 
-Test version of 26 December 2026, not approved for the live map. It builds on V29.15.
+Test version of 27 December 2026, second build, approved by Stefan for the live map. It builds on V29.15.
 
 ## What changed since V29.15
 
-A new switch below the cycling routes, **Probably not busy**, off by default: roads in Slovakia and Czechia without a count that likely carry at most 3,000 vehicles a day. Traffic values, ratings, colours, road lines and the cycling routes are the same.
+A new switch below the cycling routes, **Probably not busy**, off by default: roads in Slovakia and Czechia without a count that likely carry less than 3,000 vehicles a day. Traffic values, ratings, colours, road lines and the cycling routes are the same.
 
 - **27,588 km**: 4,182 km in Slovakia and 23,406 km in Czechia, class III roads only.
-- **An estimate never looks like a count:** a thin dashed grey line, no rating colour and no number. A tap says "Likely at most 3,000 vehicles a day. Estimate, not counted." They are not in the search or in the totals of "Visible roads".
-- **Shown from zoom 10**, under the counted roads. They follow the switches for country and class III, not "Show roads up to", because the estimate cannot tell a road with 1,000 vehicles from one with 2,900. The slider for the traffic lines fades them too.
+- **An estimate never looks like a count:** a thin dashed grey line, no rating colour and no number. A tap says "Likely less than 3,000 vehicles a day. Estimate, not counted." They are not in the search or in the totals of "Visible roads".
+- **Shown from zoom 12** (first build: from zoom 10), under the counted roads. They follow the switches for country and class III, not "Show roads up to", because the estimate cannot tell a road with 1,000 vehicles from one with 2,900. The slider for the traffic lines fades them too.
 - **Test:** the counts of 2,409 class III sections were hidden, in squares of 40 km, and estimated from the rest. 98.0% of the marked length really had at most 3,000 vehicles (likely range 97 to 99%; Slovakia 99.3%, Czechia 97.1%), 92% at most 2,000, 0.04% over 5,000. 48% of the counted length got a mark.
 - **Every part of about 1 km needs its own yes**, so that a busy town end does not hide in a long quiet road.
 - **Limits:** 8,848 km are more remote than nearly all counted roads. The test cannot prove those, and their details say so. Counts that could not be placed on the map were a second check: two of seven marked roads had a stretch with slightly more, 3,576 and 3,752 vehicles. Both are left out now, but it shows that errors happen. The estimate knows nothing of quarries, detours or summer traffic. Roads without a class III number are not covered.

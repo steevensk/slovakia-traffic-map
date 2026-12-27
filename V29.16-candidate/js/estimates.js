@@ -5,11 +5,11 @@ import { state } from './model.js';
 import { esc } from './popup.js';
 import { t } from './i18n.js';
 
-export const ESTIMATE_ZOOM = 10; // further out, so many lines would hide the counted roads
+export const ESTIMATE_ZOOM = 12; // further out, so many lines would hide the counted roads
 let map;
 const layers = {}; // one per country
 const colour = () => getComputedStyle(document.documentElement).getPropertyValue('--estimate').trim() || '#4d4943';
-const style = () => ({ color: colour(), weight: map.getZoom() < 12 ? 1.6 : 2.4, opacity: (map.getZoom() < 12 ? .7 : .9) * state.strength / 100, dashArray: '5 5', lineCap: 'butt' });
+const style = () => ({ color: colour(), weight: 2.4, opacity: .9 * state.strength / 100, dashArray: '5 5', lineCap: 'butt' });
 const isOn = country => state.estimates && map.getZoom() >= ESTIMATE_ZOOM && state.countries.has(country) && state.cats.has('III');
 export const estimateVisible = f => isOn(f.properties.c);
 

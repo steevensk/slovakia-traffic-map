@@ -41,6 +41,8 @@ export default {
   'settings.strength': 'Strength of the traffic lines',
   'settings.routes': 'Cycling routes',
   'settings.routes.help': 'Hand-picked. Full line: paved. Dashed line: unpaved.',
+  'settings.estimates': 'Probably not busy',
+  'settings.estimates.help': 'Roads without a count, Slovakia and Czechia. An estimate, shown when you zoom in.',
   'settings.heavy': 'Heavy-vehicle impact on rating',
   'settings.shade': 'Shade areas without data',
   'settings.cvd': 'CVD-friendly colours',
@@ -99,6 +101,7 @@ export default {
   'legend.unit': 'Vehicles per day, both directions',
   'legend.noData': 'No data',
   'legend.routes': 'Cycling route', 'legend.unpaved': 'Unpaved part',
+  'legend.estimates': 'Probably not busy (estimate)',
   'legend.upTo': 'up to {value}', 'legend.over': 'over {value}',
   'legend.toCvd': 'CVD-friendly colours', 'legend.toStandard': 'Standard colours',
 
@@ -166,6 +169,13 @@ export default {
   'route.source.gip': 'Route: © GIP.at (CC BY 4.0), April 2026. Surface: GIP.at and, where it has none, © OpenStreetMap contributors (ODbL), December 2026. Traffic: the counts on this map. Many small roads have no count. The surface is recorded for {pct}% of this route; the rest is assumed to be paved. The source does not say which roads are closed to cars, so the share off ordinary roads can be higher.',
   'route.relation': 'Route in OpenStreetMap',
 
+  // roads without a count that are probably not busy
+  'estimate.limit': 'Likely less than 3,000 vehicles a day',
+  'estimate.basis': 'Estimate, not counted. In a test on counted roads, about 98 of 100 such estimates were right.',
+  'estimate.remote': 'This road is more remote than the counted ones, so its estimate could not be tested as well.',
+  'estimate.misses': 'It cannot know about a quarry, a detour or summer traffic, and it says nothing about speed or road width.',
+  'estimate.zoom': 'Zoom in to see the roads that are probably not busy.',
+
   'src.heading': 'Source details',
   'src.high': 'High confidence', 'src.medium': 'Moderate confidence', 'src.low': 'Lower confidence',
   'src.year': 'data year {year}', 'src.yearUnknown': 'not stated', 'src.preliminary': '{year} (preliminary)',
@@ -212,6 +222,8 @@ export default {
   <p>Besides the annual average, the map can show a <b>workday</b> (Monday–Friday) or <b>weekend</b> (Saturday–Sunday) average. Slovak, Hungarian and Czech values are <b>estimates</b>, not separate counts on each road. Slovakia uses the official weekly profiles. Hungary uses the workday and weekend pattern that Magyar Közút measured at 200 stations in 2025, with a separate pattern for heavy vehicles: at weekends they fall to about 37% of their yearly average. The counters in Lower Austria and Salzburg measure both; Upper Austria's measure workdays. Czechia uses the values the road authority ŘSD publishes for each section; ŘSD derives them from short counts and the patterns of automatic counters, so a road with unusual weekend traffic, such as one to a popular destination, can be busier than shown. Czech weekend values leave out public holidays. Poland has a <b>measured</b> working-day average on part of its roads (GPR 2025) but no weekend value. Burgenland roads stay on the annual average.</p>
   <h3>Cycling routes</h3>
   <p>Under the countries you can switch on <b>cycling routes</b>, drawn as violet lines: a full line where they are paved, a dashed one where a section of more than 100 m is not. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Most are at least 95% paved; some well-known ones have clearly less, at least about three quarters. In Austria a small part has no recorded surface and is drawn as paved. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
+  <h3>Probably not busy</h3>
+  <p>Most small roads in Slovakia and Czechia have no count. Under the countries you can switch on those that are <b>probably not busy</b>: likely less than 3,000 vehicles a day. They are thin dashed grey lines without a number, because this is <b>an estimate, not a count</b>. It is worked out from the size of the villages a road connects, whether it is a through road, a shortcut or a dead end, what lies beside it, and the counts on the main roads nearby. In a test the counts of 2,409 class III sections were hidden, whole areas at a time: about 98% of the marked length was right, and hardly any had more than 5,000 vehicles a day. Roads more remote than the counted ones could not be tested as well, and their details say so. A small road without this line did not pass the test or has no class III number; it is not necessarily busy.</p>
   <h3>Sources</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>{rows}</table></div>
   <h3>How reliable is it?</h3>

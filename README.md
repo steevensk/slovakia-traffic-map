@@ -1,8 +1,21 @@
-# Traffic map for cyclists · V29.15 (production)
+# Traffic map for cyclists · V29.16 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 26 December 2026, replacing V29.14 (kept in `V29.14-candidate/` and in the project folder as `releases/prod_v29_14.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.15-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 27 December 2026, replacing V29.15 (kept in `V29.15-candidate/` and in the project folder as `releases/prod_v29_15.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.16-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.14
+## What changed since V29.15
+
+A new switch below the cycling routes, **Probably not busy**, off by default: roads in Slovakia and Czechia without a count that likely carry less than 3,000 vehicles a day. Traffic values, ratings, colours, road lines and the cycling routes are the same.
+
+- **27,588 km**: 4,182 km in Slovakia and 23,406 km in Czechia, class III roads only.
+- **An estimate never looks like a count:** a thin dashed grey line, no rating colour and no number. A tap says "Likely less than 3,000 vehicles a day. Estimate, not counted." They are not in the search or in the totals of "Visible roads".
+- **Shown from zoom 12** (first build: from zoom 10), under the counted roads. They follow the switches for country and class III, not "Show roads up to", because the estimate cannot tell a road with 1,000 vehicles from one with 2,900. The slider for the traffic lines fades them too.
+- **Test:** the counts of 2,409 class III sections were hidden, in squares of 40 km, and estimated from the rest. 98.0% of the marked length really had at most 3,000 vehicles (likely range 97 to 99%; Slovakia 99.3%, Czechia 97.1%), 92% at most 2,000, 0.04% over 5,000. 48% of the counted length got a mark.
+- **Every part of about 1 km needs its own yes**, so that a busy town end does not hide in a long quiet road.
+- **Limits:** 8,848 km are more remote than nearly all counted roads. The test cannot prove those, and their details say so. Counts that could not be placed on the map were a second check: two of seven marked roads had a stretch with slightly more, 3,576 and 3,752 vehicles. Both are left out now, but it shows that errors happen. The estimate knows nothing of quarries, detours or summer traffic. Roads without a class III number are not covered.
+- **Loading:** `data/estimated_quiet_roads.geojson` (5.0 MB, about 1.3 MB compressed) is downloaded only when the switch is turned on. `est=1` in a link turns it on.
+- **Method:** `pipeline/quiet_roads/`. **New test:** `tests/estimates_test.py`.
+
+## What changed in V29.15 (since V29.14)
 
 One more Polish region, Dolnośląskie, chosen by Stefan as the last one for now. Everything else is the same: the 1,200 older Polish sections, the other countries, ratings, colours and texts.
 

@@ -170,7 +170,7 @@ export default {
   'route.relation': 'Trasa v OpenStreetMap',
 
   // roads without a count that are probably not busy
-  'estimate.limit': 'Pravdepodobne najviac 3 000 vozidiel denne',
+  'estimate.limit': 'Pravdepodobne menej ako 3 000 vozidiel denne',
   'estimate.basis': 'Odhad, nie sčítanie. V skúške na sčítaných cestách bolo správnych asi 98 zo 100 takýchto odhadov.',
   'estimate.remote': 'Táto cesta je odľahlejšia než sčítané cesty, preto sa jej odhad nedal overiť tak dobre.',
   'estimate.misses': 'Odhad nezohľadňuje lom, obchádzku ani letnú premávku a nehovorí nič o rýchlosti či šírke cesty.',
@@ -233,7 +233,7 @@ export default {
   <h3>Cyklotrasy</h3>
   <p>Pod krajinami sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarou: plnou tam, kde majú spevnený povrch, čiarkovanou tam, kde je nespevnený úsek dlhší ako 100 m. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niektoré známe trasy výrazne menej, najmenej asi tri štvrtiny. V Rakúsku nie je povrch malej časti zaznamenaný a takéto úseky sú zakreslené ako spevnené. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
   <h3>Asi nie je rušná</h3>
-  <p>Väčšina malých ciest na Slovensku a v Česku nemá sčítanie. Pod krajinami sa dajú zapnúť tie, ktoré <b>asi nie sú rušné</b>: pravdepodobne po nich jazdí najviac 3 000 vozidiel denne. Sú to tenké čiarkované sivé čiary bez čísla, lebo ide o <b>odhad, nie sčítanie</b>. Vychádza z veľkosti obcí, ktoré cesta spája, z toho, či je priebežná, slúži ako skratka alebo je slepá, z okolia cesty a zo sčítaní na hlavných cestách v blízkosti. V skúške sa skryli sčítania 2 409 úsekov ciest III. triedy, vždy v celej oblasti naraz: správnych bolo asi 98 % označenej dĺžky a viac ako 5 000 vozidiel denne nemala takmer žiadna. Odhad na cestách odľahlejších než sčítané sa nedal overiť tak dobre a ich detail to uvádza. Malá cesta bez tejto čiary skúškou neprešla alebo nemá číslo III. triedy; nemusí byť rušná.</p>
+  <p>Väčšina malých ciest na Slovensku a v Česku nemá sčítanie. Pod krajinami sa dajú zapnúť tie, ktoré <b>asi nie sú rušné</b>: pravdepodobne po nich jazdí menej ako 3 000 vozidiel denne. Sú to tenké čiarkované sivé čiary bez čísla, lebo ide o <b>odhad, nie sčítanie</b>. Vychádza z veľkosti obcí, ktoré cesta spája, z toho, či je priebežná, slúži ako skratka alebo je slepá, z okolia cesty a zo sčítaní na hlavných cestách v blízkosti. V skúške sa skryli sčítania 2 409 úsekov ciest III. triedy, vždy v celej oblasti naraz: správnych bolo asi 98 % označenej dĺžky a viac ako 5 000 vozidiel denne nemala takmer žiadna. Odhad na cestách odľahlejších než sčítané sa nedal overiť tak dobre a ich detail to uvádza. Malá cesta bez tejto čiary skúškou neprešla alebo nemá číslo III. triedy; nemusí byť rušná.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

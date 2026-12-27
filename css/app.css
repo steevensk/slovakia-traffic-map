@@ -11,7 +11,7 @@
   --accent: #b04e2c; --link: #a94a29; --accent-ink: #ffffff; --accent-soft: #f6e3da;
   --tag-bg: #f3e6c8; --tag-ink: #6e4f12;
   --shadow: 0 8px 30px rgba(60, 45, 20, .14), 0 1px 3px rgba(60, 45, 20, .10);
-  --heavy: #4d4943; --halo: #ffffff; --rim: #ffffff; --mark: #111111; --mask-line: #6f6858; --mask-fill: #8a8372; --mask-op: .26; --route: #7b2cbf; --route-ink: #ffffff;
+  --heavy: #4d4943; --halo: #ffffff; --rim: #ffffff; --mark: #111111; --mask-line: #6f6858; --mask-fill: #8a8372; --mask-op: .26; --route: #7b2cbf; --route-ink: #ffffff; --estimate: #45413b; --estimate-ink: #ffffff;
   --tiles: sepia(.12) saturate(.85); --map-bg: #e9e6dc;
   --radius: 16px; --radius-sm: 10px;
 }
@@ -21,7 +21,7 @@
   --accent: #d97757; --link: #e59577; --accent-ink: #1a1917; --accent-soft: #4a2e24;
   --tag-bg: #4a3b1c; --tag-ink: #f0d79a;
   --shadow: 0 10px 34px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
-  --heavy: #cfcabe; --halo: #1d1c1a; --rim: #e8e3d8; --mark: #ffffff; --mask-line: #8a8577; --mask-fill: #000000; --mask-op: .42; --route: #c99cff; --route-ink: #1a1917;
+  --heavy: #cfcabe; --halo: #1d1c1a; --rim: #e8e3d8; --mark: #ffffff; --mask-line: #8a8577; --mask-fill: #000000; --mask-op: .42; --route: #c99cff; --route-ink: #1a1917; --estimate: #d5d0c4; --estimate-ink: #1a1917;
   --tiles: invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.45) sepia(.12); --map-bg: #262522;
 }
 :root { --fs-title: 16px; --fs-body: 14px; --fs-small: 12.5px; --panel-w: 344px; --gap: 12px; --head-h: 88px; --focus: var(--accent); }
@@ -283,7 +283,7 @@ button.wide:hover { filter: brightness(1.06); }
 .src summary:hover { color: var(--text); }
 .src div { margin-top: 6px; line-height: 1.5; }
 .leaflet-tooltip { width: 330px; }
-.lg-note { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lg-note { width: 0; min-width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .lg-note .lg-row { margin-top: 0; }
 .legend { width: max-content; }
 
@@ -339,4 +339,8 @@ button.wide:hover { filter: brightness(1.06); }
 .route-switch { margin: -4px 0 14px; }
 .route-switch .lg-route { display: inline-block; margin-right: 8px; vertical-align: 1px; }
 .route-kind { background: var(--route); color: var(--route-ink); }
+/* roads that are probably not busy: an estimate, so grey and dashed */
+.lg-estimate { flex: 0 0 auto; width: 26px; height: 9px; background: repeating-linear-gradient(90deg, var(--estimate) 0 5px, transparent 5px 10px) center / 100% 2.4px no-repeat; }
+.route-switch .lg-estimate { display: inline-block; margin-right: 8px; vertical-align: 1px; }
+.estimate-kind { background: var(--estimate); color: var(--estimate-ink); }
 .sheet hr, .leaflet-tooltip hr { margin: 14px 0; border: 0; border-top: 1px solid var(--border); }
