@@ -14,6 +14,10 @@
     [5000, '#fee08b', 'Busy'], [10000, '#fdae61', 'Heavy'], [20000, '#e34a33', 'Very heavy'], [Infinity, '#8b0000', 'Extremely heavy']
   ];
   const ROUTE = '#7b2cbf';
+  // Class III roads in Slovakia and Czechia without a count that probably carry less than 3,000 vehicles a day (pipeline/quiet_roads in the map's
+  // repository). An estimate, so it never looks like a count: a thin dashed grey line, no number, and never added to the counted kilometres.
+  const GUESS = { id: 'probably-not-busy', name: 'Probably not busy', file: 'estimated_quiet_roads.geojson', colour: '#4d4943', from: 11, areas: ['traffic-sk', 'traffic-cz'] };
+  const dashes = `repeating-linear-gradient(90deg,${GUESS.colour} 0 5px,transparent 5px 9px)`;
   const DAYS = { AVG: 'Average', WORK: 'Workday', WEEKEND: 'Weekend' };
   const FIRST_BUSY = 4; // "Highlight busy roads": the bands from Busy up
 
@@ -128,6 +132,15 @@
     };
   }
 
+  function guessOverlay(look, visible) {
+    return {
+      id: GUESS.id, name: `${GUESS.name} (estimate)`, description: 'Slovakia and Czechia, no count; zoom in to see them', placement: 'below-routes', ...(visible === undefined ? {} : { visible }),
+      sources: { guess: { type: 'geojson', data: `${SITE}data/${GUESS.file}`, attribution: 'Estimates: © OpenStreetMap contributors (ODbL)' } },
+      layers: [{ id: 'guess', type: 'line', source: 'guess', minzoom: GUESS.from,
+        paint: { 'line-color': GUESS.colour, 'line-opacity': Math.sqrt(look.strength / 100) * (look.busy ? FAINT : 1), 'line-width': 2.4, 'line-dasharray': [2.1, 2.1] } }]
+    };
+  }
+
   // The value of one of the expressions above for a road, so that the details follow the same rules as the colours.
   function valueOf(x, p, vars = {}) {
     if (!Array.isArray(x)) return x;
@@ -197,19 +210,28 @@
     return best;
   }
   // The nearest road and the cycling routes under the pointer. Both, where they lie together; otherwise only the nearer one.
-  async function detailsAt(place, zoom, look, { countries, routes }) {
-    const [road, trail] = await Promise.all([nearestRoad(place, zoom, look, countries), routes ? nearestRoutes(place, zoom).catch(() => ({ failed: true })) : null]);
+  async function detailsAt(place, zoom, look, { countries, routes, guesses }) {
+    const [counted, guess, trail] = await Promise.all([nearestRoad(place, zoom, look, countries), guesses && zoom >= GUESS.from ? nearestGuess(place, zoom).catch(() => ({ failed: true })) : null, routes ? nearestRoutes(place, zoom).catch(() => ({ failed: true })) : null]);
+    const road = counted?.failed || !guess ? counted : !counted || guess.failed || guess.away < counted.away ? guess : counted;
     if (road?.failed || trail?.failed || !road || !trail) return { road, trail };
     const together = Math.max(6, 12 * place.scale / (40075016.7 / Math.cosh(Math.PI * (1 - 2 * place.at[1])))); // 6 pixels, or 12 m when zoomed in
     return { road: road.away <= trail.away + together ? road : null, trail: trail.away <= road.away + together ? trail : null };
   }
-  async function nearestRoutes({ at, scale }, zoom) {
-    const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at, parts = await roadsOf('cycling_routes.geojson'); let best = null, near = reach;
+  async function nearestPart({ at, scale }, zoom, file) {
+    const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at, parts = await roadsOf(file); let best = null, near = reach;
     for (const { p, box, lines } of parts) {
       if (x < box[0] - reach || x > box[2] + reach || y < box[1] - reach || y > box[3] + reach) continue;
       const d = distance(at, lines); if (d < near) { best = p; near = d; }
     }
-    return best && { away: near * scale, unpaved: best.g === 1, routes: best.r.map(id => parts.routes.find(r => r.id === id)) };
+    return best && { away: near * scale, p: best, parts };
+  }
+  async function nearestRoutes(place, zoom) {
+    const found = await nearestPart(place, zoom, 'cycling_routes.geojson');
+    return found && { away: found.away, unpaved: found.p.g === 1, routes: found.p.r.map(id => found.parts.routes.find(r => r.id === id)) };
+  }
+  async function nearestGuess(place, zoom) {
+    const found = await nearestPart(place, zoom, GUESS.file);
+    return found && { away: found.away, guess: true, road: `III/${found.p.r}`, remote: found.p.m === 1 };
   }
   async function nearestRoad({ at, scale }, zoom, look, countries) {
     const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at;
@@ -253,7 +275,7 @@
     }
     async function inspect() {
       const mine = ++turn, canvas = canvasHere(), view = canvas && map.getViewport(), layers = shownLayers(), say = text => show([{ lines: [text] }]);
-      if (!view || !(layers.countries.length || layers.routes) || map.getMapInfo()?.engine === 'google') return hide();
+      if (!view || !(layers.countries.length || layers.routes || layers.guesses) || map.getMapInfo()?.engine === 'google') return hide();
       if (view.pitch > .5) return say('Details work only while the map is not tilted');
       const late = setTimeout(() => { if (mine === turn) say('Loading…'); }, 250);
       const { road, trail } = await detailsAt(placeUnder(canvas.getBoundingClientRect(), view, x, y), view.zoom, look, layers);
@@ -262,7 +284,8 @@
       if (!road && !trail) return hide();
       const n = v => Math.round(v).toLocaleString('en-US'), parts = [];
       if (road?.failed || trail?.failed) parts.push({ lines: ['Some data could not be loaded'] });
-      if (road && !road.failed) parts.push({ colour: BANDS[road.band][1], lines: [`${road.road} · ${BANDS[road.band][2]}`, `${n(road.total)} vehicles a day (${road.when})`,
+      if (road?.guess) parts.push({ colour: GUESS.colour, lines: [`${road.road} · ${GUESS.name}`, 'Likely less than 3,000 vehicles a day', road.remote ? 'Estimate, not counted; less certain on this remote road' : 'Estimate, not counted'] });
+      else if (road && !road.failed) parts.push({ colour: BANDS[road.band][1], lines: [`${road.road} · ${BANDS[road.band][2]}`, `${n(road.total)} vehicles a day (${road.when})`,
         road.heavy === null ? 'Heavy vehicles: not known' : `${n(road.heavy)} heavy vehicles (${Math.round(100 * road.heavy / (road.total || 1))}%)`] });
       if (trail && !trail.failed) for (const r of trail.routes) parts.push({ colour: ROUTE, lines: [r.names.en, `Cycling route · ${n(r.km)} km · ${r.paved}% paved${trail.unpaved ? ' · unpaved here' : ''}`] });
       show(parts);
@@ -300,13 +323,14 @@
     if (points.length < 2) throw new Error('no points in it');
     return points;
   }
-  // The route in steps of about 25 m, each with the counted road it follows: { at, metres, path, road: { p, data } or null }.
+  // The route in steps of about 25 m, each with the counted road it follows, or without one the road with an estimate:
+  // { at, metres, path, road: { p, data } or null, guess: its properties or null }.
   async function followRoads(points) {
     const steps = [];
     for (let i = 1; i < points.length; i++) {
       const a = mercator(points[i - 1].x, points[i - 1].y), b = mercator(points[i].x, points[i].y), dx = b[0] - a[0], dy = b[1] - a[1];
       const size = 40075016.7 * Math.cos((points[i - 1].y + points[i].y) * Math.PI / 360), metres = Math.hypot(dx, dy) * size, n = Math.ceil(metres / STEP), type = points[i].R ?? points[i - 1].R;
-      for (let k = 0; k < n; k++) steps.push({ at: [a[0] + dx * (k + .5) / n, a[1] + dy * (k + .5) / n], angle: Math.atan2(dy, dx), size, metres: metres / n, path: PATHS.has(type), reach: STREETS.has(type) ? NEAR_STREET : REACH, best: Infinity, road: null });
+      for (let k = 0; k < n; k++) steps.push({ at: [a[0] + dx * (k + .5) / n, a[1] + dy * (k + .5) / n], angle: Math.atan2(dy, dx), size, metres: metres / n, path: PATHS.has(type), reach: STREETS.has(type) ? NEAR_STREET : REACH, best: Infinity, road: null, guess: null });
     }
     // Steps by squares of the map, so that each road is compared only with the steps next to it.
     const CELL = 1e-5, cells = new Map(), key = (x, y) => x * 1e6 + y, cell = v => Math.floor(v / CELL);
@@ -314,38 +338,43 @@
     let west = 180, south = 90, east = -180, north = -90;
     for (const { x, y } of points) { west = Math.min(west, x); east = Math.max(east, x); south = Math.min(south, y); north = Math.max(north, y); }
     const [left, top] = mercator(west, north), [right, bottom] = mercator(east, south), edge = REACH / (40075016.7 * Math.cos(Math.max(Math.abs(south), Math.abs(north)) * Math.PI / 180));
-    const files = AREAS.filter(a => west < a[3] && east > a[1] && south < a[4] && north > a[2]).flatMap(a => COUNTRIES.find(c => c.id === a[0]).files);
-    const all = await Promise.all(files.map(f => roadsOf(f.file)));
-    all.forEach((roads, i) => { for (const { p, box, lines } of roads) {
+    const areas = AREAS.filter(a => west < a[3] && east > a[1] && south < a[4] && north > a[2]).map(a => a[0]), files = areas.flatMap(id => COUNTRIES.find(c => c.id === id).files);
+    const [guesses, ...all] = await Promise.all([areas.some(id => GUESS.areas.includes(id)) ? roadsOf(GUESS.file) : [], ...files.map(f => roadsOf(f.file))]);
+    // Gives each step the nearest road that runs along it; wanted: what to note for a road, or null to pass it over.
+    const match = (roads, kind, wanted) => { for (const { p, box, lines } of roads) {
       if (right < box[0] - edge || left > box[2] + edge || bottom < box[1] - edge || top > box[3] + edge) continue;
-      if (!detailsOf(files[i], p, { day: 'AVG' })) continue; // drawn on the map, that is, counted
-      const road = { p, data: files[i] };
+      const road = wanted(p); if (!road) continue;
       for (const line of lines) for (let j = 1; j < line.length; j++) {
         const a = line[j - 1], b = line[j], angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
         for (let cx = cell(Math.min(a[0], b[0]) - edge); cx <= cell(Math.max(a[0], b[0]) + edge); cx++) for (let cy = cell(Math.min(a[1], b[1]) - edge); cy <= cell(Math.max(a[1], b[1]) + edge); cy++) {
           for (const s of cells.get(key(cx, cy)) ?? []) {
             if (Math.abs(Math.sin(angle - s.angle)) > .5) continue; // more than 30 degrees apart: a crossing
             const d = distance(s.at, [[a, b]]) * s.size;
-            if (d <= s.reach && d < s.best) { s.best = d; s.road = road; }
+            if (d <= s.reach && d < s.best) { s.best = d; s[kind] = road; }
           }
         }
       }
-    } });
+    } };
+    all.forEach((roads, i) => match(roads, 'road', p => detailsOf(files[i], p, { day: 'AVG' }) && { p, data: files[i] })); // drawn on the map, that is, counted
     // Short holes on one road are filled, and touching a road for less than 100 m is not riding on it.
     const runs = test => { const found = []; let from = -1, sum = 0; steps.forEach((s, i) => { if (test(s)) { if (from < 0) { from = i; sum = 0; } sum += s.metres; } else if (from >= 0) { found.push([from, i, sum]); from = -1; } }); if (from >= 0) found.push([from, steps.length, sum]); return found; };
     const name = s => s?.road && s.road.data.road(s.road.p);
     for (const [from, to, metres] of runs(s => !s.road)) if (metres < SHORT && name(steps[from - 1]) && name(steps[from - 1]) === name(steps[to]) && !steps.slice(from, to).some(s => s.path)) for (let i = from; i < to; i++) steps[i].road = steps[from - 1].road;
     for (const [from, to, metres] of runs(s => s.road)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].road = null;
+    // A count always wins: estimates are looked up only for the steps that are left.
+    for (const s of steps) s.best = s.road ? -1 : Infinity;
+    match(guesses, 'guess', p => p);
+    for (const [from, to, metres] of runs(s => s.guess)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].guess = null;
     return steps;
   }
-  // Metres per level, on paths and without a count, and the stretches on busy roads, worst first.
+  // Metres per level, on paths, on roads that are probably not busy and on the rest without a count, and the stretches on busy roads, worst first.
   function summaryOf(steps, day) {
-    const levels = LEVELS.map(() => 0), found = new Map(), stretches = []; let path = 0, unknown = 0, total = 0, last = null;
-    for (const { at, metres, road, path: onPath } of steps) {
+    const levels = LEVELS.map(() => 0), found = new Map(), stretches = []; let path = 0, guessed = 0, unknown = 0, total = 0, last = null;
+    for (const { at, metres, road, guess, path: onPath } of steps) {
       if (road && !found.has(road)) found.set(road, detailsOf(road.data, road.p, { day }));
       const d = road && found.get(road);
       const level = d && levelOf(d.band);
-      if (d) levels[level] += metres; else if (onPath) path += metres; else unknown += metres;
+      if (d) levels[level] += metres; else if (onPath) path += metres; else if (guess) guessed += metres; else unknown += metres;
       if (d && level > 0) {
         // One stretch per road and level; interruptions of up to 100 m do not cut it.
         if (!last || last.road !== d.road || last.level !== level || total - last.to > SHORT) stretches.push(last = { road: d.road, level, from: total, to: total, area: [...at, ...at] });
@@ -353,7 +382,7 @@
       }
       total += metres;
     }
-    return { total, levels, path, unknown, stretches: stretches.sort((a, b) => b.level - a.level || (b.to - b.from) - (a.to - a.from)) };
+    return { total, levels, path, guessed, unknown, stretches: stretches.sort((a, b) => b.level - a.level || (b.to - b.from) - (a.to - a.from)) };
   }
 
   // Moves the map to an area, [west, north, east, south] in Mercator coordinates. The interface of Ride with GPS only reads the map's position,
@@ -444,6 +473,7 @@
       const list = el('ul');
       BANDS.forEach(([, colour, name], i) => { const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', range(i), 'margin-left:auto;color:#5a6672')); list.append(li); });
       const route = el('li'); route.append(el('i', '', `background:${ROUTE};height:3px`), el('span', 'Cycling route'), el('span', 'dashed: unpaved', 'margin-left:auto;color:#5a6672')); list.append(route);
+      const guess = el('li'); guess.append(el('i', '', `background:${dashes};height:3px`), el('span', GUESS.name), el('span', 'estimate', 'margin-left:auto;color:#5a6672')); guess.title = 'Roads without a count that likely carry less than 3,000 vehicles a day (Slovakia and Czechia). Switch them on in the Layers menu and zoom in.'; list.append(guess);
       const tip = el('p', 'Hold Shift and point at a road or route for details.');
       box.append(list, tip);
       const rest = [only, label, unit, list, tip], sum = el('button', 'Route summary'), report = el('div'), id = routeHere(); let steps = null;
@@ -456,7 +486,8 @@
       const write = () => {
         const s = summaryOf(steps, look.day), rows = el('ul'), bar = el('div', '', 'display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 8px');
         const row = (colour, name, metres, title) => { if (metres < 50) return; const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', `${km(metres)} km`, 'margin-left:auto')); if (title) li.title = title; rows.append(li); bar.append(el('div', '', `background:${colour};flex:${metres} 0 0`)); };
-        row(ROUTE, 'Paths and tracks', s.path); LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title)); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: no count is known here.');
+        row(ROUTE, 'Paths and tracks', s.path); LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title));
+        row(dashes, GUESS.name, s.guessed, 'Estimate, not counted: likely less than 3,000 vehicles a day. Slovakia and Czechia only.'); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: neither a count nor an estimate is known here.');
         report.replaceChildren(el('b', `Last saved version: ${km(s.total)} km`), ...note(), bar, rows);
         if (s.stretches.length) {
           const worst = el('ul'), fault = el('p', 'The map could not be moved. This works on maps that are not tilted, and not on Google maps.'); fault.className = 'hint'; fault.hidden = true; report.append(el('b', 'Busiest stretches'), worst, fault);
@@ -494,7 +525,7 @@
   function start(map) {
     if (map.version !== 1) { console.warn(`${NAME}: Ride with GPS changed its extension interface (version ${map.version}); switched off until it is updated.`); return; }
     const ext = map.registerExtension({ id: 'traffic-map-for-cyclists', name: NAME });
-    const ids = ['cycling-routes', ...COUNTRIES.map(c => c.id)], first = { 'cycling-routes': true, ...Object.fromEntries(COUNTRIES.map(c => [c.id, c.on])) };
+    const ids = ['cycling-routes', GUESS.id, ...COUNTRIES.map(c => c.id)], first = { 'cycling-routes': true, [GUESS.id]: false, ...Object.fromEntries(COUNTRIES.map(c => [c.id, c.on])) };
     const strength = read(STRENGTH), day = read(DAY);
     const look = { strength: strength >= 30 && strength <= 100 ? strength : FIRST_STRENGTH, day: DAYS[day] ? day : 'AVG', busy: read(BUSY) === true };
     // chosen: the rider's own switches, kept while the button "Traffic" hides everything.
@@ -503,7 +534,7 @@
     // Drawn again without "visible", an overlay keeps its switch.
     const draw = start => {
       const shown = id => start ? !off && chosen[id] : undefined;
-      ext.setOverlays([routesOverlay(shown('cycling-routes')), ...COUNTRIES.map(c => trafficOverlay(c, look, shown(c.id)))]);
+      ext.setOverlays([routesOverlay(shown('cycling-routes')), guessOverlay(look, shown(GUESS.id)), ...COUNTRIES.map(c => trafficOverlay(c, look, shown(c.id)))]);
     };
     const toggle = legend(map, look, () => {
       clearTimeout(timer);
@@ -521,7 +552,7 @@
     }
     draw(true);
     controls();
-    roadDetails(map, look, () => { const now = ext.getVisibility(); return { countries: COUNTRIES.filter(c => now[c.id]), routes: now['cycling-routes'] }; });
+    roadDetails(map, look, () => { const now = ext.getVisibility(); return { countries: COUNTRIES.filter(c => now[c.id]), routes: now['cycling-routes'], guesses: now[GUESS.id] }; });
     // Only the rider's own clicks in the Layers menu arrive here. Switching on a layer there also ends "off".
     ext.onVisibilityChange(() => { chosen = ext.getVisibility(); save(STORE, chosen); if (off) { off = false; save(OFF, off); controls(); } });
   }
