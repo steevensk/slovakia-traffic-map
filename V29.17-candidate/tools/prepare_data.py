@@ -57,7 +57,7 @@ DATASETS = [
          scope="B roads drawn from 112 counters; 135 L-road counters", year="2025",
          source="Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)"),
     dict(id="ATR", file="austria_west_traffic.geojson", label="Austria · Carinthia, Tyrol, Vorarlberg and 2020 sections",
-         scope="Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 113 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
+         scope="Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 115 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
          year="Carinthia 2024, Tyrol 2025 (9 counters: October 2025 to September 2026), all others 2020",
          source="Land Kärnten, Verkehrsdaten 2024; Land Tirol, Automatische Straßenverkehrszählung 2025 and Stundendaten; BMIMI, Straßenverkehrszählung 2020; kilometre points GIP.at (CC BY 4.0); road lines OpenStreetMap (ODbL)"),
     dict(id="ATM", file="austria_noise_roads.geojson", label="Austria · busy roads, other states",
@@ -79,13 +79,13 @@ FIELDS = {
           "confidenceTier note source officialLengthKm roadNow",
     "AT": "road roadDisplay name network section_id station stationName average heavyCount trafficYear countType confidenceTier note",
     "ATN": "road roadDisplay name network kind station stationName stationKm directions municipality average heavyCount note "
-           "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy drawn",
+           "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy drawn farKm",
     "ATO": "road roadDisplay network station stationName stationKm municipality countType average heavyCount "
-           "workday workday_heavy trafficYear drawn",
+           "workday workday_heavy trafficYear drawn farKm",
     "ATS": "road roadDisplay network station stationName stationKm countType average heavyCount "
-           "workday workday_heavy weekend weekend_heavy drawn",
+           "workday workday_heavy weekend weekend_heavy drawn farKm",
     "ATR": "road roadDisplay network region station stationName stationKm sectionKm average heavyCount "
-           "workday workday_heavy weekend weekend_heavy trafficYear kind source drawn",
+           "workday workday_heavy weekend weekend_heavy trafficYear kind source drawn farKm fromRoad fromRegion",
     "ATM": "road roadDisplay name network region noiseId average heavyCount confidence note",
 }
 FIELDS = {k: v.split() for k, v in FIELDS.items()}

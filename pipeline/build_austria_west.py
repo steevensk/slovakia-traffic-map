@@ -28,10 +28,15 @@ How far a value is drawn
   Carinthia    the whole road, as the official sections cover it. The source gives no section limits, so the limit between
                two counts is the junction with another numbered road nearest to the middle between them, or the middle.
   Tyrol, Vorarlberg   main roads to halfway to the next counter, at most --cap-km. Main roads are the B roads, in Vorarlberg
-               the former B roads (L 188 to L 205). Other L roads: each way to the next junction with another numbered road or
-               the middle of the next town or village, whichever comes first, at most --l-cap-km; between two counters halfway.
-               (Of the 294 ends of the official L road sections in Burgenland 91% are at such a junction; their median
-               length is 3.7 km.) The L counters of Lower Austria, Upper Austria and Salzburg get the same stretch (--extend).
+               the former B roads (L 188 to L 205). Other L roads, between two counters always halfway at most:
+               counters up to --quiet vehicles a day: each way to the next town or junction with a B road, a motorway slip road or
+               a road with 5,000 vehicles or more (--busy), however far, through villages and small junctions;
+               busier counters: to the next junction with a numbered road or the next town or village, at most --l-cap-km.
+               (Tested on the L roads of Carinthia and Burgenland, which have several counts each: of the length the first rule adds,
+               87% really has at most 3,000 vehicles. For busier counters most of it would be wrong, because traffic falls.)
+               The L counters of Lower Austria, Upper Austria and Salzburg get the same stretch (--extend).
+  State border a quiet value that reaches the end of its road at a state border runs on along the other state's L road by the
+               same rule, up to the first part that has a count of its own (drawn: 'border', road number of the other state).
   2020 count   exactly the published kilometres.
 
 Usage: see pipeline/README.md. Needs: pip install osmium openpyxl networkx scipy shapely pyproj, and pdftotext
@@ -65,7 +70,8 @@ PLACED = {'8137': ('B100', 95.4), '8029': ('B100', 'Leisach'), '8138': ('B111', 
           '8234': ('B197', 'St. Anton am Arlberg'), '8153': ('L38', 'Patsch'), '8297': ('L391', 'Biberwier'),
           '8324': ('L69', 'Musau'), '8190': ('L266', 'Boden')}
 SOURCES = {'Kärnten': 'Land Kärnten, Verkehrsdaten 2024', 'Tirol': 'Land Tirol, Automatische Straßenverkehrszählung 2025',
-           'TirolHours': 'Land Tirol, Stundendaten der automatischen Verkehrszählstellen', 'ECE': 'BMIMI, Straßenverkehrszählung 2020'}
+           'TirolHours': 'Land Tirol, Stundendaten der automatischen Verkehrszählstellen', 'ECE': 'BMIMI, Straßenverkehrszählung 2020', 'Niederösterreich': 'Land Niederösterreich, CC BY 4.0',
+           'Oberösterreich': 'Land Oberösterreich, CC BY 4.0', 'Salzburg': 'Land Salzburg, Verkehrsstärken 2025'}
 
 
 # ---------------------------------------------------------------- tables
@@ -260,10 +266,10 @@ class Axis:
 
     def __init__(self, road, points, lines):
         """lines: [(numbers, highway, line)] near the road."""
-        self.pieces, self.junctions = [], []
+        self.pieces, self.junctions, self.major = [], [], []       # major: junctions with B roads, slip roads and roads with much traffic
         names = {road, re.sub(r'^LR', 'L', road)}               # OpenStreetMap writes L for Carinthia's LR roads
-        own = self.net([l for r, h, l in lines if names & r])
-        every = self.net([l for _, h, l in lines])
+        own = self.own = self.net([l for r, h, l, _ in lines if names & r])
+        every = self.net([l for _, h, l, _ in lines])
         last = None
         for p in points:
             if last is not None and p[0] - last[0] >= 1:
@@ -272,14 +278,20 @@ class Axis:
                 if chord >= 1 and d <= 3000:
                     line = self.path(own, last[1:], p[1:], d, .7, 1.45) or self.path(every, last[1:], p[1:], d, .93, 1.08)
                     if not line and .96 * d <= chord <= 1.05 * d and d <= 600: line = LineString([last[1:], p[1:]])
+                elif chord >= 1 and d <= 6000: line = self.path(own, last[1:], p[1:], d, .93, 1.08)
                 if line: self.pieces.append((last[0], p[0], line))
             last = p
-        other = [(r, l) for r, h, l in lines if not names & r and (r or h.endswith('_link'))]
-        if self.pieces and other:
-            nodes = {c for _, l in other for c in (l.coords[0], l.coords[-1], *l.coords)}
+        nodes = {}
+        for r, h, l, busy in lines:
+            if not names & r and (r or h.endswith('_link')):
+                for c in l.coords: nodes[c] = busy or nodes.get(c, False)
+        if nodes:
             for m0, m1, line in self.pieces:
                 for c in line.coords:
-                    if c in nodes: self.junctions.append(m0 + line.project(Point(c)) * (m1 - m0) / line.length)
+                    if c not in nodes: continue
+                    m = m0 + line.project(Point(c)) * (m1 - m0) / line.length
+                    self.junctions.append(m)
+                    if nodes[c]: self.major.append(m)
             self.junctions.sort()
 
     @staticmethod
@@ -354,19 +366,20 @@ class Axis:
         for m0, m1, line in self.pieces:
             if m0 <= m <= m1: return line.interpolate((m - m0) / (m1 - m0) * line.length)
 
-    def stretch(self, m, cap, villages):
-        """From a counter on an L road to the next numbered junction or village centre on each side."""
-        lo, hi = self.reach(m, cap)
-        lo = max([s for s in self.junctions if lo < s < m - 50] + [v for v in villages if lo < v < m - 500] + [lo])
-        hi = min([s for s in self.junctions if m + 50 < s < hi] + [v for v in villages if m + 500 < v < hi] + [hi])
+    def stretch(self, m, cap, centres, quiet):
+        """From a counter on an L road to the next stop on each side; what stops a value depends on how quiet the counter is."""
+        lo, hi = self.reach(m, 1e9 if quiet else cap)
+        junctions, places = (self.major, [v for v, town in centres if town]) if quiet else (self.junctions, [v for v, _ in centres])
+        lo = max([s for s in junctions if lo < s < m - 50] + [v for v in places if lo < v < m - 500] + [lo])
+        hi = min([s for s in junctions if m + 50 < s < hi] + [v for v in places if m + 500 < v < hi] + [hi])
         return lo, hi
 
     def villages(self, places):
-        """Kilometrage of the town and village centres [(x, y, is town)] that the road passes within 500 m (towns 1,000 m)."""
+        """[(kilometrage, is town)] of the town and village centres [(x, y, is town)] that the road passes within 500 m (towns 1,000 m)."""
         out = []
         for x, y, town in places:
             m, d = self.nearest_m(Point(x, y))
-            if d < (1000 if town else 500): out.append(m)
+            if d < (1000 if town else 500): out.append((m, town))
         return out
 
     def nearest_m(self, pt):
@@ -374,8 +387,8 @@ class Axis:
         return m0 + line.project(pt) * (m1 - m0) / line.length, line.distance(pt)
 
 
-def draw(state, road, counts, axis, places, cap_m, l_cap_m, report):
-    """[(count, parts)] for the counts on one road."""
+def draw(state, road, counts, axis, places, cap_m, l_cap_m, quiet, report):
+    """[(count, main road?, parts)] for the counts on one road."""
     ok = []
     first, last = axis.ends()
     for c in counts:
@@ -386,7 +399,7 @@ def draw(state, road, counts, axis, places, cap_m, l_cap_m, report):
         ok.append(c)
     ok.sort(key=lambda c: c['m'])
     main = road[0] == 'B' or state == 'Vorarlberg' and int(re.sub(r'\D', '', road)) in MAIN_VBG
-    centres = axis.villages(places) if not main and state != 'Kärnten' and axis.pieces else []
+    centres = axis.villages(places) if not main and axis.pieces else []
     out = []
     for i, c in enumerate(ok):
         before, after = ok[i - 1] if i else None, ok[i + 1] if i + 1 < len(ok) else None
@@ -395,25 +408,57 @@ def draw(state, road, counts, axis, places, cap_m, l_cap_m, report):
             lo = axis.limit(before['m'], c['m'])[0] if before else first
             hi = axis.limit(c['m'], after['m'])[0] if after else last
         else:
-            lo, hi = axis.reach(c['m'], cap_m) if main else axis.stretch(c['m'], l_cap_m, centres)
+            lo, hi = axis.reach(c['m'], cap_m) if main else axis.stretch(c['m'], l_cap_m, centres, c['average'] <= quiet)
             if before: lo = max(lo, (before['m'] + c['m']) / 2)
             if after: hi = min(hi, (after['m'] + c['m']) / 2)
         parts = axis.cut(lo, hi)
         if 'lo' in c and sum(q.length for q in parts) < (hi - lo) / 2:
             report.append((state, c['station'], c['name'], f"road line for less than half of km {c['lo']:.1f} to {c['hi']:.1f}", 'left out')); continue
         if sum(p.length for p in parts) < 50: report.append((state, c['station'], c['name'], f'no road line at {road} km {c["km"]}', 'left out')); continue
+        c['far'] = max(c['m'] - lo, hi - c['m'])
+        if not main and c['average'] <= quiet and 'lo' not in c:   # ends of the road that the value reaches: it may go on in the next state
+            stops = axis.major + [v for v, town in centres if town]
+            c['tips'] = [(abs(e - c['m']), q.coords[k]) for e, reached, q, k in ((first, lo <= first + 1, parts[0], 0), (last, hi >= last - 1, parts[-1], -1))
+                         if reached and not any(abs(v - e) < 100 for v in stops)]
         out.append((c, main, parts))
     return out
 
 
+def beyond_border(tip, axis, centres, drawn):
+    """How a quiet value goes on from the end `tip` of its road along the next state's road `axis`: (parts, metres) or None.
+    drawn: STRtree of the lines that have a value already, widened by 25 m; the road stops there."""
+    def taken(line):
+        return unary_union([drawn.geometries[i] for i in drawn.query(line)]).intersection(line).length > .5 * line.length
+    pieces = [(*p, taken(p[2])) for p in axis.pieces]
+    free = [p for p in pieces if not p[3]]
+    if not free: return None
+    m0, m1, line, _ = min(free, key=lambda p: p[2].distance(Point(tip)))
+    if line.distance(Point(tip)) > 600: return None
+    m = m0 + line.project(Point(tip)) * (m1 - m0) / line.length
+    stops = axis.major + [v for v, town in centres if town]
+    if any(abs(s - m) < 100 for s in stops): return None
+    lo, hi = axis.reach(m, 1e9)
+    lo = max([s for s in stops if s < m] + [p[1] for p in pieces if p[3] and p[1] <= m + 1] + [lo])
+    hi = min([s for s in stops if s > m] + [p[0] for p in pieces if p[3] and p[0] >= m - 1] + [hi])
+    sides = [(a, b) for a, b in ((lo, m), (m, hi)) if b - a > 300]
+    if len(sides) != 1: return None                             # the tip meets the other road in its middle: a junction, not the same road going on
+    parts = axis.cut(*sides[0])
+    if parts:                                                   # the road between the tip and the first kilometre point beyond the border
+        q = min((parts[0].coords[0], parts[-1].coords[-1]), key=lambda c: math.dist(c, tip))
+        gap = math.dist(q, tip)
+        link = Axis.path(axis.own, tip, q, gap, .7, 1.45) if gap > 20 else None
+        if link: parts = [link, *parts] if q == parts[0].coords[0] else [*parts, link]
+    return (parts, sum(q.length for q in parts)) if parts else None
+
+
 def _road(job):
-    state, road, counts, points, lines, places, cap_m, l_cap_m = job
+    state, road, counts, points, lines, places, cap_m, l_cap_m, quiet = job
     axis, report = Axis(road, points, lines), []
     for c in counts:
         if c['km'] is None and c.get('place_xy'):
             m, d = axis.nearest_m(Point(c['place_xy'])) if axis.pieces else (None, 1e9)
             c['km'] = m / 1000 if d < c.get('within', 1500) else None
-    drawn = draw(state, road, counts, axis, places, cap_m, l_cap_m, report)
+    drawn = draw(state, road, counts, axis, places, cap_m, l_cap_m, quiet, report)
     whole = sum(m1 - m0 for m0, m1, _ in axis.pieces)
     return state, road, drawn, report, whole, (points[-1][0] - points[0][0]) if points else 0
 
@@ -440,6 +485,8 @@ def main():
     ap.add_argument('--report')
     ap.add_argument('--cap-km', type=float, default=15.0)
     ap.add_argument('--l-cap-km', type=float, default=5.0)
+    ap.add_argument('--quiet', type=int, default=3000, help='L road counters up to this value run on to the next town or busy road, however far')
+    ap.add_argument('--busy', nargs='+', required=True, help='Austrian traffic files of the map (all states and the noise roads): where L roads with 5,000 vehicles or more are')
     ap.add_argument('--extend', nargs='*', default=[], help='GeoJSON of other states whose L road counters get the new stretch, written to the folder of --output')
     a = ap.parse_args()
     counts = read_carinthia(a.carinthia)
@@ -466,9 +513,16 @@ def main():
             g = transform(TO_M, shape(f['geometry']))
             g = max(g.geoms, key=lambda q: q.length) if g.geom_type != 'LineString' else g
             mid = g.interpolate(.5, normalized=True)              # the counter: its old stretch ran 500 m each way
-            counts.append(dict(state=state, road=p['road'], km=None, place_xy=(mid.x, mid.y), within=60, name=p['stationName'], station=str(p['station']), old=(path, i)))
+            counts.append(dict(state=state, road=p['road'], km=None, place_xy=(mid.x, mid.y), within=60, name=p['stationName'], station=str(p['station']), average=p['average'], old=(path, i)))
 
     ways = read_osm(a.osm)
+    plain_l = lambda road: re.sub(r'^LR', 'L', re.sub(r'\s', '', road))
+    busy = [(plain_l(f['properties']['road']), transform(TO_M, shape(f['geometry']))) for path in a.busy
+            for f in json.load(open(path, encoding='utf-8'))['features'] if f['properties']['average'] >= 5000]
+    busy_tree = STRtree([g for _, g in busy])
+    is_busy = lambda r, h, l: h == 'motorway_link' or any(x[0] in 'BP' for x in r) or bool(r) and any(
+        busy[i][0] in r for i in busy_tree.query(l.interpolate(.5, normalized=True), 'dwithin', 150))
+    ways = [(r, h, l, is_busy(r, h, l)) for r, h, l in ways]
     tree = STRtree([w[2] for w in ways])
     points = read_points(a.gip)
     by_road = collections.defaultdict(list)
@@ -483,6 +537,14 @@ def main():
         plain = re.sub(r'^LR', 'L', c['road'])
         by_road[c['state'], plain if plain != c['road'] and not holds(c['road'], c) and holds(plain, c) else c['road']].append(c)
     jobs, report = [], []
+
+    def surroundings(pts):
+        spots, reach_m = [Point(p[1:]) for p in pts], [400.0] * len(pts)
+        for p, q in zip(pts, pts[1:]):                          # where the points are far apart (Lower Austria), also the road between them
+            if 700 < math.dist(p[1:], q[1:]) <= 1.1 * (q[0] - p[0]) <= 7000: spots.append(LineString([p[1:], q[1:]])); reach_m.append(max(400, .3 * spots[-1].length))
+        near = sorted(set(tree.query(spots, 'dwithin', reach_m)[1].tolist()))
+        by = sorted({i for hit in centre_tree.query_ball_point([c for g in spots for c in g.segmentize(1000).coords], 1500) for i in hit})
+        return [ways[i] for i in near], [centres[i] for i in by]
     for state, owner in {**OWNER, **OTHERS}.items():
         found = chains_by_road(points[owner], tree, ways, [r for s, r in by_road if s == state])
         for (s, road), cs in sorted(by_road.items()):
@@ -493,26 +555,57 @@ def main():
             for c in cs:
                 if isinstance(c.get('place'), str) and villages.get(c['place']):
                     c['place_xy'] = min(villages[c['place']], key=lambda v: min(math.dist(v, p[1:]) for p in pts))
-            near = set(tree.query([Point(p[1:]) for p in pts], 'dwithin', 400)[1].tolist())
-            by = {i for hit in centre_tree.query_ball_point([p[1:] for p in pts], 1500) for i in hit}
-            jobs.append((state, road, cs, pts, [ways[i] for i in near], [centres[i] for i in by], a.cap_km * 1000, a.l_cap_km * 1000))
-    feats, km, longer = [], collections.Counter(), collections.defaultdict(list)
+            jobs.append((state, road, cs, pts, *surroundings(pts), a.cap_km * 1000, a.l_cap_km * 1000, a.quiet))
+    feats, km, longer, tips = [], collections.Counter(), collections.defaultdict(list), []
     with ProcessPoolExecutor(4) as pool:
         for state, road, drawn, rep, whole, official in pool.map(_road, jobs, chunksize=4):
             report += rep
             if official and whole < .97 * official: report.append((state, road, '', f'road line for {whole / 1000:.1f} of {official / 1000:.1f} km', 'gaps'))
             for c, main_road, parts in drawn:
                 L = sum(p.length for p in parts)
+                far = round(c['far'] / 1000, 1)
+                tips += [(c, state, *tip) for tip in c.get('tips', [])]
                 if 'old' in c:
-                    f = extend[c['old'][0]]['features'][c['old'][1]]; f['geometry'] = to_geojson(parts); f['properties'].update(drawn='junction', stretchKm=round(L / 1000, 2)); longer[state].append(L / 1000); continue
+                    f = extend[c['old'][0]]['features'][c['old'][1]]; f['geometry'] = to_geojson(parts); f['properties'].update(drawn='junction', stretchKm=round(L / 1000, 2), farKm=far); longer[state].append(L / 1000); continue
                 net = c['road'][0]
                 at = Point(c['xy']) if c.get('xy') else None
                 p = {k: c.get(k) for k in ('road', 'station', 'countType', 'trafficYear', 'average', 'heavyCount', 'workday', 'workday_heavy', 'weekend', 'weekend_heavy', 'kind', 'source')}
                 p.update(country='AT', region=state, roadDisplay=re.sub(r'^(\D+)', r'\1 ', c['road']), network=net, stationName=c['name'], stationKm=round(c['m'] / 1000, 3),
                          drawn='section' if 'lo' in c else 'carinthia' if state == 'Kärnten' else 'half' if main_road else 'junction',
                          sectionKm=f"{c['lo']:.1f}–{c['hi']:.1f}" if 'lo' in c else None, stretchKm=round(L / 1000, 2), at=[round(v, 5) for v in TO_DEG(at.x, at.y)] if at else None)
+                if p['drawn'] == 'junction': p['farKm'] = far
                 feats.append({'type': 'Feature', 'properties': {k: v for k, v in p.items() if v is not None}, 'geometry': to_geojson(parts)})
                 km[state, net] += L / 1000
+
+    # Quiet values that go on in the next state
+    lines_drawn = [f for path in a.busy for f in json.load(open(path, encoding='utf-8'))['features']] + feats + [f for d in extend.values() for f in d['features']]
+    widened = [transform(TO_M, shape(f['geometry'])).buffer(25) for f in lines_drawn]
+    chain_of = [(owner, k, p) for owner in {**OWNER, **OTHERS}.values() for k, pts in points[owner].items() for p in pts]
+    chain_tree, state_of = cKDTree([p[1:3] for _, _, p in chain_of]), {o: s for s, o in {**OWNER, **OTHERS}.items()}
+    crossed = []
+    for c, state, gone, tip in sorted(tips, key=lambda t: t[2]):
+        own = {**OWNER, **OTHERS}[state]
+        found, options = {(chain_of[i][0], chain_of[i][1]) for i in chain_tree.query_ball_point(tip, 700) if chain_of[i][0] != own}, []
+        for owner in {o for o, _ in found}:
+            numbers = {x for i in tree.query(Point(tip), 'dwithin', 700) for x in ways[i][0] if x[0] == 'L'}
+            for road, pts in chains_by_road(points[owner], tree, ways, numbers).items():
+                if min(math.dist(tip, p[1:]) for p in pts) > 700: continue
+                near, places = surroundings(pts)
+                axis = Axis(road, pts, near)
+                go = beyond_border(tip, axis, axis.villages(places), STRtree(widened)) if axis.pieces else None
+                if go: options.append((min(q.distance(Point(tip)) for q in go[0]), state_of[owner], road, *go))
+        if not options: continue
+        _, other, road, parts, L = min(options, key=lambda o: o[:3])
+        widened += [q.buffer(25) for q in parts]
+        crossed.append((c['station'], c['name'], c['average'], state, other, road, round(L / 1000, 1), round((gone + L) / 1000, 1)))
+        km[other + ' from ' + state, 'L'] += L / 1000
+        old = extend[c['old'][0]]['features'][c['old'][1]]['properties'] if 'old' in c else c
+        year = old.get('trafficYear') or 2025                    # the files of Lower Austria and Salzburg name no year: both are 2025
+        p = {k: old.get(k) for k in ('station', 'countType', 'average', 'heavyCount', 'workday', 'workday_heavy', 'weekend', 'weekend_heavy', 'kind')}
+        p.update(road=road, trafficYear=year, source=c.get('source') or SOURCES[state], country='AT', region=other, roadDisplay=re.sub(r'^(\D+)', r'\1 ', road), network='L',
+                 stationName=c['name'], drawn='border', fromRegion=state, fromRoad=re.sub(r'^(\D+)', r'\1 ', c['road']), stretchKm=round(L / 1000, 2), farKm=round((gone + L) / 1000, 1))
+        feats.append({'type': 'Feature', 'properties': {k: v for k, v in p.items() if v is not None}, 'geometry': to_geojson(parts)})
+    print('across a state border:', len(crossed)); [print('  ', x) for x in crossed]
     json.dump({'type': 'FeatureCollection', 'features': feats}, open(a.output, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('drawn:', {f'{s} {n}': round(v) for (s, n), v in km.items()}, dict(collections.Counter(f['properties']['region'] for f in feats)), '| left out:', sum(r[4] == 'left out' for r in report))
 

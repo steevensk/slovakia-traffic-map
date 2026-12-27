@@ -116,6 +116,8 @@ with sync_playwright() as p:
           and not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#searchResults').replace('\n', ' '))
     r = search(pg, 'L 5')
     check('Austrian L roads name their state', first(r) == 'Austria, Carinthia · L 5', r.replace('\n', ' ')[:80])
+    r = search(pg, 'L 502')
+    check('search finds the number of the next state on a road counted across the border', 'Austria, Styria · L 502' in r, r.replace('\n', ' ')[:120])
     for q in ('LR61', 'L 61'):
         r = search(pg, q); check(f'search {q} finds Carinthia\'s LR 61', 'Austria, Carinthia · LR 61' in r, r.replace('\n', ' ')[:120])
     r = search(pg, '1067')
@@ -318,12 +320,14 @@ with sync_playwright() as p:
 
     # ---------------- Carinthia, Tyrol, Vorarlberg and the 2020 sections (V29.17)
     for what, place, day, has, lacks in (
-            ('Tyrol L 21 at Namlos', '15/47.35645/10.64425', 'WEEKEND', ('L 21', '500', 'measured', 'up to the next numbered road or town', 'Land Tirol'), ('1 km of road',)),
+            ('Tyrol L 21 at Namlos', '15/47.35645/10.64425', 'WEEKEND', ('L 21', '500', 'measured', 'shown up to 17 km away', 'next town or junction with a main or busy road', 'Land Tirol'), ('1 km of road',)),
             ('Tyrol L 25 near Huben', '15/46.92119/12.52132', 'AVG', ('L 25', '2,155', '121 heavy', 'counter 8302'), ()),
             ('Carinthia L 32', '15/46.72282/13.50537', 'WORK', ('L 32', '600', '29 heavy', 'annual average', 'our estimate', 'Land Kärnten', '2024'), ('measured',)),
             ('Vorarlberg L 200', '15/47.34783/9.94267', 'AVG', ('L 200', '5,183', 'Covid-19', 'BMIMI'), ()),
             ('Styria B 97, section of 2020', '15/47.08416/13.94219', 'AVG', ('B 97', '2,780', 'Covid-19', 'km 16.4–22.1', 'Styria'), ('nearest counter',)),
-            ('Salzburg L 102, longer stretch', '15/47.91209/13.11117', 'AVG', ('L 102', '8,001', 'up to the next numbered road or town'), ('1 km of road',))):
+            ('Salzburg L 102, longer stretch', '15/47.91209/13.11117', 'AVG', ('L 102', '8,001', 'shown up to', 'at most 5 km each way'), ('1 km of road',)),
+            ('Styria L 502, value from Carinthia', '15/47.0856/14.31785', 'AVG', ('L 502', '1,234', 'Counted in the next state (Carinthia, LR 61), up to 20 km away', 'across the state border', 'Styria', 'Land Kärnten', 'carried forward'), ()),
+            ('Upper Austria L 1025, value from Salzburg', '15/48.09396/13.11038', 'WEEKEND', ('L 1025', '1,718', 'measured', 'Salzburg, L 221'), ('carried forward',))):
         ctx = b.new_context(viewport={'width': 1280, 'height': 860})
         pg, errs = load(ctx, BASE + f"#map={place}&c={'ATS' if 'Salzburg' in what else 'ATR'}&day={day}")
         tap_road(pg, what, touch=False)

@@ -6,16 +6,20 @@ Test version of 27 December 2026, based on V29.16 (live). Going live needs Stefa
 
 More Austrian traffic counts and a better rule for L roads. Everything outside Austria is the same.
 
-- **Austria grows from 6,822 to 10,396 km**, L roads from 1,328 to 3,597 km. Roads with at most 3,000 vehicles a day grow from 1,091 to 3,421 km.
-- **New dataset `ATR`, 1,359 values:** Carinthia 2024 (950 values), Tyrol 2025 (162 counters, 9 of them from the hourly counts October 2025 to September 2026, with measured workday and weekend values), Vorarlberg 2020 (113 counters), and sections of the ministry's 2020 count on B roads without a newer counter: 124 in Upper Austria, 10 in Styria.
-- **L roads:** a counter's value used to be drawn for 1 km. Now it runs each way to the next junction with a numbered road or the next town or village, at most 5 km. This applies to Tyrol, Vorarlberg, Lower Austria, Upper Austria and Salzburg. Reason: of the 294 ends of Burgenland's official L road sections 91% are at such a junction, and their median length is 3.7 km. 12 counters could not be extended and keep 1 km.
+- **Austria grows from 6,822 to 11,205 km**, L roads from 1,328 to 4,405 km. Roads with at most 3,000 vehicles a day grow from 1,091 to 4,203 km. (First build c1: 10,396, 3,597 and 3,421 km.)
+- **New dataset `ATR`, 1,361 values (and 15 stretches across a state border):** Carinthia 2024 (950 values), Tyrol 2025 (162 counters, 9 of them from the hourly counts October 2025 to September 2026, with measured workday and weekend values), Vorarlberg 2020 (115 counters), and sections of the ministry's 2020 count on B roads without a newer counter: 124 in Upper Austria, 10 in Styria.
+- **L roads, second build (c2), chosen by Stefan:** a counter's value used to be drawn for 1 km. A counter with **at most 3,000 vehicles a day** now runs each way to the next town or junction with a B road, a motorway slip road or a road with 5,000 vehicles or more, however far, through villages and small junctions (119 counters, 1,000 km). **Busier counters** keep the rule of the first build: the next junction with a numbered road or the next town or village, at most 5 km (180 counters, 469 km). 5 counters could not be extended and keep 1 km.
+- **Why two rules:** tested on the L roads of Carinthia and Burgenland, which have several counts each. Of the length added to quiet counters 87% really has at most 3,000 vehicles a day; for busier counters only 31% of the added length was in the right level, mostly because traffic falls away from them. The details give the greatest distance from the counter, up to 36 km. Errors stay possible: on the L 96 west of Klagenfurt the counts rise from 1,664 to 6,666 within 19 km.
+- **Across a state border:** where a quiet value reaches the border and the next state has no count on the road, it runs on there under that state's number: 15 stretches, 160 km, for example the Styrian L 502 from Murau to Neumarkt with the count of LR 61 at Laßnitz (Carinthia). The search finds L 502.
+- **Missing road pieces, corrected:** where kilometre points are more than about 1.5 km apart, the first build lost the road between them. That brings 7 more counters in Lower Austria and 2 in Vorarlberg, and closes gaps on the L 188, L 198 and L 200.
+- **Carinthia, corrected:** L and LR roads can share a number (L 62 and LR 62 are different roads). The first build drew 10 values on the wrong one. The search knows "LR" now.
 - **Carinthia** gives a point per value and no section limits. The limit between two values is the numbered junction nearest the middle. Part of the values seem to be carried forward from earlier counts. The details say both.
 - **2020 values** are about a tenth lower than today (Covid-19); the details say so. In Upper Austria they replace 461 km of lines that showed a distant counter's value.
-- **EU noise mapping** is left only where there is no count: 948 instead of 2,052 km.
+- **EU noise mapping** is left only where there is no count: 934 instead of 2,052 km.
 - **Checks:** where a new value lies on a road of the noise mapping, the median ratio is 1.01 in Carinthia (185 stretches, 95% within 20%), 0.96 in Vorarlberg, and about 0.8 in Tyrol and Upper Austria, where the noise file often has one value for a long road and the 2020 count is low. No road is drawn twice.
-- **Left out:** 15 values, 11 of them on the B 70c in Klagenfurt.
+- **Left out:** 13 values, 11 of them on the B 70c in Klagenfurt.
 - **Cycling routes:** km on busy roads worked out again for the Austrian routes (Alpe-Adria 9.3 instead of 4.2 km).
-- **Download when Austria is switched on:** 4.2 MB instead of 2.6 MB (uncompressed).
+- **Download when Austria is switched on:** 4.5 MB instead of 2.6 MB (uncompressed).
 - **Before going live:** the Ride with GPS extension reads the data files of the live map and does not know the new one yet, so it needs an update at the same time.
 
 ## What changed in V29.16 (since V29.15)
