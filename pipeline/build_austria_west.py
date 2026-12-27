@@ -225,7 +225,7 @@ def read_points(gip):
         off = 8 + (0, 32, 48, 48, 64)[(g[3] >> 1) & 7]
         x, y = struct.unpack('<dd', g[off + 5:off + 21])
         road = re.search(r'km, ((?:B|LR|L)\s?\d+[a-z]?)\b', name or '')
-        out[o][wp or es].append((float(plate[2].replace(',', '.')), *TO_M(x, y), re.sub(r'^LR', 'L', re.sub(r'\s', '', road[1])) if road else None,
+        out[o][wp or es].append((float(plate[2].replace(',', '.')), *TO_M(x, y), re.sub(r'\s', '', road[1]) if road else None,
                                  not road or 'Hauptfahrbahn' in name, plate[1]))
     for chains in [out[OWNER['Steiermark']]]:                                 # B 317 in Styria: the plates D 0 to D 20 come before 0, the 2020 count means them
         for k, pts in chains.items():
@@ -261,7 +261,8 @@ class Axis:
     def __init__(self, road, points, lines):
         """lines: [(numbers, highway, line)] near the road."""
         self.pieces, self.junctions = [], []
-        own = self.net([l for r, h, l in lines if road in r])
+        names = {road, re.sub(r'^LR', 'L', road)}               # OpenStreetMap writes L for Carinthia's LR roads
+        own = self.net([l for r, h, l in lines if names & r])
         every = self.net([l for _, h, l in lines])
         last = None
         for p in points:
@@ -273,7 +274,7 @@ class Axis:
                     if not line and .96 * d <= chord <= 1.05 * d and d <= 600: line = LineString([last[1:], p[1:]])
                 if line: self.pieces.append((last[0], p[0], line))
             last = p
-        other = [(r, l) for r, h, l in lines if road not in r and (r or h.endswith('_link'))]
+        other = [(r, l) for r, h, l in lines if not names & r and (r or h.endswith('_link'))]
         if self.pieces and other:
             nodes = {c for _, l in other for c in (l.coords[0], l.coords[-1], *l.coords)}
             for m0, m1, line in self.pieces:
@@ -471,7 +472,16 @@ def main():
     tree = STRtree([w[2] for w in ways])
     points = read_points(a.gip)
     by_road = collections.defaultdict(list)
-    for c in counts: by_road[c['state'], re.sub(r'^LR', 'L', c['road'])].append(c)
+    # Carinthia has L and LR roads with the same number (L 62 and LR 62 are different roads). A few LR roads of the count
+    # are plain L roads in GIP (LR 61 Laßnitzer Straße): then the number whose kilometres hold the count is taken.
+    reach = {}
+    for pts in points[OWNER['Kärnten']].values():
+        for p in pts:
+            if p[3]: reach[p[3]] = (min(p[0], reach.get(p[3], (p[0], 0))[0]), max(p[0], reach.get(p[3], (0, p[0]))[1]))
+    holds = lambda road, c: road in reach and reach[road][0] - .3 <= c['km'] <= reach[road][1] + .3
+    for c in counts:
+        plain = re.sub(r'^LR', 'L', c['road'])
+        by_road[c['state'], plain if plain != c['road'] and not holds(c['road'], c) and holds(plain, c) else c['road']].append(c)
     jobs, report = [], []
     for state, owner in {**OWNER, **OTHERS}.items():
         found = chains_by_road(points[owner], tree, ways, [r for s, r in by_road if s == state])

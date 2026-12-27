@@ -116,6 +116,8 @@ with sync_playwright() as p:
           and not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#searchResults').replace('\n', ' '))
     r = search(pg, 'L 5')
     check('Austrian L roads name their state', first(r) == 'Austria, Carinthia · L 5', r.replace('\n', ' ')[:80])
+    for q in ('LR61', 'L 61'):
+        r = search(pg, q); check(f'search {q} finds Carinthia\'s LR 61', 'Austria, Carinthia · LR 61' in r, r.replace('\n', ' ')[:120])
     r = search(pg, '1067')
     check('at the overview, small roads are not called hidden by filters', pg.locator('.search-result').count() > 0 and 'Hidden' not in r, r.replace('\n', ' ')[:120])
     # search turns on hidden filters and highlights
