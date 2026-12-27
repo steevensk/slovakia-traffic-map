@@ -18,6 +18,7 @@ of external_id in the BIKE_ROUTE layer, or of object_id where a stage has none) 
 - "Apart" share: not on an ordinary road, or on one closed to motor traffic. GIP: only on cycle paths and lanes of their own,
   because it does not say which roads are closed; the true share can be higher.
 - Busy km: ways on ordinary roads within 18 m of a counted road of the map with over 5,000 vehicles a day.
+--refresh-busy works out only the busy km of the Austrian routes again, after a change of the Austrian traffic files. It needs --gip, no OSM extracts.
 The file and its entry in manifest.json are written to --data. The result is a derived database under ODbL;
 the Austrian lines are from GIP.at, CC BY 4.0.
 """
@@ -151,14 +152,42 @@ class Counts:
         return hits[len(hits) // 2] if len(hits) >= 2 else None
 
 
+def busy_facts(busy):
+    return {'busy': round(sum(busy.values()), 1), 'roads': [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]}
+
+
+def refresh_busy(a, routes):
+    """Only the km on busy roads of the GIP routes, in the existing file."""
+    counts, out, path = Counts(a.data), a.data / 'cycling_routes.geojson', a.data / 'manifest.json'
+    d = json.loads(out.read_text(encoding='utf-8'))
+    facts = {f['id']: f for f in d['routes']}
+    for r in routes:
+        if 'gip' not in r or r.get('relations'): continue
+        busy = defaultdict(float)
+        for stage in r['gip']:
+            for m, _, is_path, piece, _ in read_gip(a.gip, stage)[1]:
+                road = None if is_path else counts.on(piece)
+                if road and road[0] > BUSY: busy[road[1]] += m / 1000
+        f, new = facts[r['id']], busy_facts(busy)
+        if any(f[k] != new[k] for k in new): print(f"{r['id']:>2} {r['names']['en'][:46]:46} {f['busy']} km {f['roads']} -> {new['busy']} km {new['roads']}")
+        f.update(new)
+    out.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    raw, manifest = out.read_bytes(), json.loads(path.read_text(encoding='utf-8'))
+    manifest['cycling'].update(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--osm-dir', required=True, type=Path)
+    ap.add_argument('--osm-dir', type=Path)
+    ap.add_argument('--refresh-busy', action='store_true', help='only the busy km of the Austrian routes')
     ap.add_argument('--gip', type=Path, help='gip_reference_ogd.gpkg (GIP.at), needed for the Austrian routes')
     ap.add_argument('--data', required=True, type=Path)
     ap.add_argument('--routes', type=Path, default=Path(__file__).with_name('cycling_routes.json'))
     a = ap.parse_args()
     routes = json.loads(a.routes.read_text(encoding='utf-8'))
+    if a.refresh_busy: return refresh_busy(a, routes)
+    if not a.osm_dir: ap.error('--osm-dir is needed')
     files = sorted(a.osm_dir.glob('*.osm.pbf'))
     members, ways = read_osm(files, routes)
     counts = Counts(a.data)
@@ -196,10 +225,9 @@ def main():
                     road = None if is_path else counts.on(piece)
                     if road and road[0] > BUSY: busy[road[1]] += m / 1000
         if not total: raise SystemExit(f"route {r['id']}: nothing found in the sources")
-        roads = [n for n, x in sorted(busy.items(), key=lambda x: -x[1]) if x >= .5][:3]
         facts.append({'id': r['id'], 'names': r['names'], 'kind': r['kind'], 'km': round(total), 'paved': round(100 * paved / total), 'apart': round(100 * apart / total),
-                      'busy': round(sum(busy.values()), 1), 'roads': roads, **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
-        print(f"{r['id']:>2} {r['names']['en'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {roads}")
+                      **busy_facts(busy), **({'note': r['note']} if 'note' in r else {}), 'osm': r.get('relations', []), **({'src': 'gip', 'known': round(100 * known / total)} if 'gip' in r else {})})
+        print(f"{r['id']:>2} {r['names']['en'][:46]:46} {total:6.1f} km  paved {facts[-1]['paved']:3}%  apart {facts[-1]['apart']:3}%  busy {facts[-1]['busy']:4} km {facts[-1]['roads']}")
 
     stretches = defaultdict(list)
     for w, ids in used_by.items(): stretches[tuple(sorted(ids)), w in unpaved].append(metres(LineString(ways[w][1])))
