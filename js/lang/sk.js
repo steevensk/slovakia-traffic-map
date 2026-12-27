@@ -41,6 +41,8 @@ export default {
   'settings.strength': 'Sýtosť čiar dopravy',
   'settings.routes': 'Cyklotrasy',
   'settings.routes.help': 'Ručne vybrané. Plná čiara: spevnený povrch. Čiarkovaná: nespevnený.',
+  'settings.estimates': 'Asi nie je rušná',
+  'settings.estimates.help': 'Cesty bez sčítania na Slovensku a v Česku. Odhad, zobrazí sa po priblížení.',
   'settings.heavy': 'Vplyv ťažkých vozidiel na hodnotenie',
   'settings.shade': 'Zatieniť oblasti bez údajov',
   'settings.cvd': 'Farby pri poruche farbocitu',
@@ -99,6 +101,7 @@ export default {
   'legend.unit': 'Vozidlá za deň, oba smery spolu',
   'legend.noData': 'Bez údajov',
   'legend.routes': 'Cyklotrasa', 'legend.unpaved': 'Nespevnený úsek',
+  'legend.estimates': 'Asi nie je rušná (odhad)',
   'legend.upTo': 'do {value}', 'legend.over': 'nad {value}',
   'legend.toCvd': 'Farby pri poruche farbocitu', 'legend.toStandard': 'Štandardné farby',
 
@@ -166,6 +169,13 @@ export default {
   'route.source.gip': 'Trasa: © GIP.at (CC BY 4.0), apríl 2026. Povrch: GIP.at a tam, kde ho neuvádza, © prispievatelia OpenStreetMap (ODbL), december 2026. Premávka: sčítania na tejto mape. Mnohé malé cesty sčítané neboli. Povrch je zaznamenaný na {pct} % tejto trasy, zvyšok sa považuje za spevnený. Zdroj neuvádza, ktoré cesty sú uzavreté pre autá, preto môže byť podiel mimo bežných ciest vyšší.',
   'route.relation': 'Trasa v OpenStreetMap',
 
+  // roads without a count that are probably not busy
+  'estimate.limit': 'Pravdepodobne menej ako 3 000 vozidiel denne',
+  'estimate.basis': 'Odhad, nie sčítanie. V skúške na sčítaných cestách bolo správnych asi 98 zo 100 takýchto odhadov.',
+  'estimate.remote': 'Táto cesta je odľahlejšia než sčítané cesty, preto sa jej odhad nedal overiť tak dobre.',
+  'estimate.misses': 'Odhad nezohľadňuje lom, obchádzku ani letnú premávku a nehovorí nič o rýchlosti či šírke cesty.',
+  'estimate.zoom': 'Cesty, ktoré asi nie sú rušné, sa zobrazia po priblížení mapy.',
+
   'src.heading': 'Podrobnosti o zdroji',
   'src.high': 'Vysoká spoľahlivosť', 'src.medium': 'Stredná spoľahlivosť', 'src.low': 'Nižšia spoľahlivosť',
   'src.year': 'rok údajov: {year}', 'src.yearUnknown': 'neuvedený', 'src.preliminary': '{year} (predbežné)',
@@ -222,6 +232,8 @@ export default {
   <p>Okrem ročného priemeru mapa ukazuje aj priemer <b>pracovného dňa</b> (pondelok až piatok) alebo <b>víkendu</b> (sobota a nedeľa). Slovenské, maďarské a české hodnoty sú <b>odhady</b>, nie samostatné sčítania na každej ceste. Slovensko používa oficiálne týždenné priebehy. Maďarsko používa pomer pracovných dní a víkendov, ktorý Magyar Közút nameral v roku 2025 na 200 stanovištiach, s osobitným priebehom pre ťažké vozidlá: cez víkend klesajú asi na 37 % ročného priemeru. Sčítače v Dolnom Rakúsku a Salzbursku merajú oboje, v Hornom Rakúsku pracovné dni. Česko používa hodnoty, ktoré pre každý úsek zverejňuje ŘSD; odvodzuje ich z krátkych sčítaní a priebehov automatických sčítačov, takže cesta s nezvyčajnou víkendovou premávkou, napríklad k obľúbenému výletnému cieľu, môže byť rušnejšia, než mapa ukazuje. České víkendové hodnoty nezahŕňajú sviatky. Poľsko má na časti ciest <b>nameraný</b> priemer pracovného dňa (GPR 2025), ale nemá víkendovú hodnotu. Cesty v Burgenlande zostávajú pri ročnom priemere.</p>
   <h3>Cyklotrasy</h3>
   <p>Pod krajinami sa dajú zapnúť <b>cyklotrasy</b>, zakreslené fialovou čiarou: plnou tam, kde majú spevnený povrch, čiarkovanou tam, kde je nespevnený úsek dlhší ako 100 m. Je to ručne zostavený výber, nie všetky značené trasy: diaľkové trasy, pokojné spojenia, samostatné cyklocesty a asfaltové lesné cesty, ktoré pomáhajú vyhnúť sa premávke. Väčšina má aspoň 95 % spevneného povrchu, niektoré známe trasy výrazne menej, najmenej asi tri štvrtiny. V Rakúsku nie je povrch malej časti zaznamenaný a takéto úseky sú zakreslené ako spevnené. Po ťuknutí na trasu sa zobrazí jej dĺžka, povrch a vzdialenosť po rušných cestách. Kde trasa vedie po ceste, vidno oboje a ťuknutie otvorí premávku na ceste. Trasy a povrch pochádzajú z OpenStreetMap, v Rakúsku z GIP.at; značenie, uzávery aj povrch sa môžu zmeniť. Trasa so spevneným povrchom nemusí byť bez áut.</p>
+  <h3>Asi nie je rušná</h3>
+  <p>Väčšina malých ciest na Slovensku a v Česku nemá sčítanie. Pod krajinami sa dajú zapnúť tie, ktoré <b>asi nie sú rušné</b>: pravdepodobne po nich jazdí menej ako 3 000 vozidiel denne. Sú to tenké čiarkované sivé čiary bez čísla, lebo ide o <b>odhad, nie sčítanie</b>. Vychádza z veľkosti obcí, ktoré cesta spája, z toho, či je priebežná, slúži ako skratka alebo je slepá, z okolia cesty a zo sčítaní na hlavných cestách v blízkosti. V skúške sa skryli sčítania 2 409 úsekov ciest III. triedy, vždy v celej oblasti naraz: správnych bolo asi 98 % označenej dĺžky a viac ako 5 000 vozidiel denne nemala takmer žiadna. Odhad na cestách odľahlejších než sčítané sa nedal overiť tak dobre a ich detail to uvádza. Malá cesta bez tejto čiary skúškou neprešla alebo nemá číslo III. triedy; nemusí byť rušná.</p>
   <h3>Zdroje</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Krajina</th><th>Rok</th><th>Pokrytie</th><th>Zdroj</th></tr>{rows}</table></div>
   <h3>Aké sú údaje spoľahlivé?</h3>

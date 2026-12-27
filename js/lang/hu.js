@@ -42,6 +42,8 @@ export default {
   'settings.strength': 'Forgalmi vonalak erőssége',
   'settings.routes': 'Kerékpáros útvonalak',
   'settings.routes.help': 'Kézzel válogatva. Folytonos vonal: burkolt. Szaggatott: burkolatlan.',
+  'settings.estimates': 'Valószínűleg nem forgalmas',
+  'settings.estimates.help': 'Számlálás nélküli utak, Szlovákia és Csehország. Becslés, nagyításkor látszik.',
   'settings.heavy': 'Nehézgépjárművek hatása az értékelésre',
   'settings.shade': 'Adat nélküli területek árnyékolása',
   'settings.cvd': 'Színtévesztőbarát színek',
@@ -100,6 +102,7 @@ export default {
   'legend.unit': 'Jármű naponta, mindkét irányban',
   'legend.noData': 'Nincs adat',
   'legend.routes': 'Kerékpáros útvonal', 'legend.unpaved': 'Burkolatlan szakasz',
+  'legend.estimates': 'Valószínűleg nem forgalmas (becslés)',
   'legend.upTo': '≤ {value}', 'legend.over': '> {value}',
   'legend.toCvd': 'Színtévesztőbarát színek', 'legend.toStandard': 'Alapszínek',
 
@@ -167,6 +170,13 @@ export default {
   'route.source.gip': 'Útvonal: © GIP.at (CC BY 4.0), 2026. április. Burkolat: GIP.at, ahol pedig ott nincs adat, © OpenStreetMap közreműködők (ODbL), 2026. december. Forgalom: a térkép forgalomszámlálásai. Sok kis úton nem volt számlálás. A burkolat az útvonal {pct}%-án ismert, a többit burkoltnak vettük. A forrás nem jelzi, mely utak vannak lezárva az autók elől, ezért a közönséges utakon kívüli arány nagyobb lehet.',
   'route.relation': 'Útvonal az OpenStreetMapen',
 
+  // roads without a count that are probably not busy
+  'estimate.limit': 'Valószínűleg kevesebb mint napi 3000 jármű',
+  'estimate.basis': 'Becslés, nem számlálás. Számlált utakon végzett próbán 100 ilyen becslésből körülbelül 98 helyes volt.',
+  'estimate.remote': 'Ez az út félreesőbb a számláltaknál, ezért a becslése kevésbé volt ellenőrizhető.',
+  'estimate.misses': 'A becslés nem tud kőbányáról, terelésről vagy nyári forgalomról, és nem mond semmit a sebességről vagy az út szélességéről.',
+  'estimate.zoom': 'A valószínűleg nem forgalmas utak nagyításkor látszanak.',
+
   'src.heading': 'A forrás részletei',
   'src.high': 'Nagy megbízhatóság', 'src.medium': 'Közepes megbízhatóság', 'src.low': 'Kisebb megbízhatóság',
   'src.year': 'adatok éve: {year}', 'src.yearUnknown': 'nincs megadva', 'src.preliminary': '{year} (előzetes)',
@@ -223,6 +233,8 @@ export default {
   <p>Az éves átlag mellett a térkép <b>munkanapi</b> (hétfő–péntek) és <b>hétvégi</b> (szombat–vasárnap) átlagot is tud mutatni. A szlovák, a magyar és a cseh értékek <b>becslések</b>, nem utankénti külön számlálások. Szlovákia a hivatalos heti lefutásokat használja. Magyarországon a Magyar Közút által 2025-ben 200 állomáson mért munkanapi és hétvégi arányokat használjuk, a nehézgépjárművekre külön: hétvégén az éves átlaguk mintegy 37%-ára csökkennek. Alsó-Ausztria és Salzburg számlálóállomásai mindkettőt mérik, Felső-Ausztriáéi a munkanapokat. Csehországban a ŘSD szakaszonként közzétett értékeit használjuk; ezeket rövid számlálásokból és automata állomások lefutásaiból származtatják, ezért egy szokatlan hétvégi forgalmú, például népszerű úti célhoz vezető út forgalmasabb lehet a jelzettnél. A cseh hétvégi értékek nem tartalmazzák az ünnepnapokat. Lengyelországban az utak egy részén van <b>mért</b> munkanapi átlag (GPR 2025), hétvégi érték nincs. Burgenland útjainál az éves átlag marad.</p>
   <h3>Kerékpáros útvonalak</h3>
   <p>Az országok alatt bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila vonal jelöl: folytonos, ahol burkoltak, szaggatott, ahol egy szakasz több mint 100 m hosszan burkolatlan. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. A legtöbb legalább 95%-ban burkolt, néhány ismert útvonal jóval kevésbé, de legalább körülbelül háromnegyed részben. Ausztriában egy kis rész burkolata nincs rögzítve; az ilyen szakaszok burkoltként szerepelnek. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből, Ausztriában a GIP.at-ból származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes.</p>
+  <h3>Valószínűleg nem forgalmas</h3>
+  <p>Szlovákiában és Csehországban a legtöbb kis útról nincs számlálás. Az országok alatt bekapcsolhatók azok, amelyek <b>valószínűleg nem forgalmasak</b>: valószínűleg kevesebb mint napi 3000 jármű halad rajtuk. Vékony, szaggatott szürke vonal jelöli őket, szám nélkül, mert ez <b>becslés, nem számlálás</b>. A becslés alapja az út által összekötött települések mérete, az, hogy átmenő út, rövidítés vagy zsákutca-e, az út környezete és a közeli főutak számlálásai. Egy próbán 2409 harmadosztályú szakasz számlálását rejtettük el, mindig egész területeket egyszerre: a megjelölt hossz körülbelül 98%-a helyes volt, és napi 5000 járműnél több szinte sehol nem fordult elő. A számláltaknál félreesőbb utak becslése kevésbé volt ellenőrizhető, ezt az adatlapjuk jelzi. Az a kis út, amelyen nincs ilyen vonal, nem ment át a próbán, vagy nincs harmadosztályú száma; nem biztos, hogy forgalmas.</p>
   <h3>Források</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Ország</th><th>Év</th><th>Lefedettség</th><th>Forrás</th></tr>{rows}</table></div>
   <h3>Mennyire megbízható?</h3>

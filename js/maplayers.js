@@ -120,18 +120,19 @@ export function highlightFeatures(fs) {
 }
 export function clearHighlight() { if (highlight) { map.removeLayer(highlight); highlight = null; } }
 
-// The visible road, or cycling route, nearest to a point of the map, at most `reach` pixels away (for the keyboard).
-export function nearestLine(point, eachRoute, reach = 60) {
+// The visible line nearest to a point of the map, at most `reach` pixels away (for the keyboard): a road, or one of
+// the extra layers, given as { kind: function that visits its lines }.
+export function nearestLine(point, extra, reach = 60) {
   const p = map.containerPointToLayerPoint(point);
   const near = L.latLngBounds(map.containerPointToLatLng(point.subtract([reach, reach])), map.containerPointToLatLng(point.add([reach, reach])));
   let best = null, distance = reach;
-  const look = route => l => {
-    if (!(route || isVisible(l.feature)) || !near.intersects(l.getBounds())) return;
+  const look = kind => l => {
+    if (!(kind || isVisible(l.feature)) || !near.intersects(l.getBounds())) return;
     const c = l.closestLayerPoint(p);
-    if (c && c.distance < distance) { best = { feature: l.feature, route }; distance = c.distance; }
+    if (c && c.distance < distance) { best = { feature: l.feature, kind }; distance = c.distance; }
   };
-  for (const { line } of layers) line.eachLayer(look(false));
-  eachRoute(look(true));
+  for (const { line } of layers) line.eachLayer(look(''));
+  for (const [kind, each] of Object.entries(extra)) each(look(kind));
   return best;
 }
 

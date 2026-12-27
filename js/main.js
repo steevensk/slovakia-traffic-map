@@ -4,6 +4,7 @@ import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible, nearestLine, roadCanvas } from './maplayers.js';
 import { addRoutes, showRoutes, restyleRoutes, routeHtml, stretchesOf, eachRoute } from './routes.js';
+import { addEstimates, showEstimates, restyleEstimates, eachEstimate, estimateVisible, estimateHtml, ESTIMATE_ZOOM } from './estimates.js';
 import { detailsHtml, tooltipHtml, roadHtml, esc } from './popup.js';
 import { t, fmt, fmt1, has, lang, LANGS, loadLang, listNames, translatePage } from './i18n.js';
 import { parseRoad, findRoads, townSearch, roadResultHtml, roadName } from './search.js';
@@ -44,6 +45,7 @@ function createMap() {
   map.on('locationerror', () => toastStatus(t('map.noLocation')));
   map.on('click', () => { closeSheet(); if (isMob()) openPanel(false); });
   map.on('moveend', writeHash);
+  map.on('zoomend', () => { showExtras(); if (selected?.shown && !selected.shown()) closeSheet(); });
 }
 
 // ---------- language
@@ -100,6 +102,11 @@ function openRoute(f) {
   showSheet({ features: [], shown: () => state.routes, html: () => routeHtml(f) });
   highlightFeatures(stretchesOf(f.properties.r));
 }
+// A road with an estimate instead of a count.
+function openEstimate(f) {
+  showSheet({ features: [], shown: () => estimateVisible(f), html: () => estimateHtml(f) });
+  highlightFeatures([f]);
+}
 const openRoad = g => g.features.length === 1 ? openSheet(g.features[0]) : showSheet({ features: g.features, html: () => roadHtml(roadName(g), g.features) });
 function closeSheet() {
   if ($('sheet').contains(document.activeElement)) $('map').focus({ preventScroll: true }); // back to where the keyboard was
@@ -136,7 +143,7 @@ function buildLegend() {
   const row = (b, i) => `<li><i style="background:${b.color}"></i><span>${esc(t('band.' + i))}</span><b>${t(i === last ? 'legend.over' : 'legend.upTo', { value: i === last ? CYCLE_BANDS[i - 1].max : b.max })}</b></li>`;
   const cvd = paletteName === 'cvd';
   $('legendBody').innerHTML = `<div class="lg-unit">${t('legend.unit')}</div><ul class="lg-bands">${CYCLE_BANDS.map(row).join('')}</ul>
-    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}${state.routes ? `<span class="lg-row"><span class="lg-route"></span>${t('legend.routes')}</span><span class="lg-row"><span class="lg-route unpaved"></span>${t('legend.unpaved')}</span>` : ''}</div>`;
+    <div class="lg-note"><button type="button" id="legendCvd" class="link">${t(cvd ? 'legend.toStandard' : 'legend.toCvd')}</button>${state.coverageMask ? `<span class="lg-row"><span class="lg-mask"></span>${t('legend.noData')}</span>` : ''}${state.routes ? `<span class="lg-row"><span class="lg-route"></span>${t('legend.routes')}</span><span class="lg-row"><span class="lg-route unpaved"></span>${t('legend.unpaved')}</span>` : ''}${state.estimates ? `<span class="lg-row"><span class="lg-estimate"></span>${t('legend.estimates')}</span>` : ''}</div>`;
 }
 
 function readControls() {
@@ -145,6 +152,7 @@ function readControls() {
   state.maxRating = ratingGroup(Number(document.querySelector('input[name=maxRating]:checked')?.value ?? 7));
   state.coverageMask = $('coverageMask').checked;
   state.routes = $('routes').checked;
+  state.estimates = $('estimates').checked;
   applyPalette($('cvdPalette').checked ? 'cvd' : 'current');
   try { localStorage.setItem('palette', paletteName); } catch (e) {}
   state.countries = new Set([...document.querySelectorAll('.country:checked')].flatMap(x => x.value.split(',')));
@@ -157,11 +165,15 @@ function writeControls() {
   writeRating();
   $('coverageMask').checked = state.coverageMask;
   $('routes').checked = state.routes;
+  $('estimates').checked = state.estimates;
   $('cvdPalette').checked = paletteName === 'cvd';
   showStrength();
   document.querySelectorAll('.country').forEach(x => { x.checked = x.value.split(',').some(id => state.countries.has(id)); });
   document.querySelectorAll('.cat').forEach(x => { x.checked = state.cats.has(x.value); });
 }
+
+// The extra layers. New estimates go under everything, so the band of the routes has to be put below them again.
+function showExtras() { showEstimates(); showRoutes(state.routes); }
 
 function update() {
   readControls();
@@ -169,8 +181,9 @@ function update() {
   restyle();
   updateCoverage();
   loadCoverage();
-  showRoutes(state.routes);
+  showExtras();
   loadRoutes();
+  loadEstimates();
   buildLegend();
   updateSummary();
   writeRating();
@@ -194,6 +207,7 @@ function activeChips() {
   chips.push({ key: 'day', text: t(state.day === 'AVG' ? 'day.AVG.long' : 'day.' + state.day), target: 'day', changed: state.day !== 'AVG', reset: () => { state.day = 'AVG'; } });
   if (!state.truckRisk) chips.push({ key: 'hv', text: t('chip.noHeavy'), target: 'truckRisk', changed: true, reset: () => { state.truckRisk = true; } });
   if (state.routes) chips.push({ key: 'routes', text: t('settings.routes'), target: 'routes', changed: true, reset: () => { state.routes = false; } });
+  if (state.estimates) chips.push({ key: 'estimates', text: t('settings.estimates'), target: 'estimates', changed: true, reset: () => { state.estimates = false; } });
   if (state.commonHeavy) chips.push({ key: 'common', text: t('chip.preview'), target: 'truckRisk', changed: true, reset: () => { state.commonHeavy = false; } });
   return chips;
 }
@@ -237,7 +251,7 @@ function nonDefaultFilters() {
 function updateFilterCount() { const c = nonDefaultFilters(); $('menu').textContent = t('head.filters') + (c ? ` (${c})` : ''); }
 
 // ---------- shareable link (#map=zoom/lat/lng&day=...)
-const DEFAULTS = { day: 'AVG', hv: '1', max: '7', mask: '1', routes: '0' };
+const DEFAULTS = { day: 'AVG', hv: '1', max: '7', mask: '1', routes: '0', est: '0' };
 // Austria is work in progress: off unless the person turns it on.
 const isWip = id => id.startsWith('AT');
 const defaultCountries = () => new Set(manifest.datasets.filter(d => !isWip(d.id)).map(d => d.id));
@@ -246,7 +260,7 @@ function stateParams() {
   const c = map.getCenter();
   const p = new URLSearchParams();
   p.set('map', `${map.getZoom()}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`);
-  const vals = { day: state.day, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0', routes: state.routes ? '1' : '0' };
+  const vals = { day: state.day, hv: state.truckRisk ? '1' : '0', max: String(state.maxRating), mask: state.coverageMask ? '1' : '0', routes: state.routes ? '1' : '0', est: state.estimates ? '1' : '0' };
   for (const [k, v] of Object.entries(vals)) if (v !== DEFAULTS[k]) p.set(k, v);
   if (manifest && !sameSet(state.countries, defaultCountries())) p.set('c', [...state.countries].join(','));
   if (state.cats.size !== 3) p.set('cls', [...state.cats].join(','));
@@ -294,6 +308,7 @@ function applyLink() {
   state.commonHeavy = p.get('heavy') === 'common';
   state.coverageMask = p.get('mask') !== '0';
   state.routes = p.get('routes') === '1';
+  state.estimates = p.get('est') === '1';
   state.countries = read('c', listOf(manifest.datasets.map(d => d.id)), defaultCountries());
   state.cats = read('cls', listOf(['I', 'II', 'III']), new Set(['I', 'II', 'III']));
   const view = read('map', parseView, null);
@@ -535,6 +550,23 @@ async function loadRoutes() {
   }
 }
 
+// The estimates come the same way.
+let estimatesAsked = false;
+async function loadEstimates() {
+  const c = manifest?.estimates;
+  if (!state.estimates || estimatesAsked || !c) return;
+  estimatesAsked = true;
+  try {
+    const data = await fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`);
+    addEstimates(map, roadCanvas(), data, openEstimate);
+    showExtras();
+  } catch (e) {
+    console.error(e);
+    estimatesAsked = false; state.estimates = false; writeControls(); update();
+    toastStatus(`${t('settings.estimates')}: ${t('load.failed', { why: e.text || e.message })}`);
+  }
+}
+
 // ---------- start
 function buildCountries() {
   for (const d of manifest.datasets) {
@@ -578,6 +610,7 @@ async function start() {
 document.addEventListener('change', e => {
   if (!e.target.closest('#side')) return;
   update();
+  if (e.target.matches('#estimates:checked') && map.getZoom() < ESTIMATE_ZOOM) toastStatus(t('estimate.zoom'));
   if (e.target.matches('.country:checked')) loadRoads(e.target.value.split(','), true);
 });
 // Another link pasted into an open map. The map's own address changes don't trigger this.
@@ -623,7 +656,7 @@ $('strength').addEventListener('input', e => {
   state.strength = Number(e.target.value);
   showStrength();
   try { localStorage.setItem('strength', state.strength); } catch (e) {}
-  strengthTimer ||= setTimeout(() => { strengthTimer = 0; restyle(); }, 60);
+  strengthTimer ||= setTimeout(() => { strengthTimer = 0; restyle(); restyleEstimates(); }, 60);
 });
 
 // Legend: the shortcut to the colours for colour vision deficiency.
@@ -648,9 +681,9 @@ window.addEventListener('resize', placeCross);
 $('map').addEventListener('keydown', e => {
   if (e.target !== $('map') || e.key !== 'Enter') return;
   e.preventDefault();
-  const near = nearestLine(crossPoint(), eachRoute);
+  const near = nearestLine(crossPoint(), { route: eachRoute, estimate: eachEstimate });
   if (!near) return toastStatus(t('map.noRoad'));
-  if (near.route) openRoute(near.feature); else { openSheet(near.feature); highlightFeatures([near.feature]); }
+  if (near.kind === 'route') openRoute(near.feature); else if (near.kind) openEstimate(near.feature); else { openSheet(near.feature); highlightFeatures([near.feature]); }
   $('close').focus();
 });
 $('skip').addEventListener('click', e => { e.preventDefault(); $('map').focus(); });
@@ -669,7 +702,7 @@ function setMode(m) {
   r.dataset.scheme = m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
   try { localStorage.setItem('mode', m); } catch (e) {}
   showModeLabel();
-  refreshTheme(); restyleRoutes();
+  refreshTheme(); restyleRoutes(); restyleEstimates();
 }
 function showModeLabel() {
   const text = t(document.documentElement.dataset.scheme === 'dark' ? 'head.toLight' : 'head.toDark');
