@@ -34,7 +34,8 @@ function caveats(n) {
     if (n.oneValueKm) out.push(t('caveat.noiseLong', { km: n.oneValueKm }));
   }
   else if (n.drawn === 'carinthia') out.push(t('caveat.stretch'));
-  else if (n.drawn === 'junction') out.push(t('caveat.junction'));
+  else if (n.drawn === 'junction') out.push(t('caveat.junction', { km: n.farKm }));
+  else if (n.drawn === 'border') out.push(t('caveat.border', { ...n.from, km: n.farKm }));
   else if (n.model === 'ATN' && n.confidence === 'medium' && n.cls === 'I') out.push(t('caveat.nearest'));
   if (n.sampled) out.push(t('caveat.sampled'));
   if (['PL', 'CZ', 'AT'].includes(n.model) && n.confidence !== 'high') out.push(t('caveat.position'));

@@ -155,9 +155,9 @@
    "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP",
    "file": "austria_lower_traffic_2025.geojson",
    "features": 176,
-   "source_sha256": "84abea51a1534ec30ac46291d70f89447a6b13d14c55ca140e7ddbb3230bee1c",
-   "sha256": "ed84c89684c275168c8f747c1dbbc3a4cb49dace5c540cb5f30a418310f78233",
-   "bytes": 470743,
+   "source_sha256": "9e46f5a00a057b2b26c9b2ab3c244d2c357355e605ac9e194cfca400a24acb8c",
+   "sha256": "376d5d7631b7331d7e8b9aff85ac1871c07c1986bd662fcdcf967a540b9c9f20",
+   "bytes": 483577,
    "fields": [
     "road",
     "roadDisplay",
@@ -184,7 +184,8 @@
     "sat_heavy",
     "sunhol",
     "sunhol_heavy",
-    "drawn"
+    "drawn",
+    "farKm"
    ]
   },
   {
@@ -195,9 +196,9 @@
    "source": "Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)",
    "file": "austria_upper_traffic.geojson",
    "features": 134,
-   "source_sha256": "61abed2aa61e4eb1116d0deb710456dffdfebdb84c1a5932ad6c7846c49bc02f",
-   "sha256": "048f8c89b23b1f73969239d4cd964bfad9fec5a6d59a2ffa9e93e1c118e494a7",
-   "bytes": 294474,
+   "source_sha256": "8edd7c7892ee0403099cb128628479135c833e8aabaf1fae6213bba76f4e8b82",
+   "sha256": "a364129f2520d8fc91b4119c88c40446003e56d36b7becd6976f63d1ecaae3fb",
+   "bytes": 323508,
    "fields": [
     "road",
     "roadDisplay",
@@ -212,7 +213,8 @@
     "workday",
     "workday_heavy",
     "trafficYear",
-    "drawn"
+    "drawn",
+    "farKm"
    ]
   },
   {
@@ -223,9 +225,9 @@
    "source": "Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)",
    "file": "austria_salzburg_traffic_2025.geojson",
    "features": 247,
-   "source_sha256": "ab5443e98c9f66ae00e2e39466894a9d07a986f8d9575e1266f78cdcfd91f1ec",
-   "sha256": "3ecadd65f983d517ce0924c34c4b938bc9a109a32d9ec62fa530af2515cc8adb",
-   "bytes": 413958,
+   "source_sha256": "3372e35a545ae8c520fbb2d61cc9bdcb45e2a6f85e6131f72c7efbb528c2c6e5",
+   "sha256": "0578b388d76b30064fff97337a9835cf24ba49e60c0b792656fee53d1cc91ef7",
+   "bytes": 462914,
    "fields": [
     "road",
     "roadDisplay",
@@ -240,20 +242,21 @@
     "workday_heavy",
     "weekend",
     "weekend_heavy",
-    "drawn"
+    "drawn",
+    "farKm"
    ]
   },
   {
    "id": "ATR",
    "label": "Austria · Carinthia, Tyrol, Vorarlberg and 2020 sections",
-   "scope": "Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 113 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
+   "scope": "Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 115 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
    "year": "Carinthia 2024, Tyrol 2025 (9 counters: October 2025 to September 2026), all others 2020",
    "source": "Land Kärnten, Verkehrsdaten 2024; Land Tirol, Automatische Straßenverkehrszählung 2025 and Stundendaten; BMIMI, Straßenverkehrszählung 2020; kilometre points GIP.at (CC BY 4.0); road lines OpenStreetMap (ODbL)",
    "file": "austria_west_traffic.geojson",
-   "features": 1359,
-   "source_sha256": "7d46de48aa9878aedcc79245e1b2de27066971d2dd651c52f9b14df81667e5a1",
-   "sha256": "835ce80c6bc898eb956f8490fe742450be402fe2efa8a061c1645bd2d675bcca",
-   "bytes": 2009365,
+   "features": 1376,
+   "source_sha256": "8c69ee5ad901dfb33ff11aeb69f330615c420b124dd09a497620251f079b1600",
+   "sha256": "5d9960fc90358b84ffab6a199ff577268471d700a92c763d40bb3476fcbb24fd",
+   "bytes": 2223959,
    "fields": [
     "road",
     "roadDisplay",
@@ -272,7 +275,10 @@
     "trafficYear",
     "kind",
     "source",
-    "drawn"
+    "drawn",
+    "farKm",
+    "fromRoad",
+    "fromRegion"
    ]
   },
   {
@@ -282,10 +288,10 @@
    "year": "not stated (EU noise mapping, round 2025)",
    "source": "EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)",
    "file": "austria_noise_roads.geojson",
-   "features": 1133,
-   "source_sha256": "a89ce587501b750a7ed1dd63b74285fd9ce1f1b7c9a8e18959be676185beb3a7",
-   "sha256": "2074be2e77bcfeea06e80d8abf77e60899aeb3931fbf6c12e6743350fad80693",
-   "bytes": 632600,
+   "features": 1130,
+   "source_sha256": "89eb8136df06d23443f15c6852fec4da2213d65f9184ddf60bd1537958239513",
+   "sha256": "0a54350ccec300ef05fdfa107e35484ccb6467a642aa7e03dbda595d4fc8fcd6",
+   "bytes": 628547,
    "fields": [
     "road",
     "roadDisplay",
@@ -307,12 +313,12 @@
   },
   "full": {
    "file": "coverage.geojson",
-   "sha256": "3dbedc2ca31a26e4e3946125e81a256157747cf690ec3cba2292a648c2c03ae0"
+   "sha256": "ee3223a1178ca4dbcad4185d41148a74d9805bdc914ce1c1454f4bbc198b741b"
   }
  },
  "cycling": {
   "file": "cycling_routes.geojson",
-  "sha256": "fd575b98c7a18f7d0c4df21e94b634ea1865310cbe51bac8e7ea7bd3a33ff636",
+  "sha256": "c572d97e512d7f336d98f9d62590130fccf22d1479d622ab9eb215e35d23a75d",
   "bytes": 1408099,
   "routes": 99,
   "source": "OpenStreetMap contributors (ODbL), regional extracts hungary-261216, jihocesky-261217, jihomoravsky-261210, karlovarsky-261217, kralovehradecky-261217, liberecky-261217, malopolskie-261201, moravskoslezky-261210, olomoucky-261212, opolskie-261201, pardubicky-261217, plzensky-261217, slaskie-261201, slovakia-261216, stredocesky-261217, ustecky-261217, vysocina-261210, zlinsky-261210; GIP.at (CC BY 4.0), surface partly from OpenStreetMap extracts of the Austrian states"
