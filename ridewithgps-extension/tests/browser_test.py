@@ -3,7 +3,7 @@
 Usage:  CHROME=<path> python tests/browser_test.py <folder maplibre-gl/dist> [folder for pictures]
 The test itself answers every request to ridewithgps.com; the road and route files come from the live map. Exit code 1 if any check fails.
 """
-import json, os, re, sys, tempfile, time
+import json, math, os, re, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -17,8 +17,37 @@ def answer(r):
     if path.startswith('/test/'):
         f = LIB / path[6:]
         return r.fulfill(body=f.read_bytes(), content_type='text/css' if f.suffix == '.css' else 'text/javascript')
-    if path in ('/routes/new', '/embeds'): return r.fulfill(body=(EXT / 'tests/stand_in.html').read_text(), content_type='text/html')
+    if path == '/routes/7.json': # as last saved: one kilometre of field, a counted road, the cycle path beside it, and the road back
+        return r.fulfill(status=200 if r.request.headers.get('accept') == 'application/json' else 406, body=json.dumps(ROUTE), content_type='application/json')
+    if path in ('/routes/new', '/embeds', '/routes/7', '/routes/7/edit', '/routes/8/edit'): return r.fulfill(body=(EXT / 'tests/stand_in.html').read_text(), content_type='text/html')
     r.fulfill(status=404, body='')
+
+# A made-up saved route along the section of road I/13 near Veľký Meder that is busy on average and calm at the weekend, about 8 m beside it.
+ROADS = json.loads((EXT.parent / 'data/slovakia_traffic_2022_2023.geojson').read_text())['features']
+line = next(f for f in ROADS if f['properties']['r'].lstrip('0') == '13' and f['properties']['c'] == 'I' and 2600 < f['properties']['s'] < 2700)['geometry']['coordinates']
+line = line if isinstance(line[0][0], (int, float)) else line[0]
+def metres(l): return sum(math.hypot((b[0] - a[0]) * 111320 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111320) for a, b in zip(l, l[1:]))
+beside = lambda l, kind: [{'x': x + 8e-5, 'y': y + 3e-5, 'R': kind} for x, y in (c[:2] for c in l)]
+x, y = line[0][:2]
+FIELD = [{'x': x + .0136, 'y': y - .002, 'R': 5}]
+ROUTE = {'type': 'route', 'route': {'track_points': FIELD + beside(line, 2) + beside(line[::-1], 28)}}
+ROAD_KM = metres(line) / 1000
+
+# A place where a cycling route runs along a counted road: a point of a route within 3 m of a road's line.
+def shared():
+    marks = {}
+    for f in ROADS:
+        for l in [f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates']:
+            for a, b in zip(l, l[1:]):
+                n = max(1, int(metres([a[:2], b[:2]]) / 3))
+                for k in range(n): marks[round((a[0] + (b[0] - a[0]) * k / n) * 2e4), round((a[1] + (b[1] - a[1]) * k / n) * 3e4)] = 1
+    for f in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['features']:
+        for l in [f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates']:
+            run = 0
+            for x, y in (c[:2] for c in l):
+                run = run + 1 if (round(x * 2e4), round(y * 3e4)) in marks else 0
+                if run == 6: return x, y
+SHARED = shared()
 
 with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     c = p.chromium.launch_persistent_context(profile, headless=False, executable_path=os.environ.get('CHROME'), viewport={'width': 1300, 'height': 850},
@@ -43,11 +72,14 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     shot(g, 'overview.png')
     g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(300)
     check('a layer can be switched off', drawn(g, 'cycling-routes') == 0)
-    g.click('#bar button')
+    g.click('#bar button:last-child')
     text = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')")
-    check('the button opens the legend with colours, sources and link', all(s in text for s in ('Very quiet', 'over 20,000', 'OpenStreetMap', 'GIP.at', 'Open the full map here')) and 'Google' not in text, text[-200:])
+    check('the button opens the legend with colours and link', all(s in text for s in ('Very quiet', 'over 20,000', 'dashed: unpaved', 'Full map and sources')) and 'Google' not in text, text[-200:])
     link = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('a')?.href).find(Boolean)")
     check('the link opens the map at the same place, one zoom level higher', re.search(r'#map=10/48\.75\d*/19\.40\d*$', link), link)
+    credit = g.evaluate("document.querySelector('.maplibregl-ctrl-attrib')?.textContent || ''")
+    check('the map itself names the sources', all(s in credit for s in ('SSC', 'ŘSD', 'Magyar Közút', 'GDDKiA')), credit)
+    check('the window needs no scrolling', g.evaluate("() => { const b = [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')).find(Boolean); return b.scrollHeight <= b.clientHeight }"))
     shot(g, 'legend.png')
     strength = lambda: g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')")
     check('the lines start at 45% strength', strength() == .45, strength())
@@ -56,8 +88,38 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     shot(g, 'faint.png'); g.keyboard.press('Escape')
     check('Escape closes the legend', not g.evaluate("() => [...document.body.children].some(e => e.shadowRoot)"))
     is_open = lambda: g.evaluate("() => [...document.body.children].some(e => e.shadowRoot)")
-    g.click('#bar button'); first = is_open(); g.click('#bar button'); second = is_open(); g.click('#bar button'); third = is_open(); g.mouse.click(300, 600)
+    g.click('#bar button:last-child'); first = is_open(); g.click('#bar button:last-child'); second = is_open(); g.click('#bar button:last-child'); third = is_open(); g.mouse.click(300, 600)
     check('the button opens and closes the window, a click elsewhere closes it', (first, second, third, is_open()) == (True, False, True, False), (first, second, third, is_open()))
+    # day, busy roads and the button that hides everything
+    colours = lambda: g.evaluate("() => { const n = {}; for (const f of testMap.queryRenderedFeatures()) if (f.layer.id.startsWith('ext:x:traffic-sk:road')) { const c = f.layer.paint['line-color']; const k = [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(); n[k] = (n[k] || 0) + 1 } return n }")
+    QUIET = {'44,123,182', '116,173,209', '26,152,80', '166,217,106'}
+    average = colours(); g.click('#bar button:last-child')
+    check('the average is chosen at first', g.is_checked('input[value=AVG]') and not g.is_checked('input[type=checkbox]'))
+    g.check('input[value=WEEKEND]'); g.wait_for_timeout(600); settle(g); weekend = colours()
+    check('the weekend recolours the roads', weekend != average and sum(weekend.values()) > 100, (average, weekend))
+    check('a quieter weekend: fewer dark red roads', weekend.get('139,0,0', 0) < average.get('139,0,0', 0), (average, weekend))
+    link = g.evaluate("() => [...document.body.children].map(e => [...(e.shadowRoot?.querySelectorAll('a') || [])].find(a => a.href.includes('#map='))?.href).find(Boolean)"); g.keyboard.press('Escape')
+    g.click('#bar button:last-child'); fresh = g.evaluate("() => [...document.body.children].map(e => [...(e.shadowRoot?.querySelectorAll('a') || [])].find(a => a.href.includes('#map='))?.href).find(Boolean)")
+    check('the link to the full map carries the day', 'day=WEEKEND' in link and 'day=WEEKEND' in fresh, (link, fresh))
+    g.check('input[type=checkbox]'); g.wait_for_timeout(600); settle(g); busy = colours()
+    bold = lambda: g.evaluate("() => { const n = {}; for (const f of testMap.queryRenderedFeatures()) if (f.layer.id.startsWith('ext:x:traffic-sk:road')) { const c = f.layer.paint['line-color'], k = [c.r, c.g, c.b].map(x => Math.round(x * 255)).join(); (n[k] ??= []).push(f.layer.paint['line-opacity']); } return n; }")
+    b = bold(); calm = [o for k, l in b.items() if k in QUIET for o in l]; loud = [o for k, l in b.items() if k not in QUIET for o in l]
+    check('"Highlight busy roads" keeps blue and green roads, but faint', set(busy) == set(weekend) and calm and loud and max(calm) < .65 * min(loud), (weekend, busy, set(calm), set(loud)))
+    shot(g, 'busy_weekend.png'); g.keyboard.press('Escape')
+    before = g.evaluate('({ ...testVisible })'); g.click('#bar button:first-child'); g.wait_for_timeout(300)
+    check('one click hides every layer', not any(g.evaluate('testVisible').values()) and drawn(g, 'traffic-sk') == 0 and g.inner_text('#bar button:first-child') == 'Traffic is off')
+    g.click('#bar button:last-child'); g.locator('input[type=range]').fill('70'); g.wait_for_timeout(600); g.locator('input[type=range]').fill('60'); g.wait_for_timeout(600); g.keyboard.press('Escape')
+    check('a change of the settings does not bring them back', not any(g.evaluate('testVisible').values()))
+    g.reload(); settle(g)
+    check('still off after a reload', not any(g.evaluate('testVisible').values()) and drawn(g, 'traffic-sk') == 0)
+    g.click('#bar button:first-child'); g.wait_for_timeout(500); settle(g)
+    check('the next click brings back the same layers', g.evaluate('testVisible') == before and drawn(g, 'traffic-sk') > 0, (before, g.evaluate('testVisible')))
+    check('day and busy roads are remembered', colours() == busy, (busy, colours()))
+    g.click('#bar button:first-child'); g.evaluate('testToggle("traffic-hu")'); g.wait_for_timeout(300)
+    check('a layer switched on in the Layers menu ends "off"', g.inner_text('#bar button:first-child') == 'Traffic is on' and [k for k, v in g.evaluate('testVisible').items() if v] == ['traffic-hu'])
+    for k, v in before.items():
+        if g.evaluate(f'testVisible["{k}"]') != v: g.evaluate(f'testToggle("{k}")')
+    g.click('#bar button:last-child'); g.check('input[value=AVG]'); g.uncheck('input[type=checkbox]'); g.wait_for_timeout(600); g.keyboard.press('Escape')
     check('no errors', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); 
     other = [u for u in g.asked if not u.startswith(('https://ridewithgps.com/', DATA, 'blob:', 'data:'))]
     check('requests go only to the data of the live map', not other, other[:3])
@@ -68,13 +130,91 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('the strength is remembered', g.evaluate("testMap.getPaintProperty('ext:x:traffic-sk:road-I-0', 'line-opacity')") == .6)
     check('zoomed in, roads are two edges with an open middle', drawn(g, 'traffic-sk', 'open') > 0 and drawn(g, 'traffic-sk', 'road') == 0)
     check('numbers are written along the roads when zoomed in', drawn(g, 'traffic-sk', 'number') > 0, drawn(g, 'traffic-sk', 'number'))
+    # road details while Shift is held
+    note = lambda: g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('[role=status]')?.innerText).find(Boolean) || ''")
+    ON_ROAD = '''() => { // a point on a road, in the free part of the map, with its number
+      for (const f of testMap.queryRenderedFeatures().filter(f => f.layer.id.startsWith('ext:x:traffic-sk:open'))) {
+        const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+        for (const c of lines.flat()) { const p = testMap.project(c); if (p.x > 200 && p.x < 900 && p.y > 150 && p.y < 700) return [p.x, p.y, f.properties.r.replace(/^0+/, ''), f.properties.c]; } } }'''
+    def point(shift=True):
+        px, py, number, cls = g.evaluate(ON_ROAD); g.mouse.move(px - 5, py - 5)
+        if shift: g.keyboard.down('Shift')
+        g.mouse.move(px, py); g.wait_for_timeout(1500); text = note(); return text, f'{cls}/{number} ·'
+    text, road = point(False); check('pointing alone shows nothing', text == '', text)
+    text, road = point(); check('with Shift held, the road under the pointer is described', text.startswith(road) and 'vehicles a day (yearly average)' in text and 'heavy vehicles (' in text, (road, text)); shot(g, 'details.png')
+    g.keyboard.up('Shift'); g.wait_for_timeout(200); check('letting go hides the details', note() == '')
+    for turn in ('void testMap.setBearing(40)', 'void testMap.setPadding({ left: 300 })', 'void testMap.setZoom(11)'):
+        g.evaluate(turn); settle(g); g.wait_for_timeout(300)
+        if 'Zoom' in turn: g.evaluate('void testMap.setBearing(0)')
+        spot = g.evaluate(ON_ROAD.replace('sk:open', 'sk:road') if 'Zoom' in turn else ON_ROAD); g.mouse.move(spot[0] - 5, spot[1]); g.keyboard.down('Shift'); g.mouse.move(spot[0], spot[1]); g.wait_for_timeout(500); text = note(); g.keyboard.up('Shift')
+        check(f'the right road after {turn}', text.startswith(f'{spot[3]}/{spot[2]} ·'), (spot, text))
+    g.evaluate('void testMap.jumpTo({ zoom: 12.5, bearing: 0, pitch: 50, padding: { left: 0 } })'); settle(g); text, _ = point(); check('a tilted map says why there are no details', 'not tilted' in text, text); g.keyboard.up('Shift')
+    g.evaluate('void testMap.setPitch(0)'); settle(g)
+    g.evaluate("() => { const p = document.createElement('div'); p.id = 'panel'; p.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:850px;background:#fff'; p.innerHTML = '<input id=field>'; document.body.append(p); }")
+    text, _ = point(); check('no details over a panel of the page', text == '', text); g.keyboard.up('Shift')
+    g.evaluate("document.getElementById('panel').style.cssText = 'position:fixed;left:0;top:800px;background:none'"); g.focus('#field')
+    text, _ = point(); check('no details while a text is written', text == '', text); g.keyboard.up('Shift'); g.evaluate("document.getElementById('panel').remove()")
+    g.click('#bar button:first-child'); g.wait_for_timeout(300); g.evaluate("window.hidden = 1")
+    g.mouse.move(500, 400); g.keyboard.down('Shift'); g.mouse.move(505, 405); g.wait_for_timeout(500); check('no details while traffic is off', note() == '', note()); g.keyboard.up('Shift'); g.click('#bar button:first-child'); g.wait_for_timeout(300)
+    check('no errors with the details', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors'))
     g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(1500); settle(g); shot(g, 'close.png'); g.close()
 
     g = show('at=6,48.6,16.5'); t = time.time(); settle(g); g.evaluate('testToggle("traffic-at")')
     g.wait_for_function("() => ['sk', 'cz', 'hu', 'pl', 'at'].every(c => testMap.queryRenderedFeatures().some(f => f.layer.id.startsWith(`ext:x:traffic-${c}:road`)))", timeout=60000); settle(g); took = time.time() - t
     check('all five countries are drawn within 30 seconds without a graphics card', took < 30 and not g.bad and not g.evaluate('testErrors'), f'{took:.1f} s'); print(f'All countries ready after {took:.1f} s'); shot(g, 'all_countries.png'); g.close()
 
-    g = show('engine=google'); settle(g); g.click('#bar button')
+    # cycling routes while Shift is held
+    ON_ROUTE = '''want => { const kinds = ['paved', 'unpaved'].map(k => `ext:x:cycling-routes:${k}`);
+      const near = (p, ids) => testMap.queryRenderedFeatures([[p.x - 25, p.y - 25], [p.x + 25, p.y + 25]]).some(f => ids(f.layer.id));
+      for (const f of testMap.queryRenderedFeatures().filter(f => kinds.includes(f.layer.id))) for (const c of (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).flat()) {
+        const p = testMap.project(c); if (p.x < 100 || p.x > 1000 || p.y < 100 || p.y > 750) continue;
+        const road = near(p, i => /traffic-.*:open/.test(i)); if (want === 'alone' && !road) return [p.x, p.y, [].concat(typeof f.properties.r === "string" ? JSON.parse(f.properties.r) : f.properties.r)]; } }'''
+    ROUTES = {r['id']: r for r in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['routes']}
+    g = show('at=12.5,48.155,17.15'); settle(g)
+    if not g.evaluate('testVisible["cycling-routes"]'): g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(800); settle(g)
+    def hold(px, py): g.mouse.move(px - 4, py); g.keyboard.down('Shift'); g.mouse.move(px, py); g.wait_for_timeout(1200); text = note(); return text
+    px, py, ids = g.evaluate(ON_ROUTE, 'alone'); text = hold(px, py); shot(g, 'route_details.png'); g.keyboard.up('Shift'); r = ROUTES[ids[0]]
+    check('Shift describes a cycling route', all(ROUTES[i]['names']['en'] in text for i in ids) and f"{r['km']:,} km · {r['paved']}% paved" in text and 'vehicles' not in text, (ids, text))
+    g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(300); text = hold(px, py); g.keyboard.up('Shift'); check('a route that is switched off is not described', 'Cycling route' not in text, text)
+    g.evaluate('testToggle("cycling-routes")'); lng, lat = SHARED; g.evaluate(f'void testMap.jumpTo({{ center: [{lng}, {lat}], zoom: 13 }})'); settle(g); text = hold(650, 425); shot(g, 'shared_details.png'); g.keyboard.up('Shift')
+    check('where a route and a counted road lie together, both are described', 'Cycling route' in text and 'vehicles a day' in text, text)
+    check('no errors with the routes', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
+    # the summary of a saved route
+    window_text = lambda g: g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')?.innerText).find(Boolean) || ''")
+    g = show(); settle(g); g.click('#bar button:last-child')
+    check('a route that is not saved has no summary', g.is_disabled('button:has-text("Route summary")')); g.close()
+    g = show(f'at=11,{y},{x}&privacy_code=abc', 'routes/7/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Summary of the saved route")')
+    g.wait_for_selector('b:has-text("Last saved version")', timeout=30000); text = window_text(g); shot(g, 'summary.png')
+    check('the saved route is read with its privacy code', any(u.endswith('/routes/7.json?privacy_code=abc') for u in g.asked))
+    number = lambda name: float((re.search(name + r'\s+([\d.]+) km', text) or [0, 0])[1])
+    check('the kilometres on the road and on the path beside it are right', abs(number('Calm') + number('(?<!Very )Busy') + number('Heavy') - ROAD_KM) < .2 and abs(number('Paths and tracks') - ROAD_KM) < .2 and .6 < number('No count') < 1.3, (ROAD_KM, text))
+    check('three levels instead of eight colours', not any(n in text for n in ('Quiet', 'Moderate', 'Noticeable', 'Very')), text)
+    check('while editing, the window says that unsaved changes are missing', 'Last saved version' in text and 'not saved are not included' in text, text)
+    check('the busiest stretches name the road', 'Busiest stretches' in text and 'I/13' in text, text)
+    check('the summary hides the other settings but not the day', not g.is_visible('input[type=range]') and not g.is_visible('input[type=checkbox]') and g.is_visible('input[value=WEEKEND]'))
+    check('paths and tracks come first', text.index('Paths and tracks') < text.index('Heavy') < text.index('No count'), text)
+    mid = [(min(c[k] for c in line) + max(c[k] for c in line)) / 2 for k in (0, 1)]
+    INSIDE = 'line => { const w = innerWidth, h = innerHeight; return line.every(c => { const p = testMap.project(c); return p.x > 0 && p.x < w && p.y > 0 && p.y < h; }) }'
+    for name, start in (('nearby', ''), ('far away', 'void testMap.jumpTo({ center: [21.5, 49.2], zoom: 13 })'), ('zoomed in beside it', f'void testMap.jumpTo({{ center: [{mid[0] + .15}, {mid[1]}], zoom: 14 }})'), ('zoomed in on it', f'void testMap.jumpTo({{ center: [{mid[0]}, {mid[1]}], zoom: 16 }})'), ('turned', 'void testMap.jumpTo({ center: [18.5, 48.3], zoom: 9, bearing: 130 })')):
+        if start: g.evaluate(start); g.wait_for_timeout(500)
+        t = time.time(); g.click('button.go')
+        g.wait_for_function('([x, y]) => { const c = testMap.project([x, y]), was = window.lastSpot; window.lastSpot = c.x + "," + c.y + testMap.getZoom(); return !testMap.isMoving() && was === window.lastSpot && Math.abs(c.x - innerWidth / 2) < innerWidth * .07 && Math.abs(c.y - innerHeight / 2) < innerHeight * .07 }', arg=mid, timeout=15000, polling=300)
+        g.wait_for_timeout(500); z = g.evaluate('testMap.getZoom()')
+        check(f'a click on a stretch zooms in on it: {name}', g.evaluate(INSIDE, [c[:2] for c in line]) and z > 11.5 and 'could not be moved' not in window_text(g), (z, window_text(g))); print(f'Map moved, {name}: {time.time() - t:.1f} s'); shot(g, 'stretch.png') if name == 'nearby' else None
+    g.evaluate('void testMap.jumpTo({ pitch: 50, bearing: 0 })'); g.wait_for_timeout(300); g.click('button.go'); g.wait_for_timeout(500)
+    check('on a tilted map the window says why nothing moves', 'could not be moved' in window_text(g)); g.evaluate('void testMap.setPitch(0)')
+    g.evaluate('void testMap.jumpTo({ center: [21.5, 49.2], zoom: 13 })'); g.click('button.go'); g.wait_for_timeout(250); g.mouse.move(400, 600); g.mouse.wheel(0, 100); g.wait_for_timeout(300); a = g.evaluate('testMap.getZoom()'); g.wait_for_timeout(1500)
+    check('the rider can take over at any time', abs(a - g.evaluate('testMap.getZoom()')) < .5 and 'could not be moved' not in window_text(g), (a, g.evaluate('testMap.getZoom()')))
+    g.check('input[value=WEEKEND]'); g.wait_for_timeout(500); weekend = window_text(g)
+    check('the summary follows the day', re.search(r'Heavy\s+[\d.]+ km', text) and re.search(r'Calm\s+[\d.]+ km', weekend) and 'Busiest' not in weekend, weekend); g.check('input[value=AVG]')
+    g.click('button:has-text("Back")'); check('back to the settings', g.is_visible('input[type=range]') and 'Last saved version' not in window_text(g))
+    check('no errors with the summary', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
+    g = show(path='routes/7'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Route summary")'); g.wait_for_selector('b:has-text("Last saved version")', timeout=30000)
+    check('on the page of the route there is no warning about changes', 'not included' not in window_text(g)); g.close()
+    g = show('', 'routes/8/edit'); settle(g); g.click('#bar button:last-child'); g.click('button:has-text("Summary of the saved route")'); g.wait_for_selector('p:has-text("could not be read")', timeout=9000)
+    check('a route that cannot be read says so', 'answer 404' in window_text(g), window_text(g)); g.close()
+
+    g = show('engine=google'); settle(g); g.click('#bar button:last-child')
     check('the legend explains Google maps', 'do not work on Google maps' in g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.textContent || '').join('')")); g.close()
     g = show('version=2'); g.wait_for_timeout(1500)
     check('an unknown version of the interface switches the extension off', g.evaluate('window.testRegistered === undefined') and not g.bad); g.close()
