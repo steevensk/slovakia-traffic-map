@@ -1,6 +1,6 @@
 # "Probably not busy": estimates for class III roads without a count
 
-Marks class III roads in Slovakia and Czechia that likely carry at most 3,000 vehicles a day. The result is a yes or nothing, never a number.
+Marks class III roads in Slovakia and Czechia that likely carry less than 3,000 vehicles a day. The result is a yes or nothing, never a number.
 
 ```
 ./run.sh <work folder> <folder with the traffic data files> <output .geojson>

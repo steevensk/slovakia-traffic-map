@@ -170,7 +170,7 @@ export default {
   'route.relation': 'Route in OpenStreetMap',
 
   // roads without a count that are probably not busy
-  'estimate.limit': 'Likely at most 3,000 vehicles a day',
+  'estimate.limit': 'Likely less than 3,000 vehicles a day',
   'estimate.basis': 'Estimate, not counted. In a test on counted roads, about 98 of 100 such estimates were right.',
   'estimate.remote': 'This road is more remote than the counted ones, so its estimate could not be tested as well.',
   'estimate.misses': 'It cannot know about a quarry, a detour or summer traffic, and it says nothing about speed or road width.',
@@ -223,7 +223,7 @@ export default {
   <h3>Cycling routes</h3>
   <p>Under the countries you can switch on <b>cycling routes</b>, drawn as violet lines: a full line where they are paved, a dashed one where a section of more than 100 m is not. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Most are at least 95% paved; some well-known ones have clearly less, at least about three quarters. In Austria a small part has no recorded surface and is drawn as paved. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
   <h3>Probably not busy</h3>
-  <p>Most small roads in Slovakia and Czechia have no count. Under the countries you can switch on those that are <b>probably not busy</b>: likely at most 3,000 vehicles a day. They are thin dashed grey lines without a number, because this is <b>an estimate, not a count</b>. It is worked out from the size of the villages a road connects, whether it is a through road, a shortcut or a dead end, what lies beside it, and the counts on the main roads nearby. In a test the counts of 2,409 class III sections were hidden, whole areas at a time: about 98% of the marked length was right, and hardly any had more than 5,000 vehicles a day. Roads more remote than the counted ones could not be tested as well, and their details say so. A small road without this line did not pass the test or has no class III number; it is not necessarily busy.</p>
+  <p>Most small roads in Slovakia and Czechia have no count. Under the countries you can switch on those that are <b>probably not busy</b>: likely less than 3,000 vehicles a day. They are thin dashed grey lines without a number, because this is <b>an estimate, not a count</b>. It is worked out from the size of the villages a road connects, whether it is a through road, a shortcut or a dead end, what lies beside it, and the counts on the main roads nearby. In a test the counts of 2,409 class III sections were hidden, whole areas at a time: about 98% of the marked length was right, and hardly any had more than 5,000 vehicles a day. Roads more remote than the counted ones could not be tested as well, and their details say so. A small road without this line did not pass the test or has no class III number; it is not necessarily busy.</p>
   <h3>Sources</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>{rows}</table></div>
   <h3>How reliable is it?</h3>
