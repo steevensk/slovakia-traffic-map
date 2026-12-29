@@ -12,7 +12,10 @@ SITE = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent
 PORT = 8771
 BASE = f'http://127.0.0.1:{PORT}/'
 FILE = 'estimated_quiet_roads.geojson'
-data = json.loads((Path(SITE) / 'data' / FILE).read_text(encoding='utf-8'))['features']
+read = lambda name: json.loads((Path(SITE) / 'data' / name).read_text(encoding='utf-8'))
+data = read(FILE)['features']
+MORE = {'AT': 'estimated_quiet_roads_austria.geojson', 'PL': 'estimated_quiet_roads_poland.geojson'}  # own files since V29.17-c3
+more = {c: read(f)['features'] for c, f in MORE.items()}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -44,11 +47,28 @@ points = [(f['properties']['r'], cell(*p)) for f in data for l in f['geometry'][
 double = sum(c in counted.get(r, ()) for r, c in points) / len(points)
 check('no estimate on a stretch that has a count', double < .005, f'{double:.2%} of the points')
 
+for c, (low, high), box in (('AT', (10800, 12000), (9.5, 46.3, 17.2, 49.1)), ('PL', (10200, 11500), (14.7, 49, 23.7, 52))):
+    length = sum(km(l) for f in more[c] for l in f['geometry']['coordinates'])
+    check(f'{c}: about the expected length', low < length < high, round(length))
+    check(f'{c}: only country, road and the remote mark, all inside the country', all(set(f['properties']) <= {'c', 'r', 'm'} and f['properties']['c'] == c for f in more[c])
+          and all(box[0] < x < box[2] and box[1] < y < box[3] for f in more[c] for l in f['geometry']['coordinates'] for x, y in l))
+    taken = set()
+    for name in [d['file'] for d in read('manifest.json')['datasets'] if d['file'].startswith({'AT': 'austria', 'PL': 'poland'}[c])]:
+        for f in read(name)['features']:
+            g = f['geometry']
+            for l in [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']:
+                for a, b in zip(l, l[1:]):
+                    n = max(1, int(km([a[:2], b[:2]]) / .02))
+                    taken.update(cell(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1))
+    points = [cell(*p) for f in more[c] for l in f['geometry']['coordinates'] for p in l[1:-1]]
+    double = sum(p in taken for p in points) / len(points)
+    check(f'{c}: hardly any estimate on a stretch that has a count', double < .01, f'{double:.2%} of the points')
+
 
 class Page:
     def __init__(self, browser, address, block=False, **context):
         self.ctx = browser.new_context(**{'viewport': {'width': 1280, 'height': 860}, 'locale': 'en-US', 'color_scheme': 'light', **context})
-        self.pg = self.ctx.new_page(); self.block, self.fetched, self.errors = block, 0, []
+        self.pg = self.ctx.new_page(); self.block, self.fetched, self.errors, self.files = block, 0, [], set()
         self.pg.on('pageerror', lambda e: self.errors.append(str(e)))
         self.pg.on('console', lambda m: self.errors.append(m.text) if 'no text for' in m.text or 'Content Security' in m.text else None)
         self.pg.route('**/*', self.route)
@@ -57,6 +77,7 @@ class Page:
         self.pg.wait_for_timeout(500)
 
     def route(self, r):
+        self.files |= {c for c, f in {'SKCZ': FILE, **MORE}.items() if f'/{f}?' in r.request.url}
         if FILE in r.request.url:
             self.fetched += 1
             if self.block: return r.abort()
@@ -86,9 +107,10 @@ class Page:
         check(f'{name}: no script errors or missing texts', not self.errors, '; '.join(self.errors)[:200]); self.ctx.close()
 
 
-def place(country, remote):
+def place(country, remote, numbered=True):
     """The middle of a long line, far from its ends."""
-    line = max((l for f in data if f['properties']['c'] == country and ('m' in f['properties']) == remote for l in f['geometry']['coordinates']), key=len)
+    data = more.get(country) or globals()['data']
+    line = max((l for f in data if bool(f['properties']['r']) == numbered and f['properties']['c'] == country and ('m' in f['properties']) == remote for l in f['geometry']['coordinates']), key=len)
     f = next(f for f in data if line in f['geometry']['coordinates'])
     return *line[len(line) // 2], f['properties']['r']
 
@@ -142,6 +164,24 @@ with sync_playwright() as p:
       const k = f?.n ? 'road' : f?.properties.c ? 'estimate' : 'route'; if (kinds.at(-1) !== k) kinds.push(k); } return kinds; })""")
     check('order from below: band of the routes, estimates, counted roads, line of the routes', order == ['route', 'estimate', 'road', 'route'], order)
     m.close('order')
+
+    # ---------------- Austria and Poland: own files, each downloaded only with its country (V29.17-c3)
+    x, y, road = place('AT', False)
+    m = Page(b, f'#map=13/{y}/{x}&c=SK&est=1'); m.settle()
+    check('without Austria and Poland, only the file of Slovakia and Czechia is downloaded', m.files == {'SKCZ'}, m.files)
+    m.pg.locator('.country[value*="ATN"]').check(force=True)
+    m.until("() => import('./js/estimates.js').then(m => { let n = 0; m.eachEstimate(l => n += l.feature.properties.c === 'AT'); return n > 0; })"); m.settle()
+    check('switching Austria on downloads its file', m.files == {'SKCZ', 'AT'}, m.files)
+    m.tap(x, y)
+    check('an Austrian L road opens as class II, like the counted ones', f'{road} · Class II' in m.sheet and 'Likely less than 3,000' in m.sheet and '98 of 100' in m.sheet, m.sheet.replace('\n', ' '))
+    m.pg.locator('.cat[value="II"]').uncheck(force=True); m.settle()
+    check('the class II switch hides it', m.sheet == '' and m.pg.evaluate("() => import('./js/estimates.js').then(m => { let n = 0; m.eachEstimate(l => n += l.feature.properties.c === 'AT'); return n; })") == 0)
+    m.close('Austria')
+    for numbered in (True, False):
+        x, y, road = place('PL', False, numbered)
+        m = Page(b, f'#map=13/{y}/{x}&c=PL&est=1'); m.settle(); m.tap(x, y)
+        check(f'a Polish county road {"with" if numbered else "without"} a number names its own check', 'County road' in m.sheet and road in m.sheet and 'no national count' in m.sheet and m.files == {'PL'}, m.sheet.replace('\n', ' '))
+        m.close('Poland')
 
     # ---------------- no connection
     m = Page(b, view, block=True)

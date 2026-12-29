@@ -42,7 +42,7 @@ export default {
   'settings.routes': 'Cycling routes',
   'settings.routes.help': 'Hand-picked. Full line: paved. Dashed line: unpaved.',
   'settings.estimates': 'Probably not busy',
-  'settings.estimates.help': 'Roads without a count, Slovakia and Czechia. An estimate, shown when you zoom in.',
+  'settings.estimates.help': 'Roads without a count, except in Hungary. An estimate, shown when you zoom in.',
   'settings.heavy': 'Heavy-vehicle impact on rating',
   'settings.shade': 'Shade areas without data',
   'settings.cvd': 'CVD-friendly colours',
@@ -176,6 +176,8 @@ export default {
   // roads without a count that are probably not busy
   'estimate.limit': 'Likely less than 3,000 vehicles a day',
   'estimate.basis': 'Estimate, not counted. In a test on counted roads, about 98 of 100 such estimates were right.',
+  'estimate.basis.pl': 'Estimate, not counted. Poland has no national count of county roads. Compared with the counts of Kraków county and of regional roads, about 98 of 100 such estimates were right.',
+  'estimate.county': 'County road',
   'estimate.remote': 'This road is more remote than the counted ones, so its estimate could not be tested as well.',
   'estimate.misses': 'It cannot know about a quarry, a detour or summer traffic, and it says nothing about speed or road width.',
   'estimate.zoom': 'Zoom in to see the roads that are probably not busy.',
@@ -234,7 +236,7 @@ export default {
   <h3>Cycling routes</h3>
   <p>Under the countries you can switch on <b>cycling routes</b>, drawn as violet lines: a full line where they are paved, a dashed one where a section of more than 100 m is not. They are a hand-picked selection, not every marked route: long-distance routes, quiet connections, separate cycle paths and paved forest roads that help to avoid traffic. Most are at least 95% paved; some well-known ones have clearly less, at least about three quarters. In Austria a small part has no recorded surface and is drawn as paved. Tap a route for its length, surface and the distance on busy roads. Where a route follows a road, you see both, and a tap opens the road's traffic. Routes and surfaces come from OpenStreetMap, in Austria from GIP.at; signs, closures and surfaces can change. A paved route is not always free of cars.</p>
   <h3>Probably not busy</h3>
-  <p>Most small roads in Slovakia and Czechia have no count. Under the countries you can switch on those that are <b>probably not busy</b>: likely less than 3,000 vehicles a day. They are thin dashed grey lines without a number, because this is <b>an estimate, not a count</b>. It is worked out from the size of the villages a road connects, whether it is a through road, a shortcut or a dead end, what lies beside it, and the counts on the main roads nearby. In a test the counts of 2,409 class III sections were hidden, whole areas at a time: about 98% of the marked length was right, and hardly any had more than 5,000 vehicles a day. Roads more remote than the counted ones could not be tested as well, and their details say so. A small road without this line did not pass the test or has no class III number; it is not necessarily busy.</p>
+  <p>Most small roads in Slovakia, Czechia, Austria and Poland have no count. Under the countries you can switch on those that are <b>probably not busy</b>: likely less than 3,000 vehicles a day. They are thin dashed grey lines without a number, because this is <b>an estimate, not a count</b>. It is worked out from the size of the villages a road connects, whether it is a through road, a shortcut or a dead end, what lies beside it, and the counts on the main roads nearby. In a test the counts of 2,409 class III sections were hidden, whole areas at a time: about 98% of the marked length was right, and hardly any had more than 5,000 vehicles a day. The same test on 1,049 Austrian L road sections gave 98 to 99%. <b>Poland</b> has no national count of its county roads, so there the estimate comes from the other three countries; it was compared with 488 counts of Kraków county (99% right) and 1,048 sections of regional roads (98%). In Lower Austria few L roads are counted, so there the estimate is less certain. Roads more remote than the counted ones could not be tested as well, and their details say so. A small road without this line did not pass the test or, in Slovakia and Czechia, has no class III number; it is not necessarily busy.</p>
   <h3>Sources</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Country</th><th>Year</th><th>Coverage</th><th>Source</th></tr>{rows}</table></div>
   <h3>How reliable is it?</h3>

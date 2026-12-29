@@ -22,6 +22,17 @@ More Austrian traffic counts and a better rule for L roads. Everything outside A
 - **Download when Austria is switched on:** 4.5 MB instead of 2.6 MB (uncompressed).
 - **Before going live:** the Ride with GPS extension reads the data files of the live map and does not know the new one yet, so it needs an update at the same time.
 
+**"Probably not busy" for Austria and Poland (third build, c3), chosen by Stefan.** The switch now covers four countries. Traffic values, ratings and the estimates for Slovakia and Czechia are the same.
+
+- **Austria 11,367 km** of L roads without a count (Lower Austria about 7,200, Upper Austria 2,000, Styria 1,200), **Poland 10,822 km** of county roads (*drogi powiatowe*) in the five regions on the map. Same rule and look as in V29.16.
+- **Test, Austria:** the counts of 1,049 L road sections were hidden, in squares of 40 km: 98 to 99% of the marked length was right; 98.8% when a whole state was hidden. None of 104 busy L roads of the EU noise mapping would be marked.
+- **Test, Poland:** there is no national count of county roads, so the estimate is trained on the other three countries. 99% right on 488 counts of Kraków county (2025), 98% on 1,048 sections of regional roads in all five regions. The Kraków counts are only a check; they are not in the map or in this repository.
+- **Weak points:** Lower Austria has only 44 counted L sections, nearly all busy. Salzburg was 93 to 95% right (8 km are marked there). 2,596 km in Austria and 1,928 km in Poland are more remote than the counted roads, and their details say so.
+- **Polish county roads** are the roads that OpenStreetMap classes as "tertiary"; most have no number there, so their details say "County road".
+- **Loading:** one more file per country (2.2 and 1.5 MB), downloaded only when the switch and the country are on. The file for Slovakia and Czechia is unchanged. In `data/manifest.json`, `estimates` is now a list.
+- **Class switch:** Austria's estimates follow class II, like the counted L roads; Poland's follow class III.
+- **The Ride with GPS extension** keeps showing Slovakia and Czechia only, until it gets an update.
+
 ## What changed in V29.16 (since V29.15)
 
 A new switch below the cycling routes, **Probably not busy**, off by default: roads in Slovakia and Czechia without a count that likely carry less than 3,000 vehicles a day. Traffic values, ratings, colours, road lines and the cycling routes are the same.

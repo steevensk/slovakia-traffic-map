@@ -32,3 +32,28 @@ Marks class III roads in Slovakia and Czechia that likely carry less than 3,000 
 **Second check:** counted Czech sections that could not be placed on the map (`docs/czech_added_moved_sections_v29_11.csv`). Seven marked roads have such a count; on two it is slightly over 3,000 (3,576 and 3,752). These two roads are left out.
 
 **Left out:** roads beside a counted line, roads with such a count over 3,000, and groups of marked lines under 500 m.
+
+## Austria and Poland (V29.17-c3)
+
+Same clues, models and rule, with these differences:
+
+- **Roads:** Austria's L roads; in Poland the roads that OpenStreetMap classes as "tertiary" (county roads, mostly without a number).
+- **Austrian counts:** a value is used only for about 1 km each way from the counter, or for a published section, never for the longer lines on the map.
+- **Training:** Austria on its own counts plus Slovakia and Czechia, with the threshold from Austria. Poland on Slovakia, Czechia and Austria, because it has no national count of county roads.
+
+| Test (threshold for 98%) | Length right | Counted length marked |
+|---|---|---|
+| Austria, hidden 40 km squares (two rounds) | 98.3 and 98.9% | 36 and 35% |
+| Austria, one state hidden at a time | 98.8% | 32% |
+| Poland, 488 counts of Kraków county | 99.0% | 20% |
+| Poland, 1,048 sections of regional roads | 98.2% | 10% |
+
+Adding the Kraków counts to the training did not help: 93 to 97% right in hidden 10 km squares.
+
+**Steps** (a work folder with `skcz/`, `at/` and `pl/`, each made like in `run.sh` up to `trips`; `at/border.txt` and `pl/border_<region>.txt` are the state borders as geojsonseq; `pl/krakow_lines.json` holds the roads with a Kraków county count):
+
+1. `clues_austria_poland.py` for `at` and `pl`
+2. `austria_poland_test.py` for the test
+3. `austria_poland_estimate.py` for the marks and the map file; then enter the checksum in `data/manifest.json`
+
+The Kraków county counts come from the county's public report (zdpk.krakow.pl). Its reuse terms are not stated, so the numbers are not in this repository. They were used as a check, and to leave out marked roads that have a higher count (none had to be left out).
