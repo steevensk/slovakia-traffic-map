@@ -64,6 +64,9 @@ for c, (low, high), box in (('AT', (10800, 12000), (9.5, 46.3, 17.2, 49.1)), ('P
     double = sum(p in taken for p in points) / len(points)
     check(f'{c}: hardly any estimate on a stretch that has a count', double < .01, f'{double:.2%} of the points')
 
+m = read('manifest.json')
+check('an older saved copy of the program can still read the manifest', isinstance(m['estimates'], dict) and m['estimates']['file'] == FILE and m['estimates']['sha256'])
+
 
 class Page:
     def __init__(self, browser, address, block=False, **context):

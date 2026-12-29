@@ -552,7 +552,9 @@ async function loadRoutes() {
 
 // The estimates come the same way, one file for Slovakia and Czechia, one for Austria and one for Poland, each when its country is on.
 const estimatesAsked = new Set();
-const loadEstimates = () => { for (const c of manifest?.estimates || []) if (state.estimates && !estimatesAsked.has(c.file) && c.countries.some(countryOn)) loadEstimateFile(c); };
+// The first file keeps its own place in the manifest: a browser may still run an older copy of this script, which reads only that one.
+const estimateFiles = () => [manifest?.estimates, manifest?.estimatesMore].flat().filter(Boolean);
+const loadEstimates = () => { for (const c of estimateFiles()) if (state.estimates && !estimatesAsked.has(c.file) && c.countries.some(countryOn)) loadEstimateFile(c); };
 async function loadEstimateFile(c) {
   estimatesAsked.add(c.file);
   try {
