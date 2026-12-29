@@ -17,8 +17,13 @@ const notesOf = (...list) => list.filter(x => x && String(x).trim()).map(x => da
 const regionName = r => later('region.' + r);
 const noiseSource = later('src.noise', { name: 'Umweltbundesamt / BMK' }), noiseSource2025 = later('src.noise2025', { name: 'Umweltbundesamt / BMIMI' });
 const gip = later('src.geometry', { name: 'GIP' });
+const osmLines = later('src.lines', { name: 'OpenStreetMap' });
 const counterOf = p => later('src.counter', { id: str(p.station), name: str(p.stationName) });
-const counterNote = (p, isB) => later(isB ? 'conf.counterB' : 'conf.counterL', { id: str(p.station), name: str(p.stationName) });
+// drawn: 'junction' = L road (V29.17). Counters up to 3,000 vehicles a day run on to the next town or busy road, however far; busier ones to
+// the next numbered road or village, at most 5 km. L counters without it could not be extended and keep 1 km. farKm: the far end from the counter.
+const junctionNote = p => num(p.average) <= 3000 ? 'conf.counterQuiet' : 'conf.counterJunction';
+const farKm = p => p.farKm ? Math.max(1, Math.round(p.farKm)) : null;
+const counterNote = (p, isB) => later(isB ? 'conf.counterB' : p.drawn === 'junction' ? junctionNote(p) : 'conf.counterL', { id: str(p.station), name: str(p.stationName) });
 const COUNT_TYPE = { 'short-term count scaled to a year': 'src.shortCount', 'permanent counter': 'src.permanent', 'Side radar (SDR)': 'src.sideRadar', 'Permanent counter (AUT)': 'src.permanentAut' };
 const countType = v => COUNT_TYPE[v] ? later(COUNT_TYPE[v]) : str(v); // Upper Austria's are in German, as published
 
@@ -102,7 +107,7 @@ export const ADAPTERS = {
       neighbour: /^Not counted in 2025/.test(p.note || ''), valueYear: later('src.preliminary', { year: '2025' })
     };
   },
-  // Lower Austria: permanent counters; B roads drawn halfway to the next counter, L roads 1 km at the counter.
+  // Lower Austria: permanent counters; B roads drawn halfway to the next counter, L roads: see junctionNote.
   ATN(p) {
     const n = str(p.network).toUpperCase();
     const isB = n === 'B';
@@ -121,52 +126,71 @@ export const ADAPTERS = {
     const day = k => num(p[k]);
     const mean = (a, b) => a === null || b === null ? null : (a + b) / 2;
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Niederösterreich',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Niederösterreich', drawn: str(p.drawn), farKm: farKm(p),
       measured: { WORK: [day('workday'), day('workday_heavy')], Mon: [day('mon'), day('mon_heavy')], Tue: [day('tuethu'), day('tuethu_heavy')],
         Wed: [day('tuethu'), day('tuethu_heavy')], Thu: [day('tuethu'), day('tuethu_heavy')], Fri: [day('fri'), day('fri_heavy')],
         Sat: [day('sat'), day('sat_heavy')], Sun: [day('sunhol'), day('sunhol_heavy')],
         WEEKEND: [mean(day('sat'), day('sunhol')), mean(day('sat_heavy'), day('sunhol_heavy'))] },
-      confidence: isB ? 'medium' : 'high',
+      confidence: isB || p.drawn === 'junction' ? 'medium' : 'high',
       confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
       notes: notesOf(p.note),
       meta: [regionName('Niederösterreich'), counterOf(p), num(p.stationKm) !== null ? `km ${num(p.stationKm).toFixed(3)}` : '', str(p.directions),
-        str(p.municipality), 'Land Niederösterreich, CC BY 4.0', gip],
+        str(p.municipality), 'Land Niederösterreich, CC BY 4.0', p.drawn === 'junction' ? osmLines : gip],
       valueYear: '2025'
     };
   },
-  // Upper Austria: permanent counters (latest full-year count); B roads drawn halfway to the next counter, L roads 1 km.
+  // Upper Austria: permanent counters (latest full-year count); B roads drawn halfway to the next counter, L roads: see junctionNote.
   // Only a workday value is published besides the all-days average, so there is no chart by day.
   ATO(p) {
     const isB = str(p.network).toUpperCase() === 'B';
     const yr = num(p.trafficYear);
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Oberösterreich',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Oberösterreich', drawn: str(p.drawn), farKm: farKm(p),
       measured: { WORK: [num(p.workday), num(p.workday_heavy)] }, noWeek: true,
-      confidence: isB ? 'medium' : 'high',
+      confidence: isB || p.drawn === 'junction' ? 'medium' : 'high',
       confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
       notes: [later('note.shareApplied')],
       meta: [regionName('Oberösterreich'), counterOf(p), p.stationKm ? `km ${str(p.stationKm)}` : '', str(p.municipality),
-        countType(p.countType), 'Land Oberösterreich, CC BY 4.0', later('src.lines', { name: 'Land Oberösterreich' })],
+        countType(p.countType), 'Land Oberösterreich, CC BY 4.0', p.drawn === 'junction' ? osmLines : later('src.lines', { name: 'Land Oberösterreich' })],
       valueYear: yr !== null ? String(yr) : '—'
     };
   },
-  // Salzburg: counters of the 2025 census; B roads drawn halfway to the next counter, L roads 1 km.
+  // Salzburg: counters of the 2025 census; B roads drawn halfway to the next counter, L roads: see junctionNote.
   // Workday (Mon–Fri) and weekend (Sat, Sun and holidays) are measured; single days are not published.
   // Side-radar stations (SDR) were counted for one to four weeks; the state calculated the yearly averages.
   ATS(p) {
     const isB = str(p.network).toUpperCase() === 'B';
     const sample = str(p.countType).includes('SDR');
     return {
-      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Salzburg',
+      road: str(p.roadDisplay || p.road), cls: isB ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: 'Salzburg', drawn: str(p.drawn), farKm: farKm(p),
       measured: { WORK: [num(p.workday), num(p.workday_heavy)], WEEKEND: [num(p.weekend), num(p.weekend_heavy)] }, noWeek: true, sampled: sample,
-      confidence: isB || sample ? 'medium' : 'high',
+      confidence: isB || sample || p.drawn === 'junction' ? 'medium' : 'high',
       confidenceNote: counterNote(p, isB),
       roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
       notes: sample ? [later('note.sampled')] : [],
-      meta: [regionName('Salzburg'), counterOf(p), `km ${str(p.stationKm)}`, countType(p.countType), 'Land Salzburg, Verkehrsstärken 2025', gip],
+      meta: [regionName('Salzburg'), counterOf(p), `km ${str(p.stationKm)}`, countType(p.countType), 'Land Salzburg, Verkehrsstärken 2025', p.drawn === 'junction' ? osmLines : gip],
       valueYear: '2025'
+    };
+  },
+  // Carinthia, Tyrol and Vorarlberg, and sections of the ministry's 2020 count in Upper Austria and Styria (V29.17).
+  // drawn: 'carinthia' whole road, limits between two counts estimated; 'half' halfway to the next counter; 'junction' see
+  // junctionNote; 'border' a quiet value that runs on from the road fromRoad of the state fromRegion; 'section' the published kilometres. Tyrol has measured workday and weekend values.
+  ATR(p) {
+    const isB = str(p.network).toUpperCase() === 'B', drawn = str(p.drawn);
+    const name = { id: str(p.station), name: str(p.stationName) };
+    const note = { carinthia: 'conf.countPoint', half: 'conf.counterB', junction: junctionNote(p), border: 'conf.border' }[drawn];
+    const from = drawn === 'border' ? { road: str(p.fromRoad), state: regionName(str(p.fromRegion)) } : null, counted = str(p.fromRegion || p.region);
+    return {
+      road: str(p.roadDisplay || p.road), cls: isB || (p.region === 'Vorarlberg' && drawn === 'half') ? 'I' : 'II', aadt: num(p.average), heavy: num(p.heavyCount), model: 'ATN', region: str(p.region), drawn, farKm: farKm(p), from,
+      measured: { WORK: [num(p.workday), num(p.workday_heavy)], WEEKEND: [num(p.weekend), num(p.weekend_heavy)] }, noWeek: true,
+      confidence: drawn === 'section' ? 'high' : 'medium',
+      confidenceNote: note ? later(note, { ...name, ...from }) : later('conf.section', { km: str(p.sectionKm) }),
+      roadType: isB ? 'Landesstraße B' : 'Landesstraße L',
+      notes: counted === 'Kärnten' ? [later('note.shareApplied'), later('note.carinthia')] : p.kind === 'hours' ? [later('note.hours')] : [],
+      meta: [regionName(str(p.region)), drawn === 'section' ? str(p.stationName) : counterOf(p), num(p.stationKm) !== null ? `km ${num(p.stationKm).toFixed(1)}` : '', str(p.source), osmLines],
+      valueYear: str(p.trafficYear)
     };
   },
   // Every other state: busy roads (over about 3 million vehicles a year) from EU noise mapping, annual value only.

@@ -1,7 +1,7 @@
 // Regression test: the rating of every section must equal the approved V29.1
 // production logic (annual average) and the V29.2 weekday logic. Lower Austria
 // (ATN, new in V29.3) uses its measured weekday columns with the same bands; Upper Austria (ATO)
-// its measured workday value; Salzburg (ATS) its measured workday and weekend values; the noise-mapping roads (ATM) the annual value only.
+// its measured workday value; Salzburg (ATS) its measured workday and weekend values, as do Tyrol's counters (ATR, V29.17); the noise-mapping roads (ATM) the annual value only.
 // It also fails if js/data.js reads a property that tools/prepare_data.py doesn't keep in the data files.
 // Hungary (V29.8) uses the workday/Saturday/Sunday factors measured by Magyar Közút, heavy vehicles separately.
 // Czechia (V29.9) uses ŘSD's estimated workday and weekend values of each section.
@@ -33,6 +33,8 @@ function comps(c, p, day) {
     if (c === 'ATN' && day === 'WEEKEND' && p.sat != null && p.sunhol != null) return { total: (n0(p.sat) + n0(p.sunhol)) / 2, truck: (n0(p.sat_heavy) + n0(p.sunhol_heavy)) / 2 };
     if (c === 'ATS' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'ATS' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
+    if (c === 'ATR' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
+    if (c === 'ATR' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
     if (c === 'CZ' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };
     if (c === 'CZ' && day === 'WEEKEND' && p.weekend != null) return { total: n0(p.weekend), truck: n0(p.weekend_heavy) };
     if (c === 'ATO' && day === 'WORK' && p.workday != null) return { total: n0(p.workday), truck: n0(p.workday_heavy) };

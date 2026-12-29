@@ -48,7 +48,7 @@ DATASETS = [
          scope="B and L roads, 263 of 327 official counting sections", year="2008–2023 (latest count per section, mostly 2023)",
          source="Land Burgenland, Verkehrszählung Dauerzählstellen und Zählabschnitte 2008–2023 (CC BY 4.0, data.gv.at); geometry GIP"),
     dict(id="ATN", file="austria_lower_traffic_2025.geojson", label="Austria · Lower Austria",
-         scope="B roads drawn from 110 permanent counters; 18 L-road counters; 115 km of busy roads from EU noise mapping", year="2025 (noise-mapping stretches: year not stated)",
+         scope="B roads drawn from 110 permanent counters; 18 L-road counters; 113 km of busy roads from EU noise mapping", year="2025 (noise-mapping stretches: year not stated)",
          source="Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP"),
     dict(id="ATO", file="austria_upper_traffic.geojson", label="Austria · Upper Austria",
          scope="B roads drawn from 107 permanent counters; 27 L-road counters", year="2015–2025 (latest full-year count per counter, mostly 2025)",
@@ -56,8 +56,12 @@ DATASETS = [
     dict(id="ATS", file="austria_salzburg_traffic_2025.geojson", label="Austria · Salzburg",
          scope="B roads drawn from 112 counters; 135 L-road counters", year="2025",
          source="Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)"),
+    dict(id="ATR", file="austria_west_traffic.geojson", label="Austria · Carinthia, Tyrol, Vorarlberg and 2020 sections",
+         scope="Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 115 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
+         year="Carinthia 2024, Tyrol 2025 (9 counters: October 2025 to September 2026), all others 2020",
+         source="Land Kärnten, Verkehrsdaten 2024; Land Tirol, Automatische Straßenverkehrszählung 2025 and Stundendaten; BMIMI, Straßenverkehrszählung 2020; kilometre points GIP.at (CC BY 4.0); road lines OpenStreetMap (ODbL)"),
     dict(id="ATM", file="austria_noise_roads.geojson", label="Austria · busy roads, other states",
-         scope="B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland, Upper Austria and Salzburg",
+         scope="B, L and P roads above about 3 million vehicles a year where no counter data is shown: mostly Vienna and Styria, plus gaps in the other states",
          year="not stated (EU noise mapping, round 2025)",
          source="EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)"),
 ]
@@ -75,11 +79,13 @@ FIELDS = {
           "confidenceTier note source officialLengthKm roadNow",
     "AT": "road roadDisplay name network section_id station stationName average heavyCount trafficYear countType confidenceTier note",
     "ATN": "road roadDisplay name network kind station stationName stationKm directions municipality average heavyCount note "
-           "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy",
+           "workday workday_heavy mon mon_heavy tuethu tuethu_heavy fri fri_heavy sat sat_heavy sunhol sunhol_heavy drawn farKm",
     "ATO": "road roadDisplay network station stationName stationKm municipality countType average heavyCount "
-           "workday workday_heavy trafficYear",
+           "workday workday_heavy trafficYear drawn farKm",
     "ATS": "road roadDisplay network station stationName stationKm countType average heavyCount "
-           "workday workday_heavy weekend weekend_heavy",
+           "workday workday_heavy weekend weekend_heavy drawn farKm",
+    "ATR": "road roadDisplay network region station stationName stationKm sectionKm average heavyCount "
+           "workday workday_heavy weekend weekend_heavy trafficYear kind source drawn farKm fromRoad fromRegion",
     "ATM": "road roadDisplay name network region noiseId average heavyCount confidence note",
 }
 FIELDS = {k: v.split() for k, v in FIELDS.items()}
@@ -212,9 +218,10 @@ def main():
     src = Path(a.src)
     out.mkdir(parents=True, exist_ok=True)
     manifest = {"datasets": []}
-    kept = {}
+    kept, old = {}, {}
     if a.only:
-        kept = {d["id"]: d for d in json.loads((out / "manifest.json").read_text(encoding="utf-8"))["datasets"] if d["id"] not in a.only}
+        old = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        kept = {d["id"]: d for d in old["datasets"] if d["id"] not in a.only}
     areas = {}
     ok = True
     for ds in DATASETS:
@@ -250,6 +257,8 @@ def main():
         entry.update(file=ds["file"], features=len(feats), source_sha256=sha256(sp), **file_entry(ds["id"], op))
         manifest["datasets"].append(entry)
     manifest["coverage"] = write_coverage(areas, out)
+    if a.only:  # the cycling routes and the estimates have their own build scripts
+        manifest.update({k: v for k, v in old.items() if k not in manifest})
     write_manifest(manifest, out)
     if not ok:
         print("VERIFICATION FAILED", file=sys.stderr)

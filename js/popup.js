@@ -33,12 +33,16 @@ function caveats(n) {
     out.push(t('caveat.noise'));
     if (n.oneValueKm) out.push(t('caveat.noiseLong', { km: n.oneValueKm }));
   }
+  else if (n.drawn === 'carinthia') out.push(t('caveat.stretch'));
+  else if (n.drawn === 'junction') out.push(t('caveat.junction', { km: n.farKm }));
+  else if (n.drawn === 'border') out.push(t('caveat.border', { ...n.from, km: n.farKm }));
   else if (n.model === 'ATN' && n.confidence === 'medium' && n.cls === 'I') out.push(t('caveat.nearest'));
   if (n.sampled) out.push(t('caveat.sampled'));
   if (['PL', 'CZ', 'AT'].includes(n.model) && n.confidence !== 'high') out.push(t('caveat.position'));
   if (n.renumbered) out.push(t('note.renumbered', n.renumbered));
   if (n.neighbour) out.push(t('caveat.neighbour'));
   if ((n.model === 'AT' || n.model === 'ATN') && Number(n.valueYear) && Number(n.valueYear) < 2020) out.push(t('caveat.counted', { year: n.valueYear }));
+  if (n.model === 'ATN' && String(n.valueYear) === '2020') out.push(t('caveat.covid'));
   if (n.model === 'PL' && n.notes.length) out.push(t('caveat.sourceNote'));
   return out;
 }

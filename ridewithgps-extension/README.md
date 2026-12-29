@@ -1,7 +1,8 @@
-# Traffic Map for Cyclists: extension for Ride with GPS (0.10.0)
+# Traffic Map for Cyclists: extension for Ride with GPS (0.11.0)
 
 Shows the traffic of the [map](https://steevensk.github.io/slovakia-traffic-map/) and its hand-picked cycling routes as layers on ridewithgps.com: Slovakia, Czechia, Hungary, southern Poland and Austria (incomplete, off at first, as on the map). Google base maps are left out (Stefan, 26 December 2026): Ride with GPS draws layers of extensions only on its other maps.
 
+- **0.11.0** (29 December 2026): the new Austrian counts (Carinthia, Tyrol, Vorarlberg, sections of 2020) and "Probably not busy" for Austria and southern Poland. The route summary now also covers the west of Dolnośląskie, which it had left out. Needs V29.17 of the map.
 - **0.10.0** (27 December 2026): layer "Probably not busy (estimate)" for class III roads in Slovakia and Czechia without a count, off at first, thin grey dashes from zoom 11 (12 on the map). Shift says "Likely less than 3,000 vehicles a day. Estimate, not counted". In the route summary these roads have a row of their own, whether the layer is on or not, and "No count" is only what is left (Stefan). Needs V29.16 of the map.
 - **0.9.0** (26 December 2026): "Paths and tracks" comes first in the route summary; a click on one of the busiest stretches zooms in on it.
 - **0.8.2** (26 December 2026): orange roads count as "Heavy" in the route summary, as in the colour list; "Busy" is yellow only. Stefan would not ride long stretches with 8,000 to 10,000 vehicles a day.
@@ -38,5 +39,7 @@ To update, replace the files in the folder, press the reload arrow of the extens
 
 - `node tests/ratings_test.mjs <node_modules/@maplibre/maplibre-gl-style-spec/dist/index.mjs>`: every colour equals the map's rating; the layers are valid.
 - `CHROME=<path> python tests/browser_test.py <node_modules/maplibre-gl/dist> [folder for pictures]`: the extension in Chromium, on a stand-in for the planner.
+
+For a version of the map that is not live yet, set `MAP` to its folder, for example `MAP=V29.17-candidate`; the browser test then takes the map's data from there.
 
 Both need `npm install maplibre-gl` in a folder outside the repository.
