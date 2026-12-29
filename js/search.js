@@ -5,8 +5,8 @@ import { t, lang } from './i18n.js';
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// The countries a prefix belongs to. Hungarian roads have none; Slovak and Czech ones carry their class.
-const PREFIX = { dk: ['PL'], dw: ['PL'], b: ['AT'], l: ['AT'], p: ['AT'], i: ['SK', 'CZ'], ii: ['SK', 'CZ'], iii: ['SK', 'CZ'] };
+// The countries a prefix belongs to. LR: Carinthia's second class of L roads, L on signs and maps; "L 61" finds LR 61 too. Hungarian roads have none; Slovak and Czech ones carry their class.
+const PREFIX = { dk: ['PL'], dw: ['PL'], b: ['AT'], l: ['AT'], lr: ['AT'], p: ['AT'], i: ['SK', 'CZ'], ii: ['SK', 'CZ'], iii: ['SK', 'CZ'] };
 // Motorways, expressways and European routes: only a few stretches are in the data.
 const MOTORWAY = ['a', 'd', 'e', 'm', 'r', 's'];
 const COUNTRY_WORD = { sk: 'SK', slovakia: 'SK', slovensko: 'SK', szlovakia: 'SK', hu: 'HU', hungary: 'HU', magyarorszag: 'HU', madarsko: 'HU',
@@ -44,7 +44,7 @@ export function findRoads(wanted, features) {
   for (const f of features) {
     const { prefix, number } = nameParts(f.n), c = countryOf(f.n);
     if (number !== wanted.number && !(c === 'SK' && number === unpadded)) continue;
-    const fits = (!wanted.prefix || prefix === wanted.prefix) && (!wanted.countries || wanted.countries.includes(c));
+    const fits = (!wanted.prefix || prefix === wanted.prefix || (wanted.prefix === 'l' && prefix === 'lr')) && (!wanted.countries || wanted.countries.includes(c));
     const list = fits ? exact : sameNumber, g = groupOf(f.n);
     if (!list.has(g.key)) list.set(g.key, g);
     list.get(g.key).features.push(f);

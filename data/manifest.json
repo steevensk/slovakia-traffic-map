@@ -150,14 +150,14 @@
   {
    "id": "ATN",
    "label": "Austria · Lower Austria",
-   "scope": "B roads drawn from 110 permanent counters; 18 L-road counters; 115 km of busy roads from EU noise mapping",
+   "scope": "B roads drawn from 110 permanent counters; 18 L-road counters; 113 km of busy roads from EU noise mapping",
    "year": "2025 (noise-mapping stretches: year not stated)",
    "source": "Land Niederösterreich, automatische Dauerzählstellen 2025 (CC BY 4.0); EU noise mapping, major roads (CC BY 4.0); geometry GIP",
    "file": "austria_lower_traffic_2025.geojson",
-   "sha256": "6b8bf23b5e8e04f21982731734e861cb5bee72afd0301114dac8278d2e544d94",
-   "features": 178,
-   "source_sha256": "7168ab7b0efdf50d8ea126b906e7dcea992f3b6f0aa69075bc4089d749f6e85b",
-   "bytes": 492262,
+   "features": 176,
+   "source_sha256": "9e46f5a00a057b2b26c9b2ab3c244d2c357355e605ac9e194cfca400a24acb8c",
+   "sha256": "376d5d7631b7331d7e8b9aff85ac1871c07c1986bd662fcdcf967a540b9c9f20",
+   "bytes": 483577,
    "fields": [
     "road",
     "roadDisplay",
@@ -183,7 +183,9 @@
     "sat",
     "sat_heavy",
     "sunhol",
-    "sunhol_heavy"
+    "sunhol_heavy",
+    "drawn",
+    "farKm"
    ]
   },
   {
@@ -193,10 +195,10 @@
    "year": "2015–2025 (latest full-year count per counter, mostly 2025)",
    "source": "Land Oberösterreich, Punktuelle Verkehrszählungsdaten (CC BY 4.0, data.gv.at); road lines Land Oberösterreich, Landesstraßen L + B (CC BY 4.0)",
    "file": "austria_upper_traffic.geojson",
-   "sha256": "82935c1190b597bef52e1d11ae8aa663346bf29f370617746f58600be1cce490",
    "features": 134,
-   "source_sha256": "70e3d6bd13d835335db15cc8b68777eafba0036b6bbc20665813b2915d2ce7ab",
-   "bytes": 403791,
+   "source_sha256": "8edd7c7892ee0403099cb128628479135c833e8aabaf1fae6213bba76f4e8b82",
+   "sha256": "a364129f2520d8fc91b4119c88c40446003e56d36b7becd6976f63d1ecaae3fb",
+   "bytes": 323508,
    "fields": [
     "road",
     "roadDisplay",
@@ -210,7 +212,9 @@
     "heavyCount",
     "workday",
     "workday_heavy",
-    "trafficYear"
+    "trafficYear",
+    "drawn",
+    "farKm"
    ]
   },
   {
@@ -220,10 +224,10 @@
    "year": "2025",
    "source": "Land Salzburg, Verkehrsstärken 2025; kilometre plates Land Salzburg (data.gv.at); road lines GIP.at (CC BY 4.0)",
    "file": "austria_salzburg_traffic_2025.geojson",
-   "sha256": "12483d4556be4f5b1a79bebdd4b461d1fae2bf212cc81e8dc2c386fc79eb6c48",
    "features": 247,
-   "source_sha256": "043c4e0a042afda635e791ddbcdb5d6b530ca9db317e552ba8e49a0b5675a65b",
-   "bytes": 325208,
+   "source_sha256": "3372e35a545ae8c520fbb2d61cc9bdcb45e2a6f85e6131f72c7efbb528c2c6e5",
+   "sha256": "0578b388d76b30064fff97337a9835cf24ba49e60c0b792656fee53d1cc91ef7",
+   "bytes": 462914,
    "fields": [
     "road",
     "roadDisplay",
@@ -237,20 +241,57 @@
     "workday",
     "workday_heavy",
     "weekend",
-    "weekend_heavy"
+    "weekend_heavy",
+    "drawn",
+    "farKm"
+   ]
+  },
+  {
+   "id": "ATR",
+   "label": "Austria · Carinthia, Tyrol, Vorarlberg and 2020 sections",
+   "scope": "Carinthia: B and L roads, 950 counts; Tyrol: 162 counters; Vorarlberg: 115 counters; B roads without a newer counter in Upper Austria (124 sections) and Styria (10 sections)",
+   "year": "Carinthia 2024, Tyrol 2025 (9 counters: October 2025 to September 2026), all others 2020",
+   "source": "Land Kärnten, Verkehrsdaten 2024; Land Tirol, Automatische Straßenverkehrszählung 2025 and Stundendaten; BMIMI, Straßenverkehrszählung 2020; kilometre points GIP.at (CC BY 4.0); road lines OpenStreetMap (ODbL)",
+   "file": "austria_west_traffic.geojson",
+   "features": 1376,
+   "source_sha256": "8c69ee5ad901dfb33ff11aeb69f330615c420b124dd09a497620251f079b1600",
+   "sha256": "5d9960fc90358b84ffab6a199ff577268471d700a92c763d40bb3476fcbb24fd",
+   "bytes": 2223959,
+   "fields": [
+    "road",
+    "roadDisplay",
+    "network",
+    "region",
+    "station",
+    "stationName",
+    "stationKm",
+    "sectionKm",
+    "average",
+    "heavyCount",
+    "workday",
+    "workday_heavy",
+    "weekend",
+    "weekend_heavy",
+    "trafficYear",
+    "kind",
+    "source",
+    "drawn",
+    "farKm",
+    "fromRoad",
+    "fromRegion"
    ]
   },
   {
    "id": "ATM",
    "label": "Austria · busy roads, other states",
-   "scope": "B, L and P roads above about 3 million vehicles a year where no counter data is shown: Vienna, Carinthia, Styria, Tyrol, Vorarlberg, plus gaps in Burgenland, Upper Austria and Salzburg",
+   "scope": "B, L and P roads above about 3 million vehicles a year where no counter data is shown: mostly Vienna and Styria, plus gaps in the other states",
    "year": "not stated (EU noise mapping, round 2025)",
    "source": "EU Environmental Noise Directive, major roads, round 2025 (Umweltbundesamt / BMIMI, CC BY 4.0, data.gv.at)",
    "file": "austria_noise_roads.geojson",
-   "sha256": "2d2239352616b0430f5d109f867466dfa97d42fa08b53125162bc540b3b53274",
-   "features": 1446,
-   "source_sha256": "f94232c4d2c8b804d42468380f62094b11e9939557d1ce82cc6c4951afa65e54",
-   "bytes": 1023688,
+   "features": 1130,
+   "source_sha256": "89eb8136df06d23443f15c6852fec4da2213d65f9184ddf60bd1537958239513",
+   "sha256": "0a54350ccec300ef05fdfa107e35484ccb6467a642aa7e03dbda595d4fc8fcd6",
+   "bytes": 628547,
    "fields": [
     "road",
     "roadDisplay",
@@ -272,21 +313,47 @@
   },
   "full": {
    "file": "coverage.geojson",
-   "sha256": "0db62d9bee19f4d8814378b8050ea2d2797d0981cf8b2b05f55a5279f75c6be5"
+   "sha256": "ee3223a1178ca4dbcad4185d41148a74d9805bdc914ce1c1454f4bbc198b741b"
   }
  },
  "cycling": {
   "file": "cycling_routes.geojson",
-  "sha256": "f82835b85bb2f00190afd10cf27bedb82cdf286ba1d915bd5ee6340c66366283",
-  "bytes": 1408034,
+  "sha256": "c572d97e512d7f336d98f9d62590130fccf22d1479d622ab9eb215e35d23a75d",
+  "bytes": 1408099,
   "routes": 99,
   "source": "OpenStreetMap contributors (ODbL), regional extracts hungary-261216, jihocesky-261217, jihomoravsky-261210, karlovarsky-261217, kralovehradecky-261217, liberecky-261217, malopolskie-261201, moravskoslezky-261210, olomoucky-261212, opolskie-261201, pardubicky-261217, plzensky-261217, slaskie-261201, slovakia-261216, stredocesky-261217, ustecky-261217, vysocina-261210, zlinsky-261210; GIP.at (CC BY 4.0), surface partly from OpenStreetMap extracts of the Austrian states"
  },
  "estimates": {
   "file": "estimated_quiet_roads.geojson",
+  "countries": [
+   "SK",
+   "CZ"
+  ],
   "sha256": "13fb5b9a3eb5d04e9e45647383334778b9c7e61d055ec63b4c8bd152d7c1532f",
   "bytes": 4995080,
   "roads": 8738,
   "source": "Own estimate from OpenStreetMap contributors (ODbL), extracts of December 2026, and the counts of SSC 2022/2023 and ŘSD 2025; pipeline/quiet_roads"
- }
+ },
+ "estimatesMore": [
+  {
+   "file": "estimated_quiet_roads_austria.geojson",
+   "countries": [
+    "AT"
+   ],
+   "sha256": "9c4046989830d74143f24fd93ebc38db69ac8026983c59f8c4fb4a1eb6b67ee0",
+   "bytes": 2223098,
+   "roads": 2911,
+   "source": "Own estimate from OpenStreetMap contributors (ODbL), extracts of December 2026, and the counts on this map; pipeline/quiet_roads"
+  },
+  {
+   "file": "estimated_quiet_roads_poland.geojson",
+   "countries": [
+    "PL"
+   ],
+   "sha256": "92b2a42f80ed4e5a9d000190d6d1ed13a0734949afce0f30ae5072068fe52694",
+   "bytes": 1527719,
+   "roads": 2938,
+   "source": "Own estimate from OpenStreetMap contributors (ODbL), extracts of December 2026, and the counts on this map; pipeline/quiet_roads"
+  }
+ ]
 }

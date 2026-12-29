@@ -101,7 +101,7 @@ with sync_playwright() as p:
     before = m.sections
     m.pg.check(AUSTRIA, force=True)
     wait_until(m.pg, f"() => document.getElementById('n').textContent !== '{before}'")
-    check('switching Austria on downloads and shows it', sum('austria' in f for f in m.fetched) == 5 and 'coverage.geojson' in m.fetched and '5 countries' in m.pg.inner_text('#statusLine'), m.pg.inner_text('#statusLine'))
+    check('switching Austria on downloads and shows it', sum('austria' in f for f in m.fetched) == 6 and 'coverage.geojson' in m.fetched and '5 countries' in m.pg.inner_text('#statusLine'), m.pg.inner_text('#statusLine'))
     n = len(m.fetched)
     m.pg.uncheck(AUSTRIA, force=True); m.pg.check(AUSTRIA, force=True); m.pg.wait_for_timeout(500)
     check('switching it off and on again downloads nothing', len(m.fetched) == n)

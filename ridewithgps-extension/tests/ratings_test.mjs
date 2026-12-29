@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
-const root = new URL('../../', import.meta.url);
+const root = new URL('../../' + (process.env.MAP ? process.env.MAP + '/' : ''), import.meta.url); // MAP: a test version of the map
 const spec = await import(createRequire(import.meta.url).resolve(process.argv[2]));
 const { ADAPTERS } = await import(new URL('js/data.js', root)), { bandIndexFor, valuesFor } = await import(new URL('js/model.js', root)), { CYCLE_BANDS } = await import(new URL('js/config.js', root));
 
@@ -21,7 +21,7 @@ const errors = spec.validateStyleMin({ version: 8, sources: Object.assign({}, ..
   layers: overlays.flatMap(o => o.layers.map(l => ({ ...l, id: `${o.id}:${l.id}`, source: `${o.id}:${l.source}` }))), glyphs: 'https://example.com/{fontstack}/{range}.pbf' });
 bad += errors.length;
 errors.forEach(e => console.log('INVALID', e.message));
-const FILES = { slovakia: 'SK', czech: 'CZ', hungary: 'HU', poland: 'PL', austria_burgenland: 'AT', austria_lower: 'ATN', austria_upper: 'ATO', austria_salzburg: 'ATS', austria_noise: 'ATM' };
+const FILES = { slovakia: 'SK', czech: 'CZ', hungary: 'HU', poland: 'PL', austria_burgenland: 'AT', austria_lower: 'ATN', austria_upper: 'ATO', austria_salzburg: 'ATS', austria_noise: 'ATM', austria_west: 'ATR' };
 const seen = new Set(), hex = c => c && '#' + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 for (const overlay of overlays.filter(o => o.id.startsWith('traffic-'))) for (const [source, { data: url }] of Object.entries(overlay.sources)) {
   const file = url.split('/').pop(), adapter = Object.entries(FILES).find(([k]) => file.startsWith(k))[1]; seen.add(adapter);

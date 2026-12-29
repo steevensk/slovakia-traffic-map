@@ -14,9 +14,12 @@
     [5000, '#fee08b', 'Busy'], [10000, '#fdae61', 'Heavy'], [20000, '#e34a33', 'Very heavy'], [Infinity, '#8b0000', 'Extremely heavy']
   ];
   const ROUTE = '#7b2cbf';
-  // Class III roads in Slovakia and Czechia without a count that probably carry less than 3,000 vehicles a day (pipeline/quiet_roads in the map's
+  // Roads without a count that probably carry less than 3,000 vehicles a day (pipeline/quiet_roads in the map's
   // repository). An estimate, so it never looks like a count: a thin dashed grey line, no number, and never added to the counted kilometres.
-  const GUESS = { id: 'probably-not-busy', name: 'Probably not busy', file: 'estimated_quiet_roads.geojson', colour: '#4d4943', from: 11, areas: ['traffic-sk', 'traffic-cz'] };
+  const GUESS = { id: 'probably-not-busy', name: 'Probably not busy', colour: '#4d4943', from: 11, files: [ // each with the countries it covers
+    { file: 'estimated_quiet_roads.geojson', areas: ['traffic-sk', 'traffic-cz'] }, { file: 'estimated_quiet_roads_austria.geojson', areas: ['traffic-at'] }, { file: 'estimated_quiet_roads_poland.geojson', areas: ['traffic-pl'] }] };
+  // Polish county roads mostly have no number in the data.
+  const guessName = p => p.c === 'AT' ? p.r : p.c === 'PL' ? p.r || 'County road' : `III/${p.r}`;
   const dashes = `repeating-linear-gradient(90deg,${GUESS.colour} 0 5px,transparent 5px 9px)`;
   const DAYS = { AVG: 'Average', WORK: 'Workday', WEEKEND: 'Weekend' };
   const FIRST_BUSY = 4; // "Highlight busy roads": the bands from Busy up
@@ -61,10 +64,13 @@
     { id: 'traffic-pl', name: 'Traffic: southern Poland', on: true, credit: 'Traffic: GDDKiA GPR 2025 / © OpenStreetMap', files: [
       { file: 'poland_traffic_2025.geojson', total: get('average'), heavy: number('heavyCount'), cls: ['case', ['==', get('network'), 'NATIONAL'], 'I', 'II'], road: p => p.roadDisplay,
         day: { WORK: own('workday_total', 'workday_heavy') } }] },
-    { id: 'traffic-at', name: 'Traffic: Austria (incomplete)', on: false, credit: 'Traffic: Austrian states and EU noise mapping, CC BY 4.0; lines GIP.at', files: [
+    { id: 'traffic-at', name: 'Traffic: Austria (incomplete)', on: false, credit: 'Traffic: Austrian states, BMIMI and EU noise mapping; lines GIP.at, © OpenStreetMap', files: [
       austrian('austria_burgenland_traffic_2023.geojson'), austrian('austria_lower_traffic_2025.geojson', { WORK: own('workday', 'workday_heavy'), WEEKEND: satSun }),
       austrian('austria_upper_traffic.geojson', { WORK: own('workday', 'workday_heavy') }),
-      austrian('austria_salzburg_traffic_2025.geojson', { WORK: own('workday', 'workday_heavy'), WEEKEND: own('weekend', 'weekend_heavy') }), austrian('austria_noise_roads.geojson')] }
+      austrian('austria_salzburg_traffic_2025.geojson', { WORK: own('workday', 'workday_heavy'), WEEKEND: own('weekend', 'weekend_heavy') }), austrian('austria_noise_roads.geojson'),
+      // Carinthia, Tyrol, Vorarlberg and sections of the 2020 census. Vorarlberg's former federal roads are class I.
+      { ...austrian('austria_west_traffic.geojson', { WORK: own('workday', 'workday_heavy'), WEEKEND: own('weekend', 'weekend_heavy') }),
+        cls: ['case', ['any', ['==', get('network'), 'B'], ['all', ['==', get('region'), 'Vorarlberg'], ['==', get('drawn'), 'half']]], 'I', 'II'] }] }
   ];
 
   // The rating as a map expression: the band of all traffic, plus up to three bands for heavy vehicles.
@@ -134,10 +140,10 @@
 
   function guessOverlay(look, visible) {
     return {
-      id: GUESS.id, name: `${GUESS.name} (estimate)`, description: 'Slovakia and Czechia, no count; zoom in to see them', placement: 'below-routes', ...(visible === undefined ? {} : { visible }),
-      sources: { guess: { type: 'geojson', data: `${SITE}data/${GUESS.file}`, attribution: 'Estimates: © OpenStreetMap contributors (ODbL)' } },
-      layers: [{ id: 'guess', type: 'line', source: 'guess', minzoom: GUESS.from,
-        paint: { 'line-color': GUESS.colour, 'line-opacity': Math.sqrt(look.strength / 100) * (look.busy ? FAINT : 1), 'line-width': 2.4, 'line-dasharray': [2.1, 2.1] } }]
+      id: GUESS.id, name: `${GUESS.name} (estimate)`, description: 'No count; not in Hungary; zoom in to see them', placement: 'below-routes', ...(visible === undefined ? {} : { visible }),
+      sources: Object.fromEntries(GUESS.files.map(({ file }, i) => [`guess${i}`, { type: 'geojson', data: `${SITE}data/${file}`, attribution: 'Estimates: © OpenStreetMap contributors (ODbL)' }])),
+      layers: GUESS.files.map((_, i) => ({ id: `guess${i}`, type: 'line', source: `guess${i}`, minzoom: GUESS.from,
+        paint: { 'line-color': GUESS.colour, 'line-opacity': Math.sqrt(look.strength / 100) * (look.busy ? FAINT : 1), 'line-width': 2.4, 'line-dasharray': [2.1, 2.1] } }))
     };
   }
 
@@ -152,6 +158,7 @@
       case 'let': { const more = { ...vars }; for (let i = 0; i < args.length - 1; i += 2) more[args[i]] = v(i + 1); return valueOf(args.at(-1), p, more); }
       case 'case': for (let i = 0; i < args.length - 1; i += 2) if (v(i)) return v(i + 1); return v(args.length - 1);
       case 'match': { const key = v(0); for (let i = 1; i < args.length - 1; i += 2) if ([].concat(args[i]).includes(key)) return v(i + 1); return v(args.length - 1); }
+      case 'any': return args.some((_, i) => v(i));
       case 'all': return args.every((_, i) => v(i));
       case 'coalesce': for (let i = 0; i < args.length; i++) if (v(i) !== null) return v(i); return null;
       case 'typeof': return v(0) === null ? 'null' : typeof v(0);
@@ -230,8 +237,10 @@
     return found && { away: found.away, unpaved: found.p.g === 1, routes: found.p.r.map(id => found.parts.routes.find(r => r.id === id)) };
   }
   async function nearestGuess(place, zoom) {
-    const found = await nearestPart(place, zoom, GUESS.file);
-    return found && { away: found.away, guess: true, road: `III/${found.p.r}`, remote: found.p.m === 1 };
+    const here = AREAS.filter(([, west, south, east, north]) => { const [left, top] = mercator(west, north), [right, bottom] = mercator(east, south); return place.at[0] > left && place.at[0] < right && place.at[1] > top && place.at[1] < bottom; }).map(a => a[0]);
+    const all = await Promise.all(GUESS.files.filter(f => f.areas.some(a => here.includes(a))).map(f => nearestPart(place, zoom, f.file)));
+    const found = all.filter(Boolean).sort((a, b) => a.away - b.away)[0];
+    return found && { away: found.away, guess: true, road: guessName(found.p), remote: found.p.m === 1 };
   }
   async function nearestRoad({ at, scale }, zoom, look, countries) {
     const reach = (zoom >= OPEN ? 18 : 12) / scale, [x, y] = at;
@@ -305,7 +314,7 @@
   // Route summary (trial): how much traffic a saved route meets. Ride with GPS has no official way for extensions to read a route,
   // so the page's own address of the saved route is asked, with the rider's own sign-in. Nothing is sent anywhere else.
   const AREAS = [ // west, south, east, north of each country's data, so that only the files that a route needs are read
-    ['traffic-sk', 16.8, 47.7, 22.6, 49.7], ['traffic-cz', 12, 48.5, 18.9, 51.1], ['traffic-hu', 16.1, 45.7, 22.9, 48.6], ['traffic-pl', 16.8, 49, 23.5, 51.2], ['traffic-at', 9.5, 46.4, 17.2, 49.1]
+    ['traffic-sk', 16.8, 47.7, 22.6, 49.7], ['traffic-cz', 12, 48.5, 18.9, 51.1], ['traffic-hu', 16.1, 45.7, 22.9, 48.6], ['traffic-pl', 14.7, 49, 23.6, 51.9], ['traffic-at', 9.5, 46.3, 17.2, 49.1]
   ];
   const STEP = 25, REACH = 25, NEAR_STREET = 10, SHORT = 100; // metres
   // Road types of the route points (https://ridewithgps.com/api/v1/doc/reference/surface_and_road_types).
@@ -339,7 +348,7 @@
     for (const { x, y } of points) { west = Math.min(west, x); east = Math.max(east, x); south = Math.min(south, y); north = Math.max(north, y); }
     const [left, top] = mercator(west, north), [right, bottom] = mercator(east, south), edge = REACH / (40075016.7 * Math.cos(Math.max(Math.abs(south), Math.abs(north)) * Math.PI / 180));
     const areas = AREAS.filter(a => west < a[3] && east > a[1] && south < a[4] && north > a[2]).map(a => a[0]), files = areas.flatMap(id => COUNTRIES.find(c => c.id === id).files);
-    const [guesses, ...all] = await Promise.all([areas.some(id => GUESS.areas.includes(id)) ? roadsOf(GUESS.file) : [], ...files.map(f => roadsOf(f.file))]);
+    const [guesses, ...all] = await Promise.all([Promise.all(GUESS.files.filter(f => f.areas.some(a => areas.includes(a))).map(f => roadsOf(f.file))), ...files.map(f => roadsOf(f.file))]);
     // Gives each step the nearest road that runs along it; wanted: what to note for a road, or null to pass it over.
     const match = (roads, kind, wanted) => { for (const { p, box, lines } of roads) {
       if (right < box[0] - edge || left > box[2] + edge || bottom < box[1] - edge || top > box[3] + edge) continue;
@@ -363,7 +372,7 @@
     for (const [from, to, metres] of runs(s => s.road)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].road = null;
     // A count always wins: estimates are looked up only for the steps that are left.
     for (const s of steps) s.best = s.road ? -1 : Infinity;
-    match(guesses, 'guess', p => p);
+    for (const roads of guesses) match(roads, 'guess', p => p);
     for (const [from, to, metres] of runs(s => s.guess)) if (metres < SHORT) for (let i = from; i < to; i++) steps[i].guess = null;
     return steps;
   }
@@ -473,7 +482,7 @@
       const list = el('ul');
       BANDS.forEach(([, colour, name], i) => { const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', range(i), 'margin-left:auto;color:#5a6672')); list.append(li); });
       const route = el('li'); route.append(el('i', '', `background:${ROUTE};height:3px`), el('span', 'Cycling route'), el('span', 'dashed: unpaved', 'margin-left:auto;color:#5a6672')); list.append(route);
-      const guess = el('li'); guess.append(el('i', '', `background:${dashes};height:3px`), el('span', GUESS.name), el('span', 'estimate', 'margin-left:auto;color:#5a6672')); guess.title = 'Roads without a count that likely carry less than 3,000 vehicles a day (Slovakia and Czechia). Switch them on in the Layers menu and zoom in.'; list.append(guess);
+      const guess = el('li'); guess.append(el('i', '', `background:${dashes};height:3px`), el('span', GUESS.name), el('span', 'estimate', 'margin-left:auto;color:#5a6672')); guess.title = 'Roads without a count that likely carry less than 3,000 vehicles a day (not in Hungary). Switch them on in the Layers menu and zoom in.'; list.append(guess);
       const tip = el('p', 'Hold Shift and point at a road or route for details.');
       box.append(list, tip);
       const rest = [only, label, unit, list, tip], sum = el('button', 'Route summary'), report = el('div'), id = routeHere(); let steps = null;
@@ -487,7 +496,7 @@
         const s = summaryOf(steps, look.day), rows = el('ul'), bar = el('div', '', 'display:flex;height:10px;border-radius:3px;overflow:hidden;margin:4px 0 8px');
         const row = (colour, name, metres, title) => { if (metres < 50) return; const li = el('li'); li.append(el('i', '', `background:${colour}`), el('span', name), el('span', `${km(metres)} km`, 'margin-left:auto')); if (title) li.title = title; rows.append(li); bar.append(el('div', '', `background:${colour};flex:${metres} 0 0`)); };
         row(ROUTE, 'Paths and tracks', s.path); LEVELS.forEach(([, name, colour, title], i) => row(colour, name, s.levels[i], title));
-        row(dashes, GUESS.name, s.guessed, 'Estimate, not counted: likely less than 3,000 vehicles a day. Slovakia and Czechia only.'); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: neither a count nor an estimate is known here.');
+        row(dashes, GUESS.name, s.guessed, 'Estimate, not counted: likely less than 3,000 vehicles a day. Not available in Hungary.'); row('#c3cad1', 'No count', s.unknown, 'Not a sign of little traffic: neither a count nor an estimate is known here.');
         report.replaceChildren(el('b', `Last saved version: ${km(s.total)} km`), ...note(), bar, rows);
         if (s.stretches.length) {
           const worst = el('ul'), fault = el('p', 'The map could not be moved. This works on maps that are not tilted, and not on Google maps.'); fault.className = 'hint'; fault.hidden = true; report.append(el('b', 'Busiest stretches'), worst, fault);

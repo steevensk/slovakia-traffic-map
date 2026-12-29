@@ -116,6 +116,10 @@ with sync_playwright() as p:
           and not pg.is_checked('.country[value^="AT"]') and pg.inner_text('#n') == EXPECTED_SECTIONS, pg.inner_text('#searchResults').replace('\n', ' '))
     r = search(pg, 'L 5')
     check('Austrian L roads name their state', first(r) == 'Austria, Carinthia · L 5', r.replace('\n', ' ')[:80])
+    r = search(pg, 'L 502')
+    check('search finds the number of the next state on a road counted across the border', 'Austria, Styria · L 502' in r, r.replace('\n', ' ')[:120])
+    for q in ('LR61', 'L 61'):
+        r = search(pg, q); check(f'search {q} finds Carinthia\'s LR 61', 'Austria, Carinthia · LR 61' in r, r.replace('\n', ' ')[:120])
     r = search(pg, '1067')
     check('at the overview, small roads are not called hidden by filters', pg.locator('.search-result').count() > 0 and 'Hidden' not in r, r.replace('\n', ' ')[:120])
     # search turns on hidden filters and highlights
@@ -245,7 +249,7 @@ with sync_playwright() as p:
 
     # ---------------- Upper Austria: counter stretch with a measured workday value, no day chart (B 1 Timelkam)
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
-    pg, errs = load(ctx, BASE + '#map=15/48.0034/13.6580&c=ATO&day=WORK')
+    pg, errs = load(ctx, BASE + '#map=16/48.00393/13.64061&c=ATO&day=WORK')
     tap_road(pg, 'Upper Austria', touch=False)
     txt = pg.text_content('#sheetc')
     check('Upper Austria: measured workday value with heavy vehicles, no day chart, counter in source details',
@@ -303,16 +307,34 @@ with sync_playwright() as p:
         check(f'Czechia: no uncaught script errors on {what}', not errs, '; '.join(errs)[:200])
         ctx.close()
 
-    # ---------------- Austria elsewhere: busy road from EU noise mapping (Tyrol, B 171a)
+    # ---------------- Austria elsewhere: busy road from EU noise mapping (Styria, B 67b in Graz)
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})
-    pg, errs = load(ctx, BASE + '#map=15/47.2744/11.5029&c=ATM')
-    tap_road(pg, 'Tyrol noise-mapping road', touch=False)
+    pg, errs = load(ctx, BASE + '#map=15/47.08702/15.42362&c=ATM')
+    tap_road(pg, 'Styrian noise-mapping road', touch=False)
     txt = pg.text_content('#sheetc')
-    check('Tyrol noise road: annual value only, noted as noise mapping, region in source details',
-          'EU noise mapping' in txt and 'No breakdown by day' in txt and 'heavy vehicles: no data' in txt and 'Tirol' in txt,
+    check('Styrian noise road: annual value only, noted as noise mapping, region in source details',
+          'EU noise mapping' in txt and 'No breakdown by day' in txt and 'heavy vehicles: no data' in txt and 'Styria' in txt,
           txt[:200].replace('\n', ' '))
-    check('Tyrol noise road: no uncaught script errors', not errs, '; '.join(errs)[:200])
+    check('Styrian noise road: no uncaught script errors', not errs, '; '.join(errs)[:200])
     ctx.close()
+
+    # ---------------- Carinthia, Tyrol, Vorarlberg and the 2020 sections (V29.17)
+    for what, place, day, has, lacks in (
+            ('Tyrol L 21 at Namlos', '15/47.35645/10.64425', 'WEEKEND', ('L 21', '500', 'measured', 'shown up to 17 km away', 'next town or junction with a main or busy road', 'Land Tirol'), ('1 km of road',)),
+            ('Tyrol L 25 near Huben', '15/46.92119/12.52132', 'AVG', ('L 25', '2,155', '121 heavy', 'counter 8302'), ()),
+            ('Carinthia L 32', '15/46.72282/13.50537', 'WORK', ('L 32', '600', '29 heavy', 'annual average', 'our estimate', 'Land Kärnten', '2024'), ('measured',)),
+            ('Vorarlberg L 200', '15/47.34783/9.94267', 'AVG', ('L 200', '5,183', 'Covid-19', 'BMIMI'), ()),
+            ('Styria B 97, section of 2020', '15/47.08416/13.94219', 'AVG', ('B 97', '2,780', 'Covid-19', 'km 16.4–22.1', 'Styria'), ('nearest counter',)),
+            ('Salzburg L 102, longer stretch', '15/47.91209/13.11117', 'AVG', ('L 102', '8,001', 'shown up to', 'at most 5 km each way'), ('1 km of road',)),
+            ('Styria L 502, value from Carinthia', '15/47.0856/14.31785', 'AVG', ('L 502', '1,234', 'Counted in the next state (Carinthia, LR 61), up to 20 km away', 'across the state border', 'Styria', 'Land Kärnten', 'carried forward'), ()),
+            ('Upper Austria L 1025, value from Salzburg', '15/48.09396/13.11038', 'WEEKEND', ('L 1025', '1,718', 'measured', 'Salzburg, L 221'), ('carried forward',))):
+        ctx = b.new_context(viewport={'width': 1280, 'height': 860})
+        pg, errs = load(ctx, BASE + f"#map={place}&c={'ATS' if 'Salzburg' in what else 'ATR'}&day={day}")
+        tap_road(pg, what, touch=False)
+        txt = pg.text_content('#sheetc')
+        check(f'{what}: value, notes and source', all(x in txt for x in has) and not any(x in txt for x in lacks), txt[:500].replace('\n', ' '))
+        check(f'{what}: no uncaught script errors', not errs, '; '.join(errs)[:200])
+        ctx.close()
 
     # ---------------- Burgenland: official counting sections with heavy vehicles
     ctx = b.new_context(viewport={'width': 1280, 'height': 860})

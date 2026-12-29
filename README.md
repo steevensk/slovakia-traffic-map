@@ -1,8 +1,39 @@
-# Traffic map for cyclists · V29.16 (production)
+# Traffic map for cyclists · V29.17 (production)
 
-Live at https://steevensk.github.io/slovakia-traffic-map/ since 27 December 2026, replacing V29.15 (kept in `V29.15-candidate/` and in the project folder as `releases/prod_v29_15.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.16-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
+Live at https://steevensk.github.io/slovakia-traffic-map/ since 29 December 2026, replacing V29.16 (kept in `V29.16-candidate/` and in the project folder as `releases/prod_v29_16.zip`). V29.12, the Prague streets, never went live. The `*.geojson` files directly in the repository root are the V29.1 data, kept for rollback and no longer loaded; the map reads `data/`. Test versions stay in their own folders (`V29.17-candidate/` is the same build). The 404 page (`404.html`, `js/404.js`) exists only in the root and is in the same three languages.
 
-## What changed since V29.15
+## What changed since V29.16
+
+More Austrian traffic counts and a better rule for L roads. Everything outside Austria is the same.
+
+- **Austria grows from 6,822 to 11,205 km**, L roads from 1,328 to 4,405 km. Roads with at most 3,000 vehicles a day grow from 1,091 to 4,203 km. (First build c1: 10,396, 3,597 and 3,421 km.)
+- **New dataset `ATR`, 1,361 values (and 15 stretches across a state border):** Carinthia 2024 (950 values), Tyrol 2025 (162 counters, 9 of them from the hourly counts October 2025 to September 2026, with measured workday and weekend values), Vorarlberg 2020 (115 counters), and sections of the ministry's 2020 count on B roads without a newer counter: 124 in Upper Austria, 10 in Styria.
+- **L roads, second build (c2), chosen by Stefan:** a counter's value used to be drawn for 1 km. A counter with **at most 3,000 vehicles a day** now runs each way to the next town or junction with a B road, a motorway slip road or a road with 5,000 vehicles or more, however far, through villages and small junctions (119 counters, 1,000 km). **Busier counters** keep the rule of the first build: the next junction with a numbered road or the next town or village, at most 5 km (180 counters, 469 km). 5 counters could not be extended and keep 1 km.
+- **Why two rules:** tested on the L roads of Carinthia and Burgenland, which have several counts each. Of the length added to quiet counters 87% really has at most 3,000 vehicles a day; for busier counters only 31% of the added length was in the right level, mostly because traffic falls away from them. The details give the greatest distance from the counter, up to 36 km. Errors stay possible: on the L 96 west of Klagenfurt the counts rise from 1,664 to 6,666 within 19 km.
+- **Across a state border:** where a quiet value reaches the border and the next state has no count on the road, it runs on there under that state's number: 15 stretches, 160 km, for example the Styrian L 502 from Murau to Neumarkt with the count of LR 61 at Laßnitz (Carinthia). The search finds L 502.
+- **Missing road pieces, corrected:** where kilometre points are more than about 1.5 km apart, the first build lost the road between them. That brings 7 more counters in Lower Austria and 2 in Vorarlberg, and closes gaps on the L 188, L 198 and L 200.
+- **Carinthia, corrected:** L and LR roads can share a number (L 62 and LR 62 are different roads). The first build drew 10 values on the wrong one. The search knows "LR" now.
+- **Carinthia** gives a point per value and no section limits. The limit between two values is the numbered junction nearest the middle. Part of the values seem to be carried forward from earlier counts. The details say both.
+- **2020 values** are about a tenth lower than today (Covid-19); the details say so. In Upper Austria they replace 461 km of lines that showed a distant counter's value.
+- **EU noise mapping** is left only where there is no count: 934 instead of 2,052 km.
+- **Checks:** where a new value lies on a road of the noise mapping, the median ratio is 1.01 in Carinthia (185 stretches, 95% within 20%), 0.96 in Vorarlberg, and about 0.8 in Tyrol and Upper Austria, where the noise file often has one value for a long road and the 2020 count is low. No road is drawn twice.
+- **Left out:** 13 values, 11 of them on the B 70c in Klagenfurt.
+- **Cycling routes:** km on busy roads worked out again for the Austrian routes (Alpe-Adria 9.3 instead of 4.2 km).
+- **Download when Austria is switched on:** 4.5 MB instead of 2.6 MB (uncompressed).
+- **Reuse terms:** Carinthia, Tyrol and the ministry had not been asked when this version went live; Stefan decided to publish and ask in parallel. See `docs/DATA_SOURCES_AND_LICENSING.md`.
+
+**"Probably not busy" for Austria and Poland (third build, c3), chosen by Stefan.** The switch now covers four countries. Traffic values, ratings and the estimates for Slovakia and Czechia are the same.
+
+- **Austria 11,367 km** of L roads without a count (Lower Austria about 7,200, Upper Austria 2,000, Styria 1,200), **Poland 10,822 km** of county roads (*drogi powiatowe*) in the five regions on the map. Same rule and look as in V29.16.
+- **Test, Austria:** the counts of 1,049 L road sections were hidden, in squares of 40 km: 98 to 99% of the marked length was right; 98.8% when a whole state was hidden. None of 104 busy L roads of the EU noise mapping would be marked.
+- **Test, Poland:** there is no national count of county roads, so the estimate is trained on the other three countries. 99% right on 488 counts of Kraków county (2025), 98% on 1,048 sections of regional roads in all five regions. The Kraków counts are only a check; they are not in the map or in this repository.
+- **Weak points:** Lower Austria has only 44 counted L sections, nearly all busy. Salzburg was 93 to 95% right (8 km are marked there). 2,596 km in Austria and 1,928 km in Poland are more remote than the counted roads, and their details say so.
+- **Polish county roads** are the roads that OpenStreetMap classes as "tertiary"; most have no number there, so their details say "County road".
+- **Loading:** one more file per country (2.2 and 1.5 MB), downloaded only when the switch and the country are on. The file for Slovakia and Czechia is unchanged. In `data/manifest.json` they are under `estimatesMore`; `estimates` stays as it was, because a browser can run a saved older copy of the program with the new manifest for some minutes (corrected in c4).
+- **Class switch:** Austria's estimates follow class II, like the counted L roads; Poland's follow class III.
+- **The Ride with GPS extension** shows the new counts and estimates from its version 0.11.0; older versions keep working but miss them.
+
+## What changed in V29.16 (since V29.15)
 
 A new switch below the cycling routes, **Probably not busy**, off by default: roads in Slovakia and Czechia without a count that likely carry less than 3,000 vehicles a day. Traffic values, ratings, colours, road lines and the cycling routes are the same.
 

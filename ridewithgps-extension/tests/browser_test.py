@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright
 EXT = Path(__file__).resolve().parent.parent
 LIB, OUT = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None
 DATA = 'https://steevensk.github.io/slovakia-traffic-map/data/'
+MAP = EXT.parent / os.environ.get('MAP', '.')  # a folder with a version of the map that is not live yet
 results = []
 def check(name, ok, detail=''): results.append((name, bool(ok), str(detail)))
 def answer(r):
@@ -24,7 +25,7 @@ def answer(r):
     r.fulfill(status=404, body='')
 
 # A made-up saved route along the section of road I/13 near Veľký Meder that is busy on average and calm at the weekend, about 8 m beside it.
-ROADS = json.loads((EXT.parent / 'data/slovakia_traffic_2022_2023.geojson').read_text())['features']
+ROADS = json.loads((MAP / 'data/slovakia_traffic_2022_2023.geojson').read_text())['features']
 line = next(f for f in ROADS if f['properties']['r'].lstrip('0') == '13' and f['properties']['c'] == 'I' and 2600 < f['properties']['s'] < 2700)['geometry']['coordinates']
 line = line if isinstance(line[0][0], (int, float)) else line[0]
 def metres(l): return sum(math.hypot((b[0] - a[0]) * 111320 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111320) for a, b in zip(l, l[1:]))
@@ -35,7 +36,7 @@ ROUTE = {'type': 'route', 'route': {'track_points': FIELD + beside(line, 2) + be
 ROAD_KM = metres(line) / 1000
 
 # A made-up route along a road without a count that is probably not busy, 3 to 5 km in one piece, after a kilometre of field.
-GUESSES = json.loads((EXT.parent / 'data/estimated_quiet_roads.geojson').read_text())['features']
+GUESSES = json.loads((MAP / 'data/estimated_quiet_roads.geojson').read_text())['features']
 guess = next(f for f in GUESSES if f['properties']['c'] == 'SK' and 'm' not in f['properties'] and len(f['geometry']['coordinates']) == 1 and 3000 < metres(f['geometry']['coordinates'][0]) < 5000)
 guess_line, GUESS_ROAD = guess['geometry']['coordinates'][0], 'III/' + guess['properties']['r']
 gx, gy = guess_line[0]
@@ -50,7 +51,7 @@ def shared():
             for a, b in zip(l, l[1:]):
                 n = max(1, int(metres([a[:2], b[:2]]) / 3))
                 for k in range(n): marks[round((a[0] + (b[0] - a[0]) * k / n) * 2e4), round((a[1] + (b[1] - a[1]) * k / n) * 3e4)] = 1
-    for f in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['features']:
+    for f in json.loads((MAP / 'data/cycling_routes.geojson').read_text())['features']:
         for l in [f['geometry']['coordinates']] if f['geometry']['type'] == 'LineString' else f['geometry']['coordinates']:
             run = 0
             for x, y in (c[:2] for c in l):
@@ -62,6 +63,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     c = p.chromium.launch_persistent_context(profile, headless=False, executable_path=os.environ.get('CHROME'), viewport={'width': 1300, 'height': 850},
         args=['--headless=new', f'--disable-extensions-except={EXT}', f'--load-extension={EXT}', '--use-angle=swiftshader', '--proxy-bypass-list=ridewithgps.com', '--host-resolver-rules=MAP ridewithgps.com ~NOTFOUND', '--enable-unsafe-swiftshader'])
     c.route('https://ridewithgps.com/**', answer)
+    if 'MAP' in os.environ: c.route(DATA + '**', lambda r: r.fulfill(body=(MAP / 'data' / r.request.url.split('/data/')[1].split('?')[0]).read_bytes(), content_type='application/json', headers={'access-control-allow-origin': '*'}))
     def show(query='', path='routes/new'):
         g = c.new_page(); g.bad = []; g.asked = []
         g.on('pageerror', lambda e: g.bad.append(str(e))); g.on('request', lambda r: g.asked.append(r.url))
@@ -178,7 +180,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
       for (const f of testMap.queryRenderedFeatures().filter(f => kinds.includes(f.layer.id))) for (const c of (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).flat()) {
         const p = testMap.project(c); if (p.x < 100 || p.x > 1000 || p.y < 100 || p.y > 750) continue;
         const road = near(p, i => /traffic-.*:open/.test(i)); if (want === 'alone' && !road) return [p.x, p.y, [].concat(typeof f.properties.r === "string" ? JSON.parse(f.properties.r) : f.properties.r)]; } }'''
-    ROUTES = {r['id']: r for r in json.loads((EXT.parent / 'data/cycling_routes.geojson').read_text())['routes']}
+    ROUTES = {r['id']: r for r in json.loads((MAP / 'data/cycling_routes.geojson').read_text())['routes']}
     g = show('at=12.5,48.155,17.15'); settle(g)
     if not g.evaluate('testVisible["cycling-routes"]'): g.evaluate('testToggle("cycling-routes")'); g.wait_for_timeout(800); settle(g)
     def hold(px, py): g.mouse.move(px - 4, py); g.keyboard.down('Shift'); g.mouse.move(px, py); g.wait_for_timeout(1200); text = note(); return text
@@ -197,13 +199,30 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     g.evaluate('testToggle("probably-not-busy")'); g.wait_for_timeout(800); settle(g); text = point_at(); shot(g, 'estimates.png'); g.keyboard.up('Shift')
     check('switched on, they are drawn when zoomed in', drawn(g, 'probably-not-busy') > 0)
     check('Shift says that it is an estimate', text.startswith(f'{GUESS_ROAD} · Probably not busy') and 'less than 3,000 vehicles a day' in text and 'Estimate, not counted' in text and 'heavy' not in text, text)
-    order = g.evaluate('testMap.getStyle().layers.map(l => l.id)'); check('they lie under the counted roads and the route of the rider', order.index('ext:x:probably-not-busy:guess') < order.index('ext:x:traffic-sk:open-I-0') and order[-1] == 'route')
+    order = g.evaluate('testMap.getStyle().layers.map(l => l.id)'); check('they lie under the counted roads and the route of the rider', order.index('ext:x:probably-not-busy:guess0') < order.index('ext:x:traffic-sk:open-I-0') and order[-1] == 'route')
     g.evaluate('void testMap.setZoom(10.9)'); settle(g); check('zoomed out they are gone', drawn(g, 'probably-not-busy') == 0)
     g.evaluate('testToggle("probably-not-busy")'); g.click('#bar button:last-child'); shot(g, 'legend_estimates.png'); g.click('button:has-text("Route summary")'); g.wait_for_selector('b:has-text("Last saved version")', timeout=60000); text = window_text(g); shot(g, 'summary_estimates.png')
     km_of = lambda name: float((re.search(name + r'\s+([\d.]+) km', text) or [0, 0])[1])
     check('the summary counts them in a row of their own, also while the layer is off', abs(km_of('Probably not busy') - GUESS_KM) < .3 and .6 < km_of('No count') < 1.4, (GUESS_KM, text))
     check('and not as calm', km_of('Calm') < .3 and text.index('Probably not busy') < text.index('No count'), text)
     check('no errors with the estimates', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
+    # the same in Austria and Poland, each with its own file
+    for country, name in (('austria', None), ('poland', 'County road')):
+        f = next(f for f in json.loads((MAP / f'data/estimated_quiet_roads_{country}.geojson').read_text())['features'] if 'm' not in f['properties'] and (not name or not f['properties']['r']) and len(f['geometry']['coordinates']) == 1
+                 and 3000 < metres(f['geometry']['coordinates'][0]) < 5000 and (country == 'austria' or f['geometry']['coordinates'][0][0][0] < 16.5))
+        l = f['geometry']['coordinates'][0]; mx, my = l[len(l) // 2]
+        QUIET_ROUTE['route']['track_points'] = beside(l, 4)
+        g = show(f'at=12.5,{my},{mx}', 'routes/9'); settle(g)
+        if not g.evaluate('testVisible["probably-not-busy"]'): g.evaluate('testToggle("probably-not-busy")'); g.wait_for_timeout(800); settle(g)
+        text = point_at()
+        for _ in range(20): # near a border the first look reads the files of both countries
+            if not text.startswith('Loading'): break
+            g.keyboard.up('Shift'); g.wait_for_timeout(1000); text = point_at()
+        shot(g, f'estimates_{country}.png'); g.keyboard.up('Shift')
+        check(f'{country}: Shift names the road and says that it is an estimate', text.startswith(f"{name or f['properties']['r']} · Probably not busy") and 'Estimate, not counted' in text, text)
+        g.click('#bar button:last-child'); g.click('button:has-text("Route summary")'); g.wait_for_selector('b:has-text("Last saved version")', timeout=60000); text = window_text(g)
+        check(f'{country}: the summary finds the estimate', abs(km_of('Probably not busy') - metres(l) / 1000) < .4, (metres(l) / 1000, text))
+        check(f'{country}: no errors', not g.bad and not g.evaluate('testErrors'), g.bad + g.evaluate('testErrors')); g.close()
     # the summary of a saved route
     g = show(); settle(g); g.click('#bar button:last-child')
     check('a route that is not saved has no summary', g.is_disabled('button:has-text("Route summary")')); g.close()
