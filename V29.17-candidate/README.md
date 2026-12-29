@@ -29,7 +29,7 @@ More Austrian traffic counts and a better rule for L roads. Everything outside A
 - **Test, Poland:** there is no national count of county roads, so the estimate is trained on the other three countries. 99% right on 488 counts of Kraków county (2025), 98% on 1,048 sections of regional roads in all five regions. The Kraków counts are only a check; they are not in the map or in this repository.
 - **Weak points:** Lower Austria has only 44 counted L sections, nearly all busy. Salzburg was 93 to 95% right (8 km are marked there). 2,596 km in Austria and 1,928 km in Poland are more remote than the counted roads, and their details say so.
 - **Polish county roads** are the roads that OpenStreetMap classes as "tertiary"; most have no number there, so their details say "County road".
-- **Loading:** one more file per country (2.2 and 1.5 MB), downloaded only when the switch and the country are on. The file for Slovakia and Czechia is unchanged. In `data/manifest.json`, `estimates` is now a list.
+- **Loading:** one more file per country (2.2 and 1.5 MB), downloaded only when the switch and the country are on. The file for Slovakia and Czechia is unchanged. In `data/manifest.json` they are under `estimatesMore`; `estimates` stays as it was, because a browser can run a saved older copy of the program with the new manifest for some minutes (corrected in c4).
 - **Class switch:** Austria's estimates follow class II, like the counted L roads; Poland's follow class III.
 - **The Ride with GPS extension** keeps showing Slovakia and Czechia only, until it gets an update.
 
