@@ -43,7 +43,7 @@ export default {
   'settings.routes': 'Kerékpáros útvonalak',
   'settings.routes.help': 'Kézzel válogatva. Folytonos vonal: burkolt. Szaggatott: burkolatlan.',
   'settings.estimates': 'Valószínűleg nem forgalmas',
-  'settings.estimates.help': 'Számlálás nélküli utak, Szlovákia és Csehország. Becslés, nagyításkor látszik.',
+  'settings.estimates.help': 'Számlálás nélküli utak, Magyarország kivételével. Becslés, nagyításkor látszik.',
   'settings.heavy': 'Nehézgépjárművek hatása az értékelésre',
   'settings.shade': 'Adat nélküli területek árnyékolása',
   'settings.cvd': 'Színtévesztőbarát színek',
@@ -177,6 +177,8 @@ export default {
   // roads without a count that are probably not busy
   'estimate.limit': 'Valószínűleg kevesebb mint napi 3000 jármű',
   'estimate.basis': 'Becslés, nem számlálás. Számlált utakon végzett próbán 100 ilyen becslésből körülbelül 98 helyes volt.',
+  'estimate.basis.pl': 'Becslés, nem számlálás. Lengyelországban nincs országos számlálás a járási utakon. A Krakkói járás és a regionális utak számlálásaival összevetve 100 ilyen becslésből körülbelül 98 helyes volt.',
+  'estimate.county': 'Járási út',
   'estimate.remote': 'Ez az út félreesőbb a számláltaknál, ezért a becslése kevésbé volt ellenőrizhető.',
   'estimate.misses': 'A becslés nem tud kőbányáról, terelésről vagy nyári forgalomról, és nem mond semmit a sebességről vagy az út szélességéről.',
   'estimate.zoom': 'A valószínűleg nem forgalmas utak nagyításkor látszanak.',
@@ -246,7 +248,7 @@ export default {
   <h3>Kerékpáros útvonalak</h3>
   <p>Az országok alatt bekapcsolhatók a <b>kerékpáros útvonalak</b>, amelyeket lila vonal jelöl: folytonos, ahol burkoltak, szaggatott, ahol egy szakasz több mint 100 m hosszan burkolatlan. Ez kézzel összeállított válogatás, nem az összes kijelölt útvonal: távolsági útvonalak, csendes összekötések, önálló kerékpárutak és aszfaltozott erdei utak, amelyek segítenek elkerülni a forgalmat. A legtöbb legalább 95%-ban burkolt, néhány ismert útvonal jóval kevésbé, de legalább körülbelül háromnegyed részben. Ausztriában egy kis rész burkolata nincs rögzítve; az ilyen szakaszok burkoltként szerepelnek. Az útvonalra koppintva látható a hossza, a burkolata és a forgalmas utakon megtett távolság. Ahol az útvonal közúton halad, mindkettő látszik, és a koppintás az út forgalmát nyitja meg. Az útvonalak és a burkolat adatai az OpenStreetMapből, Ausztriában a GIP.at-ból származnak; a kijelölés, a lezárások és a burkolat változhat. A burkolt útvonal nem mindig autómentes.</p>
   <h3>Valószínűleg nem forgalmas</h3>
-  <p>Szlovákiában és Csehországban a legtöbb kis útról nincs számlálás. Az országok alatt bekapcsolhatók azok, amelyek <b>valószínűleg nem forgalmasak</b>: valószínűleg kevesebb mint napi 3000 jármű halad rajtuk. Vékony, szaggatott szürke vonal jelöli őket, szám nélkül, mert ez <b>becslés, nem számlálás</b>. A becslés alapja az út által összekötött települések mérete, az, hogy átmenő út, rövidítés vagy zsákutca-e, az út környezete és a közeli főutak számlálásai. Egy próbán 2409 harmadosztályú szakasz számlálását rejtettük el, mindig egész területeket egyszerre: a megjelölt hossz körülbelül 98%-a helyes volt, és napi 5000 járműnél több szinte sehol nem fordult elő. A számláltaknál félreesőbb utak becslése kevésbé volt ellenőrizhető, ezt az adatlapjuk jelzi. Az a kis út, amelyen nincs ilyen vonal, nem ment át a próbán, vagy nincs harmadosztályú száma; nem biztos, hogy forgalmas.</p>
+  <p>Szlovákiában, Csehországban, Ausztriában és Lengyelországban a legtöbb kis útról nincs számlálás. Az országok alatt bekapcsolhatók azok, amelyek <b>valószínűleg nem forgalmasak</b>: valószínűleg kevesebb mint napi 3000 jármű halad rajtuk. Vékony, szaggatott szürke vonal jelöli őket, szám nélkül, mert ez <b>becslés, nem számlálás</b>. A becslés alapja az út által összekötött települések mérete, az, hogy átmenő út, rövidítés vagy zsákutca-e, az út környezete és a közeli főutak számlálásai. Egy próbán 2409 harmadosztályú szakasz számlálását rejtettük el, mindig egész területeket egyszerre: a megjelölt hossz körülbelül 98%-a helyes volt, és napi 5000 járműnél több szinte sehol nem fordult elő. Ugyanez a próba 1049 osztrák L úti szakaszon 98–99%-ot adott. <b>Lengyelországban</b> nincs országos számlálás a járási utakon, ezért ott a becslés a másik három országból származik; a Krakkói járás 488 számlálásával (99% helyes) és a regionális utak 1048 szakaszával (98%) vetettük össze. Alsó-Ausztriában kevés L úton van számlálás, ezért ott a becslés bizonytalanabb. A számláltaknál félreesőbb utak becslése kevésbé volt ellenőrizhető, ezt az adatlapjuk jelzi. Az a kis út, amelyen nincs ilyen vonal, nem ment át a próbán, vagy Szlovákiában és Csehországban nincs harmadosztályú száma; nem biztos, hogy forgalmas.</p>
   <h3>Források</h3>
   <div class="scroll" tabindex="0"><table><tr><th>Ország</th><th>Év</th><th>Lefedettség</th><th>Forrás</th></tr>{rows}</table></div>
   <h3>Mennyire megbízható?</h3>

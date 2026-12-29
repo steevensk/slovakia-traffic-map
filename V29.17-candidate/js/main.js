@@ -4,7 +4,7 @@ import { loadManifest, loadDataset, fetchJson, DATA } from './data.js';
 import { state, recompute, isShown } from './model.js';
 import { initPanes, addRoads, refreshTheme, restyle, highlightFeatures, clearHighlight, boundsOf, setCoverage, updateCoverage, coverageKind, isVisible, nearestLine, roadCanvas } from './maplayers.js';
 import { addRoutes, showRoutes, restyleRoutes, routeHtml, stretchesOf, eachRoute } from './routes.js';
-import { addEstimates, showEstimates, restyleEstimates, eachEstimate, estimateVisible, estimateHtml, ESTIMATE_ZOOM } from './estimates.js';
+import { addEstimates, showEstimates, restyleEstimates, eachEstimate, estimateVisible, estimateHtml, countryOn, ESTIMATE_ZOOM } from './estimates.js';
 import { detailsHtml, tooltipHtml, roadHtml, esc } from './popup.js';
 import { t, fmt, fmt1, has, lang, LANGS, loadLang, listNames, translatePage } from './i18n.js';
 import { parseRoad, findRoads, townSearch, roadResultHtml, roadName } from './search.js';
@@ -550,19 +550,18 @@ async function loadRoutes() {
   }
 }
 
-// The estimates come the same way.
-let estimatesAsked = false;
-async function loadEstimates() {
-  const c = manifest?.estimates;
-  if (!state.estimates || estimatesAsked || !c) return;
-  estimatesAsked = true;
+// The estimates come the same way, one file for Slovakia and Czechia, one for Austria and one for Poland, each when its country is on.
+const estimatesAsked = new Set();
+const loadEstimates = () => { for (const c of manifest?.estimates || []) if (state.estimates && !estimatesAsked.has(c.file) && c.countries.some(countryOn)) loadEstimateFile(c); };
+async function loadEstimateFile(c) {
+  estimatesAsked.add(c.file);
   try {
     const data = await fetchJson(`${DATA}${c.file}?v=${c.sha256.slice(0, 12)}`);
     addEstimates(map, roadCanvas(), data, openEstimate);
     showExtras();
   } catch (e) {
     console.error(e);
-    estimatesAsked = false; state.estimates = false; writeControls(); update();
+    estimatesAsked.delete(c.file); state.estimates = false; writeControls(); update();
     toastStatus(`${t('settings.estimates')}: ${t('load.failed', { why: e.text || e.message })}`);
   }
 }
