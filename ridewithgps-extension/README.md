@@ -1,7 +1,8 @@
-# Traffic Map for Cyclists: extension for Ride with GPS (0.11.0)
+# Traffic Map for Cyclists: extension for Ride with GPS (1.0.0)
 
 Shows the traffic of the [map](https://steevensk.github.io/slovakia-traffic-map/) and its hand-picked cycling routes as layers on ridewithgps.com: Slovakia, Czechia, Hungary, southern Poland and Austria (incomplete, off at first, as on the map). Google base maps are left out (Stefan, 26 December 2026): Ride with GPS draws layers of extensions only on its other maps.
 
+- **1.0.0** (1 January 2027): first version for the Chrome Web Store. Link "Help" (guide and privacy policy) in the settings window, icons in four sizes, and a short description within Chrome's limit of 132 characters. The user guide and the privacy policy are in `extension/` of the map. The layers, ratings and functions are those of 0.11.0.
 - **0.11.0** (29 December 2026): the new Austrian counts (Carinthia, Tyrol, Vorarlberg, sections of 2020) and "Probably not busy" for Austria and southern Poland. The route summary now also covers the west of Dolnośląskie, which it had left out. Needs V29.17 of the map.
 - **0.10.0** (27 December 2026): layer "Probably not busy (estimate)" for class III roads in Slovakia and Czechia without a count, off at first, thin grey dashes from zoom 11 (12 on the map). Shift says "Likely less than 3,000 vehicles a day. Estimate, not counted". In the route summary these roads have a row of their own, whether the layer is on or not, and "No count" is only what is left (Stefan). Needs V29.16 of the map.
 - **0.9.0** (26 December 2026): "Paths and tracks" comes first in the route summary; a click on one of the busiest stretches zooms in on it.
@@ -34,6 +35,14 @@ To update, replace the files in the folder, press the reload arrow of the extens
 - Route summary: Ride with GPS offers extensions no official way to read a route. The page's own file `/routes/<number>.json` is asked, with the rider's own sign-in; it is undocumented and may change. It holds the route as last saved, not changes since. If it fails, the window says so, and an exported GPX file is the planned replacement. The route is compared with the road lines every 25 m: at most 25 m away (10 m on streets) and less than 30 degrees apart; points that Ride with GPS marks as paths are never counted as road; less than 100 m on a road is ignored. Roads with an estimate are looked up in the same way, only where no counted road was found, and never added to the counted levels. Measured on OpenStreetMap ways over 500 m in Slovakia: 96% of the length of counted roads is found, 99% of it under the right number.
 - Zooming in on a stretch: the interface only reads the position of the map. So the extension turns the mouse wheel over the map's canvas by itself (`moveTo`), in the small steps of a touchpad. Zooming around a chosen point also shifts the map; nothing is dragged, so the route cannot change. It stops when the rider turns the wheel or presses the mouse, and says so when the map does not follow.
 - The extension asks for no permissions and sends the route nowhere. It keeps the switches and settings in the browser.
+
+## Package for the Chrome Web Store
+
+Raise `version` in `manifest.json` first; the store refuses a number it has already seen. Then, in this folder:
+
+`zip -X traffic-map-for-cyclists-<version>.zip manifest.json content.js icon16.png icon32.png icon48.png icon128.png`
+
+If the extension starts to read or send anything new, update `extension/privacy.html` and the Privacy tab of the store before publishing.
 
 ## Tests
 

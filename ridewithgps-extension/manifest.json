@@ -2,10 +2,11 @@
   "manifest_version": 3,
   "name": "Traffic Map for Cyclists – Slovakia, Czechia, Poland, Hungary, Austria",
   "short_name": "Traffic Map for Cyclists",
-  "version": "0.11.0",
-  "description": "Road traffic rated for cyclists and hand-picked cycling routes, as map layers on Ride with GPS. Poland: south only. Austria: incomplete.",
+  "version": "1.0.0",
+  "description": "Road traffic rated for cyclists, as map layers on Ride with GPS. Poland: south only. Austria: incomplete. Independent project.",
   "minimum_chrome_version": "111",
-  "icons": { "128": "icon128.png" },
+  "homepage_url": "https://steevensk.github.io/slovakia-traffic-map/extension/",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "content_scripts": [
     {
       "matches": ["https://ridewithgps.com/*"],

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>User guide · Traffic Map for Cyclists on Ride with GPS</title>
+<meta name="description" content="How to use the Traffic Map for Cyclists extension on Ride with GPS.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <h1>Traffic Map for Cyclists on Ride with GPS</h1>
+  <p>This free Chrome extension shows how busy the roads are while you plan a route on Ride with GPS. It covers Slovakia, Czechia, Hungary, southern Poland and part of Austria.</p>
+  <p class="muted">An independent project, not made or endorsed by Ride with GPS.</p>
+
+  <h2>Get started</h2>
+  <ol>
+    <li>Install the extension from the Chrome Web Store.</li>
+    <li>Open the <a href="https://ridewithgps.com/routes/new">Ride with GPS route planner</a>. If it was already open, reload the page.</li>
+    <li>Move the map to one of the covered countries. The coloured roads appear after a few seconds.</li>
+    <li>If the map stays plain, switch to another map type, such as RWGPS Cycle. The layers do not work on Google maps.</li>
+  </ol>
+  <p>Two buttons on the map belong to the extension. <b>Traffic is on</b> hides and shows everything. <b>Traffic settings</b> opens the window with the colours and choices.</p>
+  <img src="img/settings.png" width="258" alt="The Traffic settings window: the day, highlight busy roads, line strength, the colours and the route summary button">
+
+  <h2>What the colours mean</h2>
+  <div class="scroll"><table>
+    <tr><th>Colour</th><th>Vehicles per day, both directions</th></tr>
+    <tr><td><i class="c" style="background:#2c7bb6"></i>Very quiet</td><td>up to 500</td></tr>
+    <tr><td><i class="c" style="background:#74add1"></i>Quiet</td><td>up to 1,000</td></tr>
+    <tr><td><i class="c" style="background:#1a9850"></i>Moderate</td><td>up to 2,000</td></tr>
+    <tr><td><i class="c" style="background:#a6d96a"></i>Noticeable</td><td>up to 3,000</td></tr>
+    <tr><td><i class="c" style="background:#fee08b"></i>Busy</td><td>up to 5,000</td></tr>
+    <tr><td><i class="c" style="background:#fdae61"></i>Heavy</td><td>up to 10,000</td></tr>
+    <tr><td><i class="c" style="background:#e34a33"></i>Very heavy</td><td>up to 20,000</td></tr>
+    <tr><td><i class="c" style="background:#8b0000"></i>Extremely heavy</td><td>over 20,000</td></tr>
+  </table></div>
+  <p>Many trucks and buses move a road up to three colours higher, so a road can be red with fewer vehicles than the table says.</p>
+  <p><b>A road without a colour is not necessarily quiet.</b> It means that no count is known for it.</p>
+  <p>Violet lines are hand-picked cycling routes. They are dashed where the surface is unpaved.</p>
+
+  <h2>See the details of a road</h2>
+  <p>Hold <b>Shift</b> and point at a road or a cycling route. You see the road number, the vehicles per day and the share of heavy vehicles. For a cycling route you see its name, length and how much of it is paved.</p>
+  <img src="img/details.png" width="260" alt="Details of a road: number, rating, vehicles a day and heavy vehicles">
+
+  <h2>Choose the day</h2>
+  <p>In <b>Traffic settings</b>, choose Average, Workday or Weekend. Roads without a value for that day keep their yearly average. The values for Slovakia, Czechia and Hungary are estimates. Poland has workday values for some roads and no weekend values.</p>
+  <p><b>Highlight busy roads</b> makes the calm roads thin and faint, so the busy ones stand out. <b>Line strength</b> makes all lines stronger or fainter. The link <b>Help</b> opens this guide.</p>
+
+  <h2>Check a whole route</h2>
+  <ol>
+    <li>Save your route on Ride with GPS and open it.</li>
+    <li>Click <b>Traffic settings</b>, then <b>Route summary</b>.</li>
+    <li>You see how many kilometres are on paths and tracks, on calm, busy and heavy roads, and on roads without a count.</li>
+    <li>Click a road under <b>Busiest stretches</b> to zoom in on it.</li>
+  </ol>
+  <p>The summary describes the route as you last saved it. Save your changes and open the summary again to update it.</p>
+  <img src="img/summary.png" width="258" alt="Route summary with kilometres per traffic level and the busiest stretches">
+
+  <h2>Switch layers on and off</h2>
+  <p>Open the <b>Layers</b> menu of Ride with GPS and look for Traffic Map for Cyclists. Every country is a layer of its own. Two layers are off at first:</p>
+  <ul>
+    <li><b>Austria</b>, because its data is incomplete.</li>
+    <li><b>Probably not busy (estimate)</b>: small roads without a count that likely carry less than 3,000 vehicles a day. They appear as thin grey dashes when you zoom in. There are none in Hungary.</li>
+  </ul>
+
+  <h2>If something does not work</h2>
+  <ul>
+    <li><b>No buttons on the map:</b> reload the page and make the browser window wider. On route pages Ride with GPS needs a window at least 770 pixels wide. The extension does not work in phone apps or on maps embedded in other websites.</li>
+    <li><b>Buttons, but no colours:</b> check that the first button says "Traffic is on", that the map is not a Google map, and that you are looking at a covered country.</li>
+    <li><b>Shift shows nothing:</b> move the pointer closer to the road. Details do not work while the map is tilted or while you are typing in a field.</li>
+    <li><b>Route summary is greyed out:</b> save the route first.</li>
+  </ul>
+
+  <h2>How far can you trust it?</h2>
+  <p>The numbers are daily averages from public traffic counts, and some are several years old or calculated from earlier counts. They say nothing about speed, road width or the traffic at the moment you ride. Use them to compare roads, and judge the road yourself when you are there. The <a href="../">full map</a> lists every source and its year under About.</p>
+
+  <h2>Questions and mistakes</h2>
+  <p>Please <a href="https://github.com/steevensk/slovakia-traffic-map/issues">report a problem on GitHub</a> or use the Support tab of the extension in the Chrome Web Store. The road number and the nearest village help most.</p>
+  <p><a href="privacy.html">Privacy policy</a> · <a href="../">Full traffic map</a></p>
+</main>
+</body>
+</html>

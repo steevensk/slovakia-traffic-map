@@ -311,7 +311,7 @@
     addEventListener('blur', () => hold(false));
   }
 
-  // Route summary (trial): how much traffic a saved route meets. Ride with GPS has no official way for extensions to read a route,
+  // Route summary: how much traffic a saved route meets. Ride with GPS has no official way for extensions to read a route,
   // so the page's own address of the saved route is asked, with the rider's own sign-in. Nothing is sent anywhere else.
   const AREAS = [ // west, south, east, north of each country's data, so that only the files that a route needs are read
     ['traffic-sk', 16.8, 47.7, 22.6, 49.7], ['traffic-cz', 12, 48.5, 18.9, 51.1], ['traffic-hu', 16.1, 45.7, 22.9, 48.6], ['traffic-pl', 14.7, 49, 23.6, 51.9], ['traffic-at', 9.5, 46.3, 17.2, 49.1]
@@ -524,7 +524,8 @@
       };
       aim(); box.addEventListener('change', aim);
       link.target = '_blank'; link.rel = 'noopener';
-      box.append(link);
+      const help = el('a', 'Help', 'float:right'); Object.assign(help, { title: 'User guide and privacy policy', href: `${SITE}extension/`, target: '_blank', rel: 'noopener' });
+      box.append(link, help);
       root.append(css, box); document.body.append(host); box.focus({ preventScroll: true });
       addEventListener('keydown', onKey, true); addEventListener('pointerdown', onOutside, true);
     }
