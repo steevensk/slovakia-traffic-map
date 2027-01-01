@@ -88,6 +88,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as profile:
     check('the button opens the legend with colours and link', all(s in text for s in ('Very quiet', 'over 20,000', 'dashed: unpaved', 'Probably not busy', 'Full map and sources')) and 'Google' not in text, text[-200:])
     link = g.evaluate("() => [...document.body.children].map(e => e.shadowRoot?.querySelector('a')?.href).find(Boolean)")
     check('the link opens the map at the same place, one zoom level higher', re.search(r'#map=10/48\.75\d*/19\.40\d*$', link), link)
+    check('the window links to the guide and the privacy policy', g.evaluate("() => [...document.body.children].flatMap(e => [...(e.shadowRoot?.querySelectorAll('a') || [])]).map(a => a.href)")[1:] == ['https://steevensk.github.io/slovakia-traffic-map/extension/'])
     credit = g.evaluate("document.querySelector('.maplibregl-ctrl-attrib')?.textContent || ''")
     check('the map itself names the sources', all(s in credit for s in ('SSC', 'ŘSD', 'Magyar Közút', 'GDDKiA')), credit)
     check('the window needs no scrolling', g.evaluate("() => { const b = [...document.body.children].map(e => e.shadowRoot?.querySelector('.box')).find(Boolean); return b.scrollHeight <= b.clientHeight }"))
